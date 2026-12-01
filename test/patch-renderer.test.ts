@@ -466,15 +466,14 @@ test("every BUILD_TABLES patch entry's replacement is a plain string, never a fu
   }
 });
 
-// Paseo's daemon validates a terminal's default colours with this regex
-// (HexColorSchema in @getpaseo/protocol); an rgba() string fails the whole
-// create-terminal request.
+// Paseo's daemon rejects a terminal default colour that is not hex ("Must be a
+// hex color"); this is its regex.
 const DAEMON_HEX_COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
 
 const TERMINAL_THEMES =
   "function L(t){return{colors:{terminal:{background:t.surface0,foreground:t.foreground,cursor:t.foreground}}}}" +
   "function D(t){return{colors:{terminal:{background:t.surface0,foreground:t.foreground,cursor:t.foreground}}}}";
-// The shape Paseo 0.18 uses to hand the same `colors.terminal` to the daemon.
+// Paseo 0.18's `terminalDefaultColorsFromTheme`.
 const DAEMON_COLORS =
   "e.terminalDefaultColorsFromTheme=n;" +
   "function n(o){return{foreground:o.foreground,background:o.background,cursor:o.cursor}}";
@@ -533,8 +532,7 @@ test("patchRenderer records MISSED when the daemon's terminal colours change sha
   assert.ok(!src.includes("__paseoSolidHex(o"));
 });
 
-// MobilePanelOverlay's style assembly as Paseo 0.18.2 ships it, with its
-// props (panel styles, docked flag, width) lifted into parameters.
+// MobilePanelOverlay's style assembly as shipped in Paseo 0.18.2; props become parameters.
 const OVERLAY_PANEL =
   "const _e={};_e.MobilePanelOverlay=function(B,G,W,z,U,Y){const M=[];let Z,ee;" +
   "M[2]!==B||M[3]!==G?(Z=!B&&{width:G},M[2]=B,M[3]=G,M[4]=Z):Z=M[4];" +

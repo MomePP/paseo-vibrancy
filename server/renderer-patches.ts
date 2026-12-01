@@ -371,16 +371,13 @@ export const WINDOW_CHROME_PAYLOAD: ExpectedReTableEntry = {
   expect: 1,
 };
 
-// Prepended to the bundle, landed as `var`s in front of the bundle's own
-// first-line `var`, which both of Paseo's theme-factory closures can see.
-// `__paseoAlpha` composites a hex surface down to a given alpha as an rgba()
-// string, fine for every CSS/style consumer. The terminal colours are not
-// one: Paseo's daemon validates the terminal's default colours as hex (zod
-// "Must be a hex color"), and xterm reads an 8-digit hex alpha natively, so
-// `__paseoClearHex` clears the terminal background as `#rrggbb00`.
-// `__paseoSolidHex` undoes exactly that for the daemon, which composites any
-// translucent default background over its own dark fallback and would report
-// every theme, light ones too, as dark.
+// Prepended to the bundle as `var`s ahead of the bundle's own first-line `var`,
+// which both of Paseo's theme-factory closures can see.
+// Terminal colours cannot use `__paseoAlpha`: the daemon's zod schema accepts
+// only hex ("Must be a hex color"), and xterm reads an 8-digit hex alpha, so
+// `__paseoClearHex` emits `#rrggbb00`. `__paseoSolidHex` strips that alpha again
+// for the daemon, which composites a translucent background over a dark
+// fallback and would report every theme as dark.
 export const ALPHA_HELPER =
   'var __paseoAlpha=function(h,a){var v=String(h||"").replace("#","");' +
   "return v.length<6?h:" +
@@ -431,11 +428,10 @@ export const SURFACE_PATCHES: ExpectedReTableEntry[] = [
   },
 ];
 
-// Newer Paseo sends the terminal's default colours to the daemon, which answers
-// the programs inside (OSC 10/11, COLORFGBG) from them. They come from the
-// same `colors.terminal` that xterm reads, so the cleared background
-// (`#rrggbb00`) would arrive there too; this hands the daemon the opaque
-// colour instead, as stock does. Older Paseo has no such function.
+// Paseo 0.18+ sends `colors.terminal` to the daemon as the terminal's default
+// colours; the daemon derives OSC 10/11 and COLORFGBG from them. The cleared
+// `#rrggbb00` background would read as translucent there, so the daemon gets
+// the opaque colour instead.
 export const TERMINAL_DAEMON_BACKGROUND: ExpectedReTableEntry = {
   label: "terminal default colours for the daemon",
   pattern:
@@ -446,18 +442,12 @@ export const TERMINAL_DAEMON_BACKGROUND: ExpectedReTableEntry = {
   requires: "terminalDefaultColorsFromTheme",
 };
 
-// A compact window (under 600px) slides the sidebars in as full-width panels
-// over the page, and the same happens to the desktop sidebar's overlay:
-// `MobilePanelOverlay` with `presentation` "overlay" instead of "dock". Stock
-// paints them from `surfaceSidebar`, which SURFACE_PATCHES cleared, so the chat
-// header and composer showed through the Changes/Files panel and the workspace
-// list. A docked panel has the window glass behind it; an overlay panel has
-// the page. The panel gets the wash colour as a solid fill after its own
-// `panelStyle`, which sets a `backgroundColor` and would win from anywhere
-// earlier. Its third entry is `!docked&&{width}`, so `width&&{...}` is also
-// the "is an overlay" test: `false` for a dock, which draws nothing. The
-// capture groups are the style array's idents (panel, side, width,
-// panelStyle, animated) and the memo slots React's compiler writes them to.
+// `MobilePanelOverlay` panels in the "overlay" presentation (compact window,
+// desktop sidebar overlay) paint from `surfaceSidebar`, which SURFACE_PATCHES
+// clears, so the page showed through. Appends a solid wash-colour fill after
+// `panelStyle`, whose own `backgroundColor` would win from anywhere earlier.
+// The third style entry is `!docked&&{width}`, so `width&&{...}` is `false`
+// for a dock and the fill draws nothing there.
 export const OVERLAY_PANEL_FILL: ExpectedReTableEntry = {
   label: "overlay panel fill",
   pattern:
