@@ -517,7 +517,7 @@ export const GLASS_SURFACES: ExpectedReTableEntry[] = [
   },
   {
     label: "glass toast pill",
-    pattern: /(toast:(?:Object\.assign\()?\{[^{}]*?backgroundColor:)[A-Za-z_$][\w$]*\.colors\.surface0/g,
+    pattern: /(toast:\{[^{}]*?backgroundColor:)[A-Za-z_$][\w$]*\.colors\.surface0/g,
     replacement: `$1"${OVERLAY_FILL}",backdropFilter:"${FLOATING_BLUR}"`,
     expect: 1,
   },
@@ -532,7 +532,7 @@ export const GLASS_SURFACES: ExpectedReTableEntry[] = [
     // against the frosted chat behind it.
     label: "glass composer",
     pattern:
-      /(inputWrapper:(?:Object\.assign\()?\{flexShrink:1,flexDirection:"column",gap:[A-Za-z_$][\w$]*\.spacing\[3\],backgroundColor:)[A-Za-z_$][\w$]*\.colors\.surface1(,borderWidth:[A-Za-z_$][\w$]*\.borderWidth\[1\])/g,
+      /(inputWrapper:\{flexShrink:1,flexDirection:"column",gap:[A-Za-z_$][\w$]*\.spacing\[3\],backgroundColor:)[A-Za-z_$][\w$]*\.colors\.surface1(,borderWidth:[A-Za-z_$][\w$]*\.borderWidth\[1\])/g,
     replacement: `$1"${FROST_FILL}",backdropFilter:"${FROST_BLUR}"$2`,
     expect: 1,
   },
@@ -551,7 +551,7 @@ export const GLASS_SURFACES: ExpectedReTableEntry[] = [
   },
   {
     label: "glass scroll-to-bottom button",
-    pattern: /(scrollToBottomButton:(?:Object\.assign\()?\{width:48,height:48,borderRadius:24,backgroundColor:)[A-Za-z_$][\w$]*\.colors\.surface2/g,
+    pattern: /(scrollToBottomButton:\{width:48,height:48,borderRadius:24,backgroundColor:)[A-Za-z_$][\w$]*\.colors\.surface2/g,
     replacement: `$1"${FROST_FILL}",backdropFilter:"${FROST_BLUR}"`,
     expect: 1,
   },
@@ -564,7 +564,7 @@ export const GLASS_SURFACES: ExpectedReTableEntry[] = [
   {
     label: "glass autocomplete list",
     pattern:
-      /(container:(?:Object\.assign\()?\{flexShrink:1,minHeight:\d+,backgroundColor:)([A-Za-z_$][\w$]*)\.colors\.surface1,borderWidth:\2\.borderWidth\[1\](,borderColor:\2\.colors\.borderAccent,borderRadius:\2\.borderRadius\.lg,overflow:"hidden")/g,
+      /(container:\{flexShrink:1,minHeight:\d+,backgroundColor:)([A-Za-z_$][\w$]*)\.colors\.surface1,borderWidth:\2\.borderWidth\[1\](,borderColor:\2\.colors\.borderAccent,borderRadius:\2\.borderRadius\.lg,overflow:"hidden")/g,
     replacement: `$1"${OVERLAY_FILL}",backdropFilter:"${FLOATING_BLUR}",borderWidth:0$3`,
     expect: 1,
   },
