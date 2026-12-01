@@ -596,3 +596,12 @@ for (const testId of ["details-drawer", "details-floating", "details-side"]) {
     assert.match(rule[1], /backdrop-filter:[^;]*url\(#paseo-vibrancy-solid-backdrop\)\s*!important/);
   });
 }
+
+// better-paseo's link and file hover card draws in a shadow root and fills .card from --bg on its host,
+// which carries surface0; the host's variable and blur are the only handle from the document.
+test("the floating surfaces stylesheet gives better-paseo's link card the overlay fill through --bg and a solid blurred backdrop", () => {
+  const rule = floatingSurfaceRules().find(([selector]) => selector.includes("[data-bclinkcard]"));
+  assert.ok(rule, "[data-bclinkcard] is in a rule");
+  assert.match(rule[1], /--bg:\s*var\(--paseo-overlay-fill\)\s*!important/);
+  assert.match(rule[1], /backdrop-filter:[^;]*url\(#paseo-vibrancy-solid-backdrop\)\s*!important/);
+});

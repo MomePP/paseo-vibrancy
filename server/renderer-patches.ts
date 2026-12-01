@@ -812,6 +812,15 @@ export const FLOATING_SURFACES_CSS = `
         backdrop-filter: ${FLOATING_BLUR} !important;
         border-radius: 12px !important;
       }
+      /* better-paseo's link and file hover card: a top-layer shadow-root card
+         whose .card reads its fill from --bg on the host (set inline from
+         surface0). Its host is the card's box, so the blur goes on the host;
+         the 12px radius is the card's own */
+      [data-bclinkcard] {
+        --bg: ${OVERLAY_FILL} !important;
+        backdrop-filter: ${FLOATING_BLUR} !important;
+        border-radius: 12px !important;
+      }
       /* xterm sits flush against the pane edge; FitAddon subtracts this */
       .xterm {
         padding: __PADDING__;
