@@ -203,53 +203,22 @@ test("patchRenderer records a MISSED note for the file tab reuse guard when its 
   assert.ok(notes.some((n) => n.startsWith("MISSED") && n.includes("file tab reuse guard")));
 });
 
-// Paseo 0.13's toolchain (Expo 57) emits object spread natively where 0.12's
-// emitted `Object.assign({...}, theme.shadow.md)`.
 const SPREAD_SURFACES =
   'toast:{alignSelf:"center",maxWidth:"100%",gap:e.spacing[2],backgroundColor:e.colors.surface0,borderRadius:e.borderRadius["2xl"],...e.shadow.md},' +
   'inputWrapper:{flexShrink:1,flexDirection:"column",gap:e.spacing[3],backgroundColor:e.colors.surface1,borderWidth:e.borderWidth[1],borderColor:e.colors.borderAccent},' +
   'scrollToBottomButton:{width:48,height:48,borderRadius:24,backgroundColor:e.colors.surface2,alignItems:"center",...e.shadow.sm},' +
-  "detailCard:{backgroundColor:t.colors.surface1,borderWidth:t.borderWidth[1],borderColor:t.colors.borderAccent,...t.shadow.md}," +
-  'container:{flexShrink:1,minHeight:0,backgroundColor:t.colors.surface1,borderWidth:t.borderWidth[1],borderColor:t.colors.borderAccent,borderRadius:t.borderRadius.lg,overflow:"hidden",...t.shadow.md}';
-
-test("patchRenderer glasses the floating surfaces Paseo 0.13 writes with object spread", () => {
-  const { notes } = patchRenderer(SPREAD_SURFACES, DEFAULT_TERM);
-  for (const label of [
-    "glass toast pill",
-    "glass composer",
-    "glass scroll-to-bottom button",
-    "glass autocomplete detail card",
-    "glass autocomplete list",
-  ]) {
-    assert.ok(notes.includes(`ok      ${label} (1x)`), label);
-  }
-});
-
-const AUTOCOMPLETE_0_14 =
-  'detailCard:{flexShrink:1,minHeight:0,overflow:"hidden",backgroundColor:t.colors.surface1,borderWidth:t.borderWidth[1],borderColor:t.colors.borderAccent,borderRadius:t.borderRadius.lg,...t.shadow.md},' +
   'container:{flexShrink:1,minHeight:46,backgroundColor:t.colors.surface1,borderWidth:t.borderWidth[1],borderColor:t.colors.borderAccent,borderRadius:t.borderRadius.lg,overflow:"hidden",...t.shadow.md}';
 
-test("patchRenderer glasses the autocomplete list and detail card Paseo 0.14 reshaped", () => {
-  const { src, notes } = patchRenderer(AUTOCOMPLETE_0_14, DEFAULT_TERM);
-  for (const label of ["glass autocomplete detail card", "glass autocomplete list"]) {
+test("patchRenderer glasses the floating surfaces, including the autocomplete list", () => {
+  const { src, notes } = patchRenderer(SPREAD_SURFACES, DEFAULT_TERM);
+  for (const label of ["glass toast pill", "glass composer", "glass scroll-to-bottom button", "glass autocomplete list"]) {
     assert.ok(notes.includes(`ok      ${label} (1x)`), label);
   }
-  assert.equal(src.includes("colors.surface1"), false, "both surfaces lose the opaque fill");
-  assert.equal(src.match(/backdropFilter:/g)?.length, 2);
-  assert.equal(src.match(/borderWidth:0,/g)?.length, 2);
+  assert.ok(!src.includes("t.colors.surface1"), "the autocomplete list loses its opaque fill");
 });
 
-test("patchRenderer notes the detail card Paseo 0.16 removed as absent, not MISSED", () => {
-  const autocomplete016 = AUTOCOMPLETE_0_14.slice(AUTOCOMPLETE_0_14.indexOf("container:"));
-  const { notes } = patchRenderer(autocomplete016, DEFAULT_TERM);
-  assert.ok(notes.includes("absent  glass autocomplete detail card: not in this Paseo"));
-  assert.ok(notes.includes("ok      glass autocomplete list (1x)"));
-  assert.ok(!notes.some((n) => n.startsWith("MISSED  glass autocomplete")));
-});
-
-const RESOLVER_0_15 =
-  'function({workspace:t,trailing:o,hasArchiveAction:n,isHovered:s,isTouchPlatform:c,showShortcut:l}){const u=(0,w.hasSidebarWorkspaceTrailing)({workspace:t,trailing:o}),p=Boolean(n&&(s||c))&&!l,h=u&&!(n&&c);let S="absent";h&&(S=l?"hidden":"visible");return{trailingPresentation:S,showKebab:p,showScrim:p&&s,renderSlot:n||u,reserveSlotWidth:h||n&&c}}';
-const RESOLVER_0_16 = RESOLVER_0_15.replace("showKebab:p,", "showKebab:p,showArchiveButton:p&&s&&!c,");
+const RESOLVER =
+  'function({workspace:t,trailing:o,hasArchiveAction:n,isHovered:s,isTouchPlatform:c,showShortcut:l}){const u=(0,w.hasSidebarWorkspaceTrailing)({workspace:t,trailing:o}),p=Boolean(n&&(s||c))&&!l,h=u&&!(n&&c);let S="absent";h&&(S=l?"hidden":"visible");return{trailingPresentation:S,showKebab:p,showArchiveButton:p&&s&&!c,showScrim:p&&s,renderSlot:n||u,reserveSlotWidth:h||n&&c}}';
 
 type Resolver = (input: { isHovered: boolean; isTouchPlatform: boolean; showShortcut: boolean }) => {
   trailingPresentation: string;
@@ -262,8 +231,8 @@ function patchedResolver(src: string): Resolver {
   return (input) => resolve({ workspace: {}, trailing: {}, hasArchiveAction: true, ...input });
 }
 
-test("patchRenderer hides a sidebar row's diff stat while Paseo 0.16's archive button covers it", () => {
-  const { src, notes } = patchRenderer(RESOLVER_0_16, DEFAULT_TERM);
+test("patchRenderer hides a sidebar row's diff stat while the archive button covers it", () => {
+  const { src, notes } = patchRenderer(RESOLVER, DEFAULT_TERM);
   assert.ok(notes.includes("ok      archive button hides diff stat (1x)"));
   const resolve = patchedResolver(src);
   const hovered = resolve({ isHovered: true, isTouchPlatform: false, showShortcut: false });
@@ -273,13 +242,7 @@ test("patchRenderer hides a sidebar row's diff stat while Paseo 0.16's archive b
   assert.equal(resolve({ isHovered: false, isTouchPlatform: false, showShortcut: true }).trailingPresentation, "hidden");
 });
 
-test("patchRenderer notes the archive button as absent on a Paseo without one", () => {
-  const { src, notes } = patchRenderer(RESOLVER_0_15, DEFAULT_TERM);
-  assert.ok(notes.includes("absent  archive button hides diff stat: not in this Paseo"));
-  assert.ok(src.endsWith(RESOLVER_0_15));
-});
-
-const DIFF_SCROLL_BLIT_0_16 =
+const DIFF_SCROLL_BLIT =
   'function I(t){const n=t.nextTop-t.currentTop;if(!t.canReuse||0===n||Math.abs(n)>=t.canvasHeight)return{paintTop:0,paintHeight:t.canvasHeight};const o=Math.round(Math.abs(n)*t.ratio),l=t.pixelHeight-o;t.scratch.width!==t.pixelWidth&&(t.scratch.width=t.pixelWidth),t.scratch.height!==t.pixelHeight&&(t.scratch.height=t.pixelHeight);const s=t.scratch.getContext("2d");return s?(s.setTransform(1,0,0,1,0,0),s.globalCompositeOperation="copy",s.drawImage(t.canvas,0,0),t.context.setTransform(1,0,0,1,0,0),n>0?(t.context.drawImage(t.scratch,0,o,t.pixelWidth,l,0,0,t.pixelWidth,l),{paintTop:t.canvasHeight-Math.abs(n),paintHeight:Math.abs(n)}):(t.context.drawImage(t.scratch,0,0,t.pixelWidth,l,0,o,t.pixelWidth,l),{paintTop:0,paintHeight:Math.abs(n)})):{paintTop:0,paintHeight:t.canvasHeight}}';
 
 function scrollDiffCanvas(src: string, nextTop: number): string[] {
@@ -308,16 +271,11 @@ function scrollDiffCanvas(src: string, nextTop: number): string[] {
 }
 
 test("patchRenderer clears the diff canvas before drawing its scrolled rows back, so transparent rows don't stack", () => {
-  const { src, notes } = patchRenderer(DIFF_SCROLL_BLIT_0_16, DEFAULT_TERM);
+  const { src, notes } = patchRenderer(DIFF_SCROLL_BLIT, DEFAULT_TERM);
   assert.ok(notes.includes("ok      clear diff canvas before scroll (1x)"));
   for (const nextTop of [540, 460]) {
     assert.deepEqual(scrollDiffCanvas(src, nextTop), ["clearRect 0,0,200,600", "drawImage"], `nextTop ${nextTop}`);
   }
-});
-
-test("patchRenderer notes the diff scroll as absent on a Paseo whose diff canvas never scrolls its pixels", () => {
-  const { notes } = patchRenderer("headerActiveSurface:e.colors.surface1,", DEFAULT_TERM);
-  assert.ok(notes.includes("absent  clear diff canvas before scroll: not in this Paseo"));
 });
 
 const FACTORIES =
@@ -552,11 +510,6 @@ test("patchRenderer leaves a docked panel's styles without the solid fill", () =
   const { panel } = patchedOverlayPanel(OVERLAY_PANEL);
   const styles = panel(true, 320, PANEL_STYLE, PANEL_ANIMATED, PANEL_BASE, PANEL_SIDE);
   assert.deepEqual(styles, [PANEL_BASE, PANEL_SIDE, false, PANEL_STYLE, false, PANEL_ANIMATED]);
-});
-
-test("patchRenderer notes the overlay panel as absent on a Paseo without MobilePanelOverlay", () => {
-  const { notes } = patchRenderer("allowTransparency:!1", DEFAULT_TERM);
-  assert.ok(notes.includes("absent  overlay panel fill: not in this Paseo"));
 });
 
 test("patchRenderer records MISSED when MobilePanelOverlay's style array changes shape", () => {

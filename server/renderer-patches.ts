@@ -19,7 +19,7 @@ export type RendererPatch = { label: string; old: string; replacement: string; e
 export type ReTableEntry = { label: string; pattern: RegExp; replacement: TableReplacer };
 export type ExpectedReTableEntry = ReTableEntry & {
   expect: number;
-  /** Text present only in Paseo builds that have the patched surface; without it the patch is noted `absent`, not MISSED. */
+  /** Text present only in some supported Paseo builds; without it the patch is noted `absent`, not MISSED. */
   requires?: string;
 };
 
@@ -59,7 +59,7 @@ export const PANE = '"var(--paseo-pane-bg, transparent)"';
 // of* an opaque fill. Zeroing the token took those foregrounds with it
 // (button labels, status glyphs) — eight sites, fixed by forcing them to the
 // opaque inverse surface. A `surface0:t=>({color:t.colors.surface0})` entry
-// in a backdrop lookup (the trailing scrim, 0.12's EdgeFade) is a gradient
+// in a backdrop lookup (the trailing scrim's EdgeFade) is a gradient
 // fill, not ink: forced opaque it paints a solid band, so it is skipped.
 export const SURFACE1_VAR = "var(--colors-surface1)";
 export const INK_SURFACE0: ExpectedReTableEntry = {
@@ -146,18 +146,19 @@ export const KEBAB_GUTTER: ExpectedReTableEntry = {
   expect: 2,
 };
 
-// Paseo 0.16 draws an archive button left of the kebab on a hovered row,
+// Paseo draws an archive button left of the kebab on a hovered row,
 // over the diff stat. Stock fades the stat under the trailing scrim, which
 // is transparent here (SCRIM_COLOURS), so the stat goes "hidden" while the
 // button shows, as stock already does for the shortcut badge. Opacity
 // only: nothing reflows on hover.
+// The lookbehind keeps the leading identifier from being retried at every
+// character of a long word run (quadratic otherwise).
 export const ARCHIVE_HIDES_STAT: ExpectedReTableEntry = {
   label: "archive button hides diff stat",
   pattern:
-    /([\w$]+)&&\(([\w$]+)=([\w$]+)\?"hidden":"visible"\);return\{trailingPresentation:\2,showKebab:([\w$]+),showArchiveButton:([^,(){}]+),/g,
+    /(?<![\w$])([\w$]+)&&\(([\w$]+)=([\w$]+)\?"hidden":"visible"\);return\{trailingPresentation:\2,showKebab:([\w$]+),showArchiveButton:([^,(){}]+),/g,
   replacement: '$1&&($2=$3||($5)?"hidden":"visible");return{trailingPresentation:$2,showKebab:$4,showArchiveButton:$5,',
   expect: 1,
-  requires: "showArchiveButton:",
 };
 
 // Floating surfaces (menus, dialogs, comboboxes, hover cards, tooltips,
@@ -395,10 +396,11 @@ export const SURFACE_PATCHES: ExpectedReTableEntry[] = [
   },
 ];
 
-// Paseo 0.18+ sends `colors.terminal` to the daemon as the terminal's default
-// colours; the daemon derives OSC 10/11 and COLORFGBG from them. The cleared
-// `#rrggbb00` background would read as translucent there, so the daemon gets
-// the opaque colour instead.
+// Paseo 0.18.2 and later send `colors.terminal` to the daemon as the terminal's
+// default colours; the daemon derives OSC 10/11 and COLORFGBG from them. The
+// cleared `#rrggbb00` background would read as translucent there, so the daemon
+// gets the opaque colour instead. 0.18.0 and 0.18.1 send nothing, so the patch
+// is noted `absent` on them.
 export const TERMINAL_DAEMON_BACKGROUND: ExpectedReTableEntry = {
   label: "terminal default colours for the daemon",
   pattern:
@@ -421,7 +423,6 @@ export const OVERLAY_PANEL_FILL: ExpectedReTableEntry = {
     /\(([A-Za-z_$][\w$]*)=\[([A-Za-z_$][\w$]*),([A-Za-z_$][\w$]*),([A-Za-z_$][\w$]*),([A-Za-z_$][\w$]*),([A-Za-z_$][\w$]*)\](?=,([A-Za-z_$][\w$]*)\[\d+\]=\5,\7\[\d+\]=\6,\7\[\d+\]=\2,\7\[\d+\]=\3,\7\[\d+\]=\4,\7\[\d+\]=\1\))/g,
   replacement: '($1=[$2,$3,$4,$5,$4&&{backgroundColor:"var(--paseo-wash-base)"},$6]',
   expect: 1,
-  requires: "MobilePanelOverlay=function",
 };
 
 const SELECTION_ALPHA = 0.8;
@@ -469,7 +470,7 @@ export const STOCK_ANSI: ExpectedReTableEntry = {
 };
 
 // Paseo draws diffs onto a <canvas>, but clears each painted region before
-// filling it (0.11.x and 0.12), so the canvas can be glass: its `surface`,
+// filling it, so the canvas can be glass: its `surface`,
 // `headerSurface` and `emptyBackground` all read the already-transparent
 // `surface0`, and need no patch. Added and removed lines keep their own
 // translucent tints. The header of the file under the pointer (stock opaque
@@ -495,7 +496,6 @@ export const DIFF_SCROLL_CLEAR: ExpectedReTableEntry = {
     /(globalCompositeOperation="copy",[\w$]+\.drawImage\(([\w$]+)\.canvas,0,0\),\2\.context\.setTransform\(1,0,0,1,0,0\),)(?=[\w$]+>0\?\(\2\.context\.drawImage\(\2\.scratch,)/g,
   replacement: "$1$2.context.clearRect(0,0,$2.pixelWidth,$2.pixelHeight),",
   expect: 1,
-  requires: '.scratch.getContext("2d")',
 };
 
 // Surfaces with no ARIA role or test id, reachable only at the style object:
@@ -505,7 +505,7 @@ export const DIFF_SCROLL_CLEAR: ExpectedReTableEntry = {
 // the composer pills (`composerPillStyles`, stock `surface1` with an opaque
 // `surface2` hover, now the shared hover fill), the chat's scroll-to-bottom
 // button (stock `surface2`), an expanded tool call in the chat (`surface1`),
-// the composer's autocomplete list and detail card (`surface1` with an
+// the composer's autocomplete list (`surface1` with an
 // outline, now glass and borderless) and the active row
 // of menus, the autocomplete and comboboxes (opaque, now the hover glass).
 export const GLASS_SURFACES: ExpectedReTableEntry[] = [
@@ -560,13 +560,6 @@ export const GLASS_SURFACES: ExpectedReTableEntry[] = [
     pattern: /(pressableExpanded:\{backgroundColor:)[A-Za-z_$][\w$]*\.colors\.surface1/g,
     replacement: `$1"${FROST_FILL}",backdropFilter:"${FROST_BLUR}"`,
     expect: 1,
-  },
-  {
-    label: "glass autocomplete detail card",
-    pattern: /(detailCard:(?:Object\.assign\()?\{[^{}]*?backgroundColor:)[A-Za-z_$][\w$]*\.colors\.surface1,borderWidth:[A-Za-z_$][\w$]*\.borderWidth\[1\]/g,
-    replacement: `$1"${OVERLAY_FILL}",backdropFilter:"${FLOATING_BLUR}",borderWidth:0`,
-    expect: 1,
-    requires: "detailCard:",
   },
   {
     label: "glass autocomplete list",
