@@ -40,6 +40,7 @@ import {
   SURFACE_PATCHES,
   TAB_FILLS,
   TAB_GLASS,
+  TERMINAL_DAEMON_BACKGROUND,
   TERMINAL_METRICS,
   TERMINAL_METRICS_SYNC,
   WINDOW_CHROME_PAYLOAD,
@@ -87,6 +88,13 @@ export function patchRenderer(src: string, term: TermMetrics): { src: string; no
   for (const { label, pattern, replacement, expect } of SURFACE_PATCHES) {
     patcher.replaceRe(label, pattern, replacement, expect);
   }
+  patcher.replaceRe(
+    TERMINAL_DAEMON_BACKGROUND.label,
+    TERMINAL_DAEMON_BACKGROUND.pattern,
+    TERMINAL_DAEMON_BACKGROUND.replacement,
+    TERMINAL_DAEMON_BACKGROUND.expect,
+    TERMINAL_DAEMON_BACKGROUND.requires,
+  );
   for (const { label, variants, expect } of SELECTION_FILLS) {
     patcher.replaceReFirst(label, variants, expect);
   }

@@ -371,14 +371,25 @@ export const WINDOW_CHROME_PAYLOAD: ExpectedReTableEntry = {
   expect: 1,
 };
 
-// Prepended to the bundle: `__paseoAlpha` composites a hex surface down to a
-// given alpha. Landed as a `var` in front of the bundle's own first-line
-// `var`, which both of Paseo's theme-factory closures can see.
+// Prepended to the bundle, landed as `var`s in front of the bundle's own
+// first-line `var`, which both of Paseo's theme-factory closures can see.
+// `__paseoAlpha` composites a hex surface down to a given alpha as an rgba()
+// string, fine for every CSS/style consumer. The terminal colours are not
+// one: Paseo's daemon validates the terminal's default colours as hex (zod
+// "Must be a hex color"), and xterm reads an 8-digit hex alpha natively, so
+// `__paseoClearHex` clears the terminal background as `#rrggbb00`.
+// `__paseoSolidHex` undoes exactly that for the daemon, which composites any
+// translucent default background over its own dark fallback and would report
+// every theme, light ones too, as dark.
 export const ALPHA_HELPER =
   'var __paseoAlpha=function(h,a){var v=String(h||"").replace("#","");' +
   "return v.length<6?h:" +
   '"rgba("+parseInt(v.slice(0,2),16)+", "+parseInt(v.slice(2,4),16)+", "' +
-  '+parseInt(v.slice(4,6),16)+", "+a+")"};\n';
+  '+parseInt(v.slice(4,6),16)+", "+a+")"};' +
+  'var __paseoClearHex=function(h){var v=String(h||"").replace("#","");' +
+  'return v.length<6?h:"#"+v.slice(0,6)+"00"};' +
+  "var __paseoSolidHex=function(h){" +
+  "return/^#[0-9a-f]{6}00$/i.test(h)?String(h).slice(0,7):h};\n";
 
 // The four large-area surface tokens (surface0, background, sidebar,
 // workspace), alpha 0 always.
@@ -403,7 +414,7 @@ export const SURFACE_PATCHES: ExpectedReTableEntry[] = [
   {
     label: "terminal background",
     pattern: /\{background:([A-Za-z_$][\w$]*)\.surface0,foreground:/g,
-    replacement: "{background:__paseoAlpha($1.surface0,0.0),foreground:",
+    replacement: "{background:__paseoClearHex($1.surface0),foreground:",
     expect: 2,
   },
   {
@@ -419,6 +430,21 @@ export const SURFACE_PATCHES: ExpectedReTableEntry[] = [
     expect: 1,
   },
 ];
+
+// Newer Paseo sends the terminal's default colours to the daemon, which answers
+// the programs inside (OSC 10/11, COLORFGBG) from them. They come from the
+// same `colors.terminal` that xterm reads, so the cleared background
+// (`#rrggbb00`) would arrive there too; this hands the daemon the opaque
+// colour instead, as stock does. Older Paseo has no such function.
+export const TERMINAL_DAEMON_BACKGROUND: ExpectedReTableEntry = {
+  label: "terminal default colours for the daemon",
+  pattern:
+    /function ([A-Za-z_$][\w$]*)\(([A-Za-z_$][\w$]*)\)\{return\{foreground:\2\.foreground,background:\2\.background,cursor:\2\.cursor\}\}/g,
+  replacement:
+    "function $1($2){return{foreground:$2.foreground,background:__paseoSolidHex($2.background),cursor:$2.cursor}}",
+  expect: 1,
+  requires: "terminalDefaultColorsFromTheme",
+};
 
 const SELECTION_ALPHA = 0.8;
 // Dark themes select with about the hover fill's colour (oxocarbon on 0.16.0:
@@ -825,6 +851,7 @@ export const BUILD_TABLES = {
   WINDOW_CHROME_PAYLOAD,
   ALPHA_HELPER,
   SURFACE_PATCHES,
+  TERMINAL_DAEMON_BACKGROUND,
   SELECTION_FILLS,
   OXOCARBON_ANSI,
   STOCK_ANSI,

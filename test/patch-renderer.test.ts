@@ -465,3 +465,70 @@ test("every BUILD_TABLES patch entry's replacement is a plain string, never a fu
     }
   }
 });
+
+// Paseo's daemon validates a terminal's default colours with this regex
+// (HexColorSchema in @getpaseo/protocol); an rgba() string fails the whole
+// create-terminal request.
+const DAEMON_HEX_COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
+
+const TERMINAL_THEMES =
+  "function L(t){return{colors:{terminal:{background:t.surface0,foreground:t.foreground,cursor:t.foreground}}}}" +
+  "function D(t){return{colors:{terminal:{background:t.surface0,foreground:t.foreground,cursor:t.foreground}}}}";
+// The shape Paseo 0.18 uses to hand the same `colors.terminal` to the daemon.
+const DAEMON_COLORS =
+  "e.terminalDefaultColorsFromTheme=n;" +
+  "function n(o){return{foreground:o.foreground,background:o.background,cursor:o.cursor}}";
+
+type TerminalColors = { background: string; foreground: string; cursor: string };
+type TerminalTheme = (palette: Record<string, string>) => { colors: { terminal: TerminalColors } };
+
+function patchedTerminal(bundle: string) {
+  const { src, notes } = patchRenderer(bundle, DEFAULT_TERM);
+  const exports = new Function("e", `${src};return {L,D${bundle.includes("function n(") ? ",n" : ""}};`)({}) as {
+    L: TerminalTheme;
+    D: TerminalTheme;
+    n?: (colors: TerminalColors) => TerminalColors;
+  };
+  return { ...exports, notes };
+}
+
+const TERMINAL_PALETTE = { surface0: "#161616", foreground: "#f2f4f8" };
+
+test("patchRenderer clears the terminal background as a hex the daemon's schema accepts", () => {
+  const { L, D } = patchedTerminal(TERMINAL_THEMES);
+  for (const theme of [L, D]) {
+    const { background } = theme(TERMINAL_PALETTE).colors.terminal;
+    assert.match(background, DAEMON_HEX_COLOR);
+    assert.equal(background, "#16161600");
+  }
+});
+
+test("patchRenderer sends the daemon the opaque terminal background, not the cleared one", () => {
+  const { L, n, notes } = patchedTerminal(TERMINAL_THEMES + DAEMON_COLORS);
+  assert.ok(notes.includes("ok      terminal default colours for the daemon (1x)"));
+  const colors = n!(L(TERMINAL_PALETTE).colors.terminal);
+  assert.match(colors.background, DAEMON_HEX_COLOR);
+  assert.equal(colors.background, "#161616");
+  assert.equal(colors.foreground, "#f2f4f8");
+  assert.equal(colors.cursor, "#f2f4f8");
+});
+
+test("patchRenderer leaves a translucent terminal background the theme itself chose alone for the daemon", () => {
+  const { n } = patchedTerminal(TERMINAL_THEMES + DAEMON_COLORS);
+  const colors = n!({ background: "#16161680", foreground: "#fff", cursor: "#fff" });
+  assert.equal(colors.background, "#16161680");
+});
+
+test("patchRenderer notes the daemon's terminal colours as absent on a Paseo that never sends them", () => {
+  const { notes } = patchedTerminal(TERMINAL_THEMES);
+  assert.ok(notes.includes("absent  terminal default colours for the daemon: not in this Paseo"));
+});
+
+test("patchRenderer records MISSED when the daemon's terminal colours change shape", () => {
+  const { src, notes } = patchRenderer(
+    TERMINAL_THEMES + "e.terminalDefaultColorsFromTheme=n;function n(o){return{foreground:o.fg,background:o.bg}}",
+    DEFAULT_TERM,
+  );
+  assert.ok(notes.includes("MISSED  terminal default colours for the daemon: target not found"));
+  assert.ok(!src.includes("__paseoSolidHex(o"));
+});
