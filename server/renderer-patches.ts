@@ -208,8 +208,8 @@ const FLOATING_BLUR = `${GLASS_BLUR} url(#${SOLID_BACKDROP_ID})`;
 // of its label plus a per-tab extra (12px for the modified dot) and reserves
 // nothing for the overlaid close button, so closable tabs get the 18px added
 // the same way: without it they came out 18px too narrow and truncated their
-// own label. The fill patches run after HOVER_HIGHLIGHT, which has already
-// turned `tabHovered` and `workspaceRowHovered` into `interactionHighlight`.
+// own label. The row-hover patch in TAB_GLASS runs after HOVER_HIGHLIGHT,
+// which has already turned `workspaceRowHovered` into `interactionHighlight`.
 //
 // Paseo styles a tab through one `tabFill(backdrop)` keyed by the chip's
 // surface token: `surface2` focused, `surface1` hovered or active in an
@@ -399,8 +399,7 @@ export const SURFACE_PATCHES: ExpectedReTableEntry[] = [
 // Paseo 0.18.2 and later send `colors.terminal` to the daemon as the terminal's
 // default colours; the daemon derives OSC 10/11 and COLORFGBG from them. The
 // cleared `#rrggbb00` background would read as translucent there, so the daemon
-// gets the opaque colour instead. 0.18.0 and 0.18.1 send nothing, so the patch
-// is noted `absent` on them.
+// gets the opaque colour instead. 0.18.0 and 0.18.1 do not send them.
 export const TERMINAL_DAEMON_BACKGROUND: ExpectedReTableEntry = {
   label: "terminal default colours for the daemon",
   pattern:
@@ -470,10 +469,10 @@ export const STOCK_ANSI: ExpectedReTableEntry = {
 };
 
 // Paseo draws diffs onto a <canvas>, but clears each painted region before
-// filling it, so the canvas can be glass: its `surface`,
-// `headerSurface` and `emptyBackground` all read the already-transparent
-// `surface0`, and need no patch. Added and removed lines keep their own
-// translucent tints. The header of the file under the pointer (stock opaque
+// filling it, so the canvas can be glass: its `surface`, `headerSurface` and
+// `emptyBackground` all read the already-transparent `surface0`, and need no
+// patch. Added and removed lines keep their own translucent tints. The header
+// of the file under the pointer (stock opaque
 // `surface1`) takes the hover glass. The sticky file header is a separate
 // canvas over the scrolling one; FLOATING_SURFACES_CSS gives that canvas the
 // floating-surface fill and blur so code scrolling under it stays unreadable.
@@ -505,9 +504,9 @@ export const DIFF_SCROLL_CLEAR: ExpectedReTableEntry = {
 // the composer pills (`composerPillStyles`, stock `surface1` with an opaque
 // `surface2` hover, now the shared hover fill), the chat's scroll-to-bottom
 // button (stock `surface2`), an expanded tool call in the chat (`surface1`),
-// the composer's autocomplete list (`surface1` with an
-// outline, now glass and borderless) and the active row
-// of menus, the autocomplete and comboboxes (opaque, now the hover glass).
+// the composer's autocomplete list (`surface1` with an outline, now glass and
+// borderless) and the active row of menus, the autocomplete and comboboxes
+// (opaque, now the hover glass).
 export const GLASS_SURFACES: ExpectedReTableEntry[] = [
   {
     label: "glass annotate card",
