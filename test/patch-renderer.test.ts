@@ -581,3 +581,18 @@ test("patchRenderer records MISSED when MobilePanelOverlay's style array changes
   assert.ok(notes.includes("MISSED  overlay panel fill: target not found"));
   assert.ok(!src.includes("paseo-wash-base"));
 });
+
+function floatingSurfaceRules(): Array<[string, string]> {
+  const { html } = patchIndexHtml("<head></head><body></body>", "0");
+  const css = html.match(/<style id="paseo-vibrancy-floating-surfaces">([\s\S]*?)<\/style>/)![1]!.replace(/\/\*[\s\S]*?\*\//g, "");
+  return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m): [string, string] => [m[1]!.trim(), m[2]!]);
+}
+
+for (const testId of ["details-drawer", "details-floating", "details-side"]) {
+  test(`the floating surfaces stylesheet gives better-paseo's ${testId} panel the overlay fill over a solid blurred backdrop`, () => {
+    const rule = floatingSurfaceRules().find(([selector]) => selector.includes(`[data-testid="${testId}"]`));
+    assert.ok(rule, `${testId} is in a rule`);
+    assert.match(rule[1], /background-color:\s*var\(--paseo-overlay-fill\)\s*!important/);
+    assert.match(rule[1], /backdrop-filter:[^;]*url\(#paseo-vibrancy-solid-backdrop\)\s*!important/);
+  });
+}
