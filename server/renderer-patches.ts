@@ -786,6 +786,7 @@ export const FLOATING_SURFACES_CSS = `
         [data-testid="details-back-to-latest"]:not(:active),
         [data-testid="details-drawer"],
         [data-testid="details-floating"],
+        [data-testid="details-side"],
         [data-testid="sidebar-floating"],
         [data-testid="board-tip"],
         [data-testid="task-card-hint"],

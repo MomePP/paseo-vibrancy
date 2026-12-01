@@ -629,6 +629,17 @@ update completing).
   `rgba(24, 27, 26, 0)` with no backdrop filter to the overlay fill with
   `blur(24px) saturate(1.4)`. A new better-paseo surface needs a hook added
   here; ask upstream for a test id before reaching for structure.
+  The wide-window form of that panel, `details-side` (a full-height panel docked
+  at the right of the chat, 429px at 1512px, opened from a "Work" or "Edited
+  files / View changes" row), was missing from the list: it painted `surface0`
+  at alpha 0, so the composer, header buttons and text continued underneath it.
+  The panel overlays the chat in stock better-paseo too (the timeline re-centres
+  left of it, the composer does not move and is covered by the opaque fill), so
+  only the fill was ours. Measured over CDP in an isolated stock and patched
+  0.18.2 at 1512x900 with better-paseo 1.8.0 (the Vibrancy client plugin not
+  loaded): identical geometry (`1083,0 429x900`), `rgb(24, 27, 26)` against
+  `rgba(24, 27, 26, 0)`; with the hook, `color(srgb … / 0.6)` and
+  `blur(24px) saturate(1.4) url(#paseo-vibrancy-solid-backdrop)`.
 - **A blurred backdrop in a see-through page leaks the unblurred content.**
   The page under a popup is itself translucent (the body wash is
   `--paseo-tint`), so the blurred backdrop keeps that alpha, and Chromium
