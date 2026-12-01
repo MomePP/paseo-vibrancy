@@ -214,7 +214,9 @@ test("patchRenderer glasses the floating surfaces, including the autocomplete li
   for (const label of ["glass toast pill", "glass composer", "glass scroll-to-bottom button", "glass autocomplete list"]) {
     assert.ok(notes.includes(`ok      ${label} (1x)`), label);
   }
-  assert.ok(!src.includes("t.colors.surface1"), "the autocomplete list loses its opaque fill");
+  const list = src.slice(src.indexOf("minHeight:46"));
+  assert.ok(!list.includes("t.colors.surface1"), "the autocomplete list loses its opaque fill");
+  assert.match(list, /^minHeight:46,backgroundColor:"var\(--paseo-overlay-fill\)",backdropFilter:"[^"]*url\(#paseo-vibrancy-solid-backdrop\)",borderWidth:0,borderColor:/);
 });
 
 const RESOLVER =
@@ -414,7 +416,7 @@ const DAEMON_HEX_COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
 const TERMINAL_THEMES =
   "function L(t){return{colors:{terminal:{background:t.surface0,foreground:t.foreground,cursor:t.foreground}}}}" +
   "function D(t){return{colors:{terminal:{background:t.surface0,foreground:t.foreground,cursor:t.foreground}}}}";
-// Paseo 0.18's `terminalDefaultColorsFromTheme`.
+// Paseo 0.18.2's `terminalDefaultColorsFromTheme`.
 const DAEMON_COLORS =
   "e.terminalDefaultColorsFromTheme=n;" +
   "function n(o){return{foreground:o.foreground,background:o.background,cursor:o.cursor}}";
