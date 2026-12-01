@@ -465,3 +465,119 @@ test("every BUILD_TABLES patch entry's replacement is a plain string, never a fu
     }
   }
 });
+
+// Paseo's daemon rejects a terminal default colour that is not hex ("Must be a
+// hex color"); this is its regex.
+const DAEMON_HEX_COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
+
+const TERMINAL_THEMES =
+  "function L(t){return{colors:{terminal:{background:t.surface0,foreground:t.foreground,cursor:t.foreground}}}}" +
+  "function D(t){return{colors:{terminal:{background:t.surface0,foreground:t.foreground,cursor:t.foreground}}}}";
+// Paseo 0.18's `terminalDefaultColorsFromTheme`.
+const DAEMON_COLORS =
+  "e.terminalDefaultColorsFromTheme=n;" +
+  "function n(o){return{foreground:o.foreground,background:o.background,cursor:o.cursor}}";
+
+type TerminalColors = { background: string; foreground: string; cursor: string };
+type TerminalTheme = (palette: Record<string, string>) => { colors: { terminal: TerminalColors } };
+
+function patchedTerminal(bundle: string) {
+  const { src, notes } = patchRenderer(bundle, DEFAULT_TERM);
+  const exports = new Function("e", `${src};return {L,D${bundle.includes("function n(") ? ",n" : ""}};`)({}) as {
+    L: TerminalTheme;
+    D: TerminalTheme;
+    n?: (colors: TerminalColors) => TerminalColors;
+  };
+  return { ...exports, notes };
+}
+
+const TERMINAL_PALETTE = { surface0: "#161616", foreground: "#f2f4f8" };
+
+test("patchRenderer clears the terminal background as a hex the daemon's schema accepts", () => {
+  const { L, D } = patchedTerminal(TERMINAL_THEMES);
+  for (const theme of [L, D]) {
+    const { background } = theme(TERMINAL_PALETTE).colors.terminal;
+    assert.match(background, DAEMON_HEX_COLOR);
+    assert.equal(background, "#16161600");
+  }
+});
+
+test("patchRenderer sends the daemon the opaque terminal background, not the cleared one", () => {
+  const { L, n, notes } = patchedTerminal(TERMINAL_THEMES + DAEMON_COLORS);
+  assert.ok(notes.includes("ok      terminal default colours for the daemon (1x)"));
+  const colors = n!(L(TERMINAL_PALETTE).colors.terminal);
+  assert.match(colors.background, DAEMON_HEX_COLOR);
+  assert.equal(colors.background, "#161616");
+  assert.equal(colors.foreground, "#f2f4f8");
+  assert.equal(colors.cursor, "#f2f4f8");
+});
+
+test("patchRenderer leaves a translucent terminal background the theme itself chose alone for the daemon", () => {
+  const { n } = patchedTerminal(TERMINAL_THEMES + DAEMON_COLORS);
+  const colors = n!({ background: "#16161680", foreground: "#fff", cursor: "#fff" });
+  assert.equal(colors.background, "#16161680");
+});
+
+test("patchRenderer notes the daemon's terminal colours as absent on a Paseo that never sends them", () => {
+  const { notes } = patchedTerminal(TERMINAL_THEMES);
+  assert.ok(notes.includes("absent  terminal default colours for the daemon: not in this Paseo"));
+});
+
+test("patchRenderer records MISSED when the daemon's terminal colours change shape", () => {
+  const { src, notes } = patchRenderer(
+    TERMINAL_THEMES + "e.terminalDefaultColorsFromTheme=n;function n(o){return{foreground:o.fg,background:o.bg}}",
+    DEFAULT_TERM,
+  );
+  assert.ok(notes.includes("MISSED  terminal default colours for the daemon: target not found"));
+  assert.ok(!src.includes("__paseoSolidHex(o"));
+});
+
+// MobilePanelOverlay's style assembly as shipped in Paseo 0.18.2; props become parameters.
+const OVERLAY_PANEL =
+  "const _e={};_e.MobilePanelOverlay=function(B,G,W,z,U,Y){const M=[];let Z,ee;" +
+  "M[2]!==B||M[3]!==G?(Z=!B&&{width:G},M[2]=B,M[3]=G,M[4]=Z):Z=M[4];" +
+  "M[5]!==W||M[6]!==z||M[7]!==U||M[8]!==Y||M[9]!==Z?(ee=[U,Y,Z,W,z],M[5]=W,M[6]=z,M[7]=U,M[8]=Y,M[9]=Z,M[10]=ee):ee=M[10];" +
+  "return ee};";
+
+type PanelStyles = (docked: boolean, width: number, panelStyle: object, animated: object, panel: object, side: object) => unknown[];
+
+function patchedOverlayPanel(bundle: string) {
+  const { src, notes } = patchRenderer(bundle, DEFAULT_TERM);
+  const panel = new Function(`${src};return _e.MobilePanelOverlay;`)() as PanelStyles;
+  return { panel, notes };
+}
+
+const PANEL_STYLE = { backgroundColor: "rgba(20, 23, 22, 0)" };
+const PANEL_BASE = { position: "absolute" };
+const PANEL_SIDE = { right: 0 };
+const PANEL_ANIMATED = { transform: [] };
+
+test("patchRenderer paints a sliding panel solid after its own transparent panelStyle", () => {
+  const { panel, notes } = patchedOverlayPanel(OVERLAY_PANEL);
+  assert.ok(notes.includes("ok      overlay panel fill (1x)"));
+  assert.deepEqual(panel(false, 480, PANEL_STYLE, PANEL_ANIMATED, PANEL_BASE, PANEL_SIDE), [
+    PANEL_BASE,
+    PANEL_SIDE,
+    { width: 480 },
+    PANEL_STYLE,
+    { backgroundColor: "var(--paseo-wash-base)" },
+    PANEL_ANIMATED,
+  ]);
+});
+
+test("patchRenderer leaves a docked panel's styles without the solid fill", () => {
+  const { panel } = patchedOverlayPanel(OVERLAY_PANEL);
+  const styles = panel(true, 320, PANEL_STYLE, PANEL_ANIMATED, PANEL_BASE, PANEL_SIDE);
+  assert.deepEqual(styles, [PANEL_BASE, PANEL_SIDE, false, PANEL_STYLE, false, PANEL_ANIMATED]);
+});
+
+test("patchRenderer notes the overlay panel as absent on a Paseo without MobilePanelOverlay", () => {
+  const { notes } = patchRenderer("allowTransparency:!1", DEFAULT_TERM);
+  assert.ok(notes.includes("absent  overlay panel fill: not in this Paseo"));
+});
+
+test("patchRenderer records MISSED when MobilePanelOverlay's style array changes shape", () => {
+  const { src, notes } = patchRenderer(OVERLAY_PANEL.replace("ee=[U,Y,Z,W,z]", "ee=[U,Y,W,z]"), DEFAULT_TERM);
+  assert.ok(notes.includes("MISSED  overlay panel fill: target not found"));
+  assert.ok(!src.includes("paseo-wash-base"));
+});

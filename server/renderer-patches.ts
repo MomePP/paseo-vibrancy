@@ -371,14 +371,22 @@ export const WINDOW_CHROME_PAYLOAD: ExpectedReTableEntry = {
   expect: 1,
 };
 
-// Prepended to the bundle: `__paseoAlpha` composites a hex surface down to a
-// given alpha. Landed as a `var` in front of the bundle's own first-line
-// `var`, which both of Paseo's theme-factory closures can see.
+// Prepended to the bundle as `var`s ahead of the bundle's own first-line `var`,
+// which both of Paseo's theme-factory closures can see.
+// Terminal colours cannot use `__paseoAlpha`: the daemon's zod schema accepts
+// only hex ("Must be a hex color"), and xterm reads an 8-digit hex alpha, so
+// `__paseoClearHex` emits `#rrggbb00`. `__paseoSolidHex` strips that alpha again
+// for the daemon, which composites a translucent background over a dark
+// fallback and would report every theme as dark.
 export const ALPHA_HELPER =
   'var __paseoAlpha=function(h,a){var v=String(h||"").replace("#","");' +
   "return v.length<6?h:" +
   '"rgba("+parseInt(v.slice(0,2),16)+", "+parseInt(v.slice(2,4),16)+", "' +
-  '+parseInt(v.slice(4,6),16)+", "+a+")"};\n';
+  '+parseInt(v.slice(4,6),16)+", "+a+")"};' +
+  'var __paseoClearHex=function(h){var v=String(h||"").replace("#","");' +
+  'return v.length<6?h:"#"+v.slice(0,6)+"00"};' +
+  "var __paseoSolidHex=function(h){" +
+  "return/^#[0-9a-f]{6}00$/i.test(h)?String(h).slice(0,7):h};\n";
 
 // The four large-area surface tokens (surface0, background, sidebar,
 // workspace), alpha 0 always.
@@ -403,7 +411,7 @@ export const SURFACE_PATCHES: ExpectedReTableEntry[] = [
   {
     label: "terminal background",
     pattern: /\{background:([A-Za-z_$][\w$]*)\.surface0,foreground:/g,
-    replacement: "{background:__paseoAlpha($1.surface0,0.0),foreground:",
+    replacement: "{background:__paseoClearHex($1.surface0),foreground:",
     expect: 2,
   },
   {
@@ -419,6 +427,35 @@ export const SURFACE_PATCHES: ExpectedReTableEntry[] = [
     expect: 1,
   },
 ];
+
+// Paseo 0.18+ sends `colors.terminal` to the daemon as the terminal's default
+// colours; the daemon derives OSC 10/11 and COLORFGBG from them. The cleared
+// `#rrggbb00` background would read as translucent there, so the daemon gets
+// the opaque colour instead.
+export const TERMINAL_DAEMON_BACKGROUND: ExpectedReTableEntry = {
+  label: "terminal default colours for the daemon",
+  pattern:
+    /function ([A-Za-z_$][\w$]*)\(([A-Za-z_$][\w$]*)\)\{return\{foreground:\2\.foreground,background:\2\.background,cursor:\2\.cursor\}\}/g,
+  replacement:
+    "function $1($2){return{foreground:$2.foreground,background:__paseoSolidHex($2.background),cursor:$2.cursor}}",
+  expect: 1,
+  requires: "terminalDefaultColorsFromTheme",
+};
+
+// `MobilePanelOverlay` panels in the "overlay" presentation (compact window,
+// desktop sidebar overlay) paint from `surfaceSidebar`, which SURFACE_PATCHES
+// clears, so the page showed through. Appends a solid wash-colour fill after
+// `panelStyle`, whose own `backgroundColor` would win from anywhere earlier.
+// The third style entry is `!docked&&{width}`, so `width&&{...}` is `false`
+// for a dock and the fill draws nothing there.
+export const OVERLAY_PANEL_FILL: ExpectedReTableEntry = {
+  label: "overlay panel fill",
+  pattern:
+    /\(([A-Za-z_$][\w$]*)=\[([A-Za-z_$][\w$]*),([A-Za-z_$][\w$]*),([A-Za-z_$][\w$]*),([A-Za-z_$][\w$]*),([A-Za-z_$][\w$]*)\](?=,([A-Za-z_$][\w$]*)\[\d+\]=\5,\7\[\d+\]=\6,\7\[\d+\]=\2,\7\[\d+\]=\3,\7\[\d+\]=\4,\7\[\d+\]=\1\))/g,
+  replacement: '($1=[$2,$3,$4,$5,$4&&{backgroundColor:"var(--paseo-wash-base)"},$6]',
+  expect: 1,
+  requires: "MobilePanelOverlay=function",
+};
 
 const SELECTION_ALPHA = 0.8;
 // Dark themes select with about the hover fill's colour (oxocarbon on 0.16.0:
@@ -825,6 +862,8 @@ export const BUILD_TABLES = {
   WINDOW_CHROME_PAYLOAD,
   ALPHA_HELPER,
   SURFACE_PATCHES,
+  TERMINAL_DAEMON_BACKGROUND,
+  OVERLAY_PANEL_FILL,
   SELECTION_FILLS,
   OXOCARBON_ANSI,
   STOCK_ANSI,

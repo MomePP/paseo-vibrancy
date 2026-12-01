@@ -273,7 +273,13 @@ version being built (`cachedPristine`).
 3. Renderer bundle + `index.html` (`patch-renderer.ts`,
    `renderer-patches.ts`): every renderer patch, with its own anchors,
    occurrence counts, and `ok`/`MISSED`/sweep semantics — alpha helper,
-   surface alphas, window chrome payload, terminal metrics + sync, diff
+   surface alphas (the terminal background clears as `#rrggbb00`, not rgba():
+   Paseo's daemon rejects a non-hex terminal default colour, and a second
+   patch hands it the opaque hex back), overlay panel fill (below 600px, or for
+   the desktop sidebar's overlay, `MobilePanelOverlay` slides the sidebars over
+   the page instead of docking them; stock fills them from `surfaceSidebar`,
+   cleared here, so the chat showed through; they get `var(--paseo-wash-base)`
+   after their own `panelStyle`), window chrome payload, terminal metrics + sync, diff
    palette, diff scroll clear, overlay surfaces (annotate card, toast pill), frame-rate
    stepping, readable surface0 foregrounds, hover fills, backdrop masks,
    trailing scrim, kebab chip/gutter, resize handle, file tab reuse guard
