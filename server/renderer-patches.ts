@@ -446,6 +446,27 @@ export const TERMINAL_DAEMON_BACKGROUND: ExpectedReTableEntry = {
   requires: "terminalDefaultColorsFromTheme",
 };
 
+// A compact window (under 600px) slides the sidebars in as full-width panels
+// over the page, and the same happens to the desktop sidebar's overlay:
+// `MobilePanelOverlay` with `presentation` "overlay" instead of "dock". Stock
+// paints them from `surfaceSidebar`, which SURFACE_PATCHES cleared, so the chat
+// header and composer showed through the Changes/Files panel and the workspace
+// list. A docked panel has the window glass behind it; an overlay panel has
+// the page. The panel gets the wash colour as a solid fill after its own
+// `panelStyle`, which sets a `backgroundColor` and would win from anywhere
+// earlier. Its third entry is `!docked&&{width}`, so `width&&{...}` is also
+// the "is an overlay" test: `false` for a dock, which draws nothing. The
+// capture groups are the style array's idents (panel, side, width,
+// panelStyle, animated) and the memo slots React's compiler writes them to.
+export const OVERLAY_PANEL_FILL: ExpectedReTableEntry = {
+  label: "overlay panel fill",
+  pattern:
+    /\(([A-Za-z_$][\w$]*)=\[([A-Za-z_$][\w$]*),([A-Za-z_$][\w$]*),([A-Za-z_$][\w$]*),([A-Za-z_$][\w$]*),([A-Za-z_$][\w$]*)\](?=,([A-Za-z_$][\w$]*)\[\d+\]=\5,\7\[\d+\]=\6,\7\[\d+\]=\2,\7\[\d+\]=\3,\7\[\d+\]=\4,\7\[\d+\]=\1\))/g,
+  replacement: '($1=[$2,$3,$4,$5,$4&&{backgroundColor:"var(--paseo-wash-base)"},$6]',
+  expect: 1,
+  requires: "MobilePanelOverlay=function",
+};
+
 const SELECTION_ALPHA = 0.8;
 // Dark themes select with about the hover fill's colour (oxocarbon on 0.16.0:
 // #29292a against #262626), so dark steps up a token to stay distinct.
@@ -852,6 +873,7 @@ export const BUILD_TABLES = {
   ALPHA_HELPER,
   SURFACE_PATCHES,
   TERMINAL_DAEMON_BACKGROUND,
+  OVERLAY_PANEL_FILL,
   SELECTION_FILLS,
   OXOCARBON_ANSI,
   STOCK_ANSI,

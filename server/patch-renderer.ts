@@ -31,6 +31,7 @@ import {
   KEBAB_GUTTER,
   LABELS_LINE,
   NAVIGATOR_BACKDROP,
+  OVERLAY_PANEL_FILL,
   PANE,
   RENDERER_PATCHES,
   SCRIM_COLOURS,
@@ -94,6 +95,13 @@ export function patchRenderer(src: string, term: TermMetrics): { src: string; no
     TERMINAL_DAEMON_BACKGROUND.replacement,
     TERMINAL_DAEMON_BACKGROUND.expect,
     TERMINAL_DAEMON_BACKGROUND.requires,
+  );
+  patcher.replaceRe(
+    OVERLAY_PANEL_FILL.label,
+    OVERLAY_PANEL_FILL.pattern,
+    OVERLAY_PANEL_FILL.replacement,
+    OVERLAY_PANEL_FILL.expect,
+    OVERLAY_PANEL_FILL.requires,
   );
   for (const { label, variants, expect } of SELECTION_FILLS) {
     patcher.replaceReFirst(label, variants, expect);
