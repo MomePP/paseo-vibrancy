@@ -23,13 +23,6 @@ export type ExpectedReTableEntry = ReTableEntry & {
   requires?: string;
 };
 
-/** One patch whose anchor differs between Paseo versions; `Patcher.replaceReFirst` applies the first shape present. */
-export type VariantReTableEntry = {
-  label: string;
-  expect: number;
-  variants: readonly { pattern: RegExp; replacement: string }[];
-};
-
 // --- the look (fixed) -------------------------------------------------------
 //
 // Every React surface token goes to alpha 0 — left non-zero, a nested
@@ -217,25 +210,16 @@ const FLOATING_BLUR = `${GLASS_BLUR} url(#${SOLID_BACKDROP_ID})`;
 // own label. The fill patches run after HOVER_HIGHLIGHT, which has already
 // turned `tabHovered` and `workspaceRowHovered` into `interactionHighlight`.
 //
-// Paseo 0.13 replaced the three tab state styles with one `tabFill(backdrop)`
-// keyed by the chip's surface token: `surface2` focused, `surface1` hovered or
-// active in an unfocused pane, and the `surfaceSidebar*` tokens on the
-// Explorer's rail. Hover maps to the overlay fill on both rails, the focused
-// tab to the selection, matching the sidebar rows.
-export const TAB_FILLS: VariantReTableEntry = {
+// Paseo styles a tab through one `tabFill(backdrop)` keyed by the chip's
+// surface token: `surface2` focused, `surface1` hovered or active in an
+// unfocused pane, and the `surfaceSidebar*` tokens on the Explorer's rail.
+// Hover maps to the overlay fill on both rails, the focused tab to the
+// selection, matching the sidebar rows.
+export const TAB_FILLS: ExpectedReTableEntry = {
   label: "glass tab fills",
+  pattern: /(tabFill:([A-Za-z_$][\w$]*)=>\(\{backgroundColor:)([A-Za-z_$][\w$]*)\.colors\[\2\]/g,
+  replacement: `$1"surface1"===$2||"surfaceSidebarHover"===$2?"${OVERLAY_FILL}":$3.colors["surface2"===$2?"surfaceSidebarSelected":$2]`,
   expect: 1,
-  variants: [
-    {
-      pattern:
-        /(tabHovered:\{backgroundColor:)([A-Za-z_$][\w$]*)\.colors\.interactionHighlight(,uni__dependencies:\[0\]\},tabActive:\{backgroundColor:\2\.colors\.)surface2(,uni__dependencies:\[0\]\},tabActiveUnfocused:\{backgroundColor:)\2\.colors\.surface1\b/g,
-      replacement: `$1"${OVERLAY_FILL}"$3surfaceSidebarSelected$4"${OVERLAY_FILL}"`,
-    },
-    {
-      pattern: /(tabFill:([A-Za-z_$][\w$]*)=>\(\{backgroundColor:)([A-Za-z_$][\w$]*)\.colors\[\2\]/g,
-      replacement: `$1"surface1"===$2||"surfaceSidebarHover"===$2?"${OVERLAY_FILL}":$3.colors["surface2"===$2?"surfaceSidebarSelected":$2]`,
-    },
-  ],
 };
 
 export const TAB_GLASS: ExpectedReTableEntry[] = [
@@ -296,35 +280,18 @@ export const TAB_GLASS: ExpectedReTableEntry[] = [
 // original row (every item except labels, still `·`-separated) and one row
 // per labels item, which is `leading` there so its chip inset lines up with
 // the branch icon. Captures every minified name so the rewrite only touches
-// the item map and the container style. Paseo 0.16.0 reshaped the component
-// (upstream #7645, #9579), hence the second variant.
-export const LABELS_LINE: VariantReTableEntry = {
+// the item map and the container style.
+export const LABELS_LINE: ExpectedReTableEntry = {
   label: "workspace labels on their own line",
+  pattern: new RegExp(
+    String.raw`(\(0,([\w$]+)\.jsx\)\(([\w$]+),\{item:[\w$]+,hostBadge:([\w$]+),leading:0===[\w$]+\}\)\]\},[\w$]+\.kind\),[^;]*\):([\w$]+)=[\w$]+\[\d+\];const ([\w$]+)=)([\w$]+)\.map\(\5\)(;let ([\w$]+),([\w$]+);[^;]*;[^?]*\?\(\10=\(0,\2\.jsxs\)\(([\w$]+),\{style:)([\w$]+)\.row,children:\[\6,\9\]\}\)`,
+    "g",
+  ),
+  replacement:
+    '$1$7.filter(__pv=>"labels"!==__pv.kind).map($5)$8{flexDirection:"column",gap:2,minWidth:0},' +
+    'children:[(0,$2.jsxs)($11,{style:$12.row,children:[$6,$9]},"meta"),' +
+    '...$7.filter(__pv=>"labels"===__pv.kind).map(__pv=>(0,$2.jsx)($11,{style:$12.row,children:(0,$2.jsx)($3,{item:__pv,hostBadge:$4,leading:!0})},__pv.kind))]})',
   expect: 1,
-  variants: [
-    {
-      pattern: new RegExp(
-        String.raw`(\w)=(\w)\.View,(\w)=([\w$]+)\.row,(\w)\[12\]!==(\w)\?\((\w)=\((\w),(\w)\)=>\(0,(\w)\.jsxs\)\((\w)\.Fragment,\{children:\[\9>0\?\(0,\10\.jsx\)\((\w)\.Text,\{style:\4\.separator,children:"\\xb7"\}\):null,\(0,\10\.jsx\)\((\w),\{item:\8,hostBadge:\6,leading:0===\9\}\)\]\},\8\.kind\),\5\[12\]=\6,\5\[13\]=\7\):\7=\5\[13\],(\w)=(\w)\.map\(\7\)`,
-        "g",
-      ),
-      replacement:
-        '$1=$2.View,$3={flexDirection:"column",gap:2,minWidth:0},' +
-        '$5[12]!==$6?($7=($8,$9)=>(0,$10.jsxs)($11.Fragment,{children:[$9>0?(0,$10.jsx)($12.Text,{style:$4.separator,children:"\\xb7"}):null,' +
-        "(0,$10.jsx)($13,{item:$8,hostBadge:$6,leading:0===$9})]},$8.kind),$5[12]=$6,$5[13]=$7):$7=$5[13]," +
-        '$14=[(0,$10.jsx)($2.View,{style:$4.row,children:$15.filter(__pv=>"labels"!==__pv.kind).map($7)},"meta"),' +
-        '...$15.filter(__pv=>"labels"===__pv.kind).map(__pv=>(0,$10.jsx)($2.View,{style:$4.row,children:(0,$10.jsx)($13,{item:__pv,hostBadge:$6,leading:!0})},__pv.kind))]',
-    },
-    {
-      pattern: new RegExp(
-        String.raw`(\(0,([\w$]+)\.jsx\)\(([\w$]+),\{item:[\w$]+,hostBadge:([\w$]+),leading:0===[\w$]+\}\)\]\},[\w$]+\.kind\),[^;]*\):([\w$]+)=[\w$]+\[\d+\];const ([\w$]+)=)([\w$]+)\.map\(\5\)(;let ([\w$]+),([\w$]+);[^;]*;[^?]*\?\(\10=\(0,\2\.jsxs\)\(([\w$]+),\{style:)([\w$]+)\.row,children:\[\6,\9\]\}\)`,
-        "g",
-      ),
-      replacement:
-        '$1$7.filter(__pv=>"labels"!==__pv.kind).map($5)$8{flexDirection:"column",gap:2,minWidth:0},' +
-        'children:[(0,$2.jsxs)($11,{style:$12.row,children:[$6,$9]},"meta"),' +
-        '...$7.filter(__pv=>"labels"===__pv.kind).map(__pv=>(0,$2.jsx)($11,{style:$12.row,children:(0,$2.jsx)($3,{item:__pv,hostBadge:$4,leading:!0})},__pv.kind))]})',
-    },
-  ],
 };
 
 // The pane resize handle's hover/drag highlight: oxocarbon's accent is a
@@ -458,46 +425,29 @@ export const OVERLAY_PANEL_FILL: ExpectedReTableEntry = {
 };
 
 const SELECTION_ALPHA = 0.8;
-// Dark themes select with about the hover fill's colour (oxocarbon on 0.16.0:
-// #29292a against #262626), so dark steps up a token to stay distinct.
+// Dark themes select with about the hover fill's colour (oxocarbon: #29292a
+// against #262626), so dark steps up a token to stay distinct.
 const DARK_SELECTION_TOKEN = "surface3";
 
 // The selected sidebar row (and, through TAB_GLASS, the focused tab) is glass
-// blended with what is behind it rather than an opaque slab. Up to
-// 0.16.0-beta.1 the factories select with a palette token (dark `surface2`;
-// light `surface3` in 0.11.x, `surface4` in 0.12); Paseo 0.16.0 derives it
-// from the sidebar colour (`surfaceSidebarSelected ?? derived.selected`;
-// upstream #9579).
-export const SELECTION_FILLS: VariantReTableEntry[] = [
+// blended with what is behind it rather than an opaque slab. Paseo derives the
+// selection from the sidebar colour (`surfaceSidebarSelected ??
+// derived.selected`); each theme factory names its scheme in its
+// `deriveSurfaceStates` call, which tells dark from light.
+export const SELECTION_FILLS: ExpectedReTableEntry[] = [
   {
     label: "glass selection (dark)",
+    pattern:
+      /(deriveSurfaceStates\)\(([A-Za-z_$][\w$]*)\.surfaceSidebar,[\w$.]+,"dark"\);return\{[^{}]*?surfaceSidebarSelected:)\2\.surfaceSidebarSelected\?\?[\w$]+\.selected,/g,
+    replacement: `$1__paseoAlpha($2.${DARK_SELECTION_TOKEN},${SELECTION_ALPHA}),`,
     expect: 1,
-    variants: [
-      {
-        pattern: /surfaceSidebarSelected:([A-Za-z_$][\w$]*)\.surface2,surfaceWorkspace:/g,
-        replacement: `surfaceSidebarSelected:__paseoAlpha($1.${DARK_SELECTION_TOKEN},${SELECTION_ALPHA}),surfaceWorkspace:`,
-      },
-      {
-        pattern:
-          /(deriveSurfaceStates\)\(([A-Za-z_$][\w$]*)\.surfaceSidebar,[\w$.]+,"dark"\);return\{[^{}]*?surfaceSidebarSelected:)\2\.surfaceSidebarSelected\?\?[\w$]+\.selected,/g,
-        replacement: `$1__paseoAlpha($2.${DARK_SELECTION_TOKEN},${SELECTION_ALPHA}),`,
-      },
-    ],
   },
   {
     label: "glass selection (light)",
+    pattern:
+      /(deriveSurfaceStates\)\(([A-Za-z_$][\w$]*)\.surfaceSidebar,[\w$.]+,"light"\);return\{[^{}]*?surfaceSidebarSelected:)(\2\.surfaceSidebarSelected\?\?[\w$]+\.selected),/g,
+    replacement: `$1__paseoAlpha($3,${SELECTION_ALPHA}),`,
     expect: 1,
-    variants: [
-      {
-        pattern: /surfaceSidebarSelected:([A-Za-z_$][\w$]*)\.(surface[34]),surfaceWorkspace:/g,
-        replacement: `surfaceSidebarSelected:__paseoAlpha($1.$2,${SELECTION_ALPHA}),surfaceWorkspace:`,
-      },
-      {
-        pattern:
-          /(deriveSurfaceStates\)\(([A-Za-z_$][\w$]*)\.surfaceSidebar,[\w$.]+,"light"\);return\{[^{}]*?surfaceSidebarSelected:)(\2\.surfaceSidebarSelected\?\?[\w$]+\.selected),/g,
-        replacement: `$1__paseoAlpha($3,${SELECTION_ALPHA}),`,
-      },
-    ],
   },
 ];
 

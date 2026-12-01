@@ -103,8 +103,8 @@ export function patchRenderer(src: string, term: TermMetrics): { src: string; no
     OVERLAY_PANEL_FILL.expect,
     OVERLAY_PANEL_FILL.requires,
   );
-  for (const { label, variants, expect } of SELECTION_FILLS) {
-    patcher.replaceReFirst(label, variants, expect);
+  for (const { label, pattern, replacement, expect } of SELECTION_FILLS) {
+    patcher.replaceRe(label, pattern, replacement, expect);
   }
 
   patcher.replaceRe(
@@ -183,8 +183,8 @@ export function patchRenderer(src: string, term: TermMetrics): { src: string; no
     ARCHIVE_HIDES_STAT.expect,
     ARCHIVE_HIDES_STAT.requires,
   );
-  patcher.replaceReFirst(LABELS_LINE.label, LABELS_LINE.variants, LABELS_LINE.expect);
-  patcher.replaceReFirst(TAB_FILLS.label, TAB_FILLS.variants, TAB_FILLS.expect);
+  patcher.replaceRe(LABELS_LINE.label, LABELS_LINE.pattern, LABELS_LINE.replacement, LABELS_LINE.expect);
+  patcher.replaceRe(TAB_FILLS.label, TAB_FILLS.pattern, TAB_FILLS.replacement, TAB_FILLS.expect);
   for (const { label, pattern, replacement, expect } of TAB_GLASS) {
     patcher.replaceRe(label, pattern, replacement, expect);
   }
