@@ -596,3 +596,25 @@ for (const testId of ["details-drawer", "details-floating", "details-side"]) {
     assert.match(rule[1], /backdrop-filter:[^;]*url\(#paseo-vibrancy-solid-backdrop\)\s*!important/);
   });
 }
+
+test("the floating surfaces stylesheet gives better-paseo's link card the overlay fill through --bg and a solid blurred backdrop", () => {
+  const rule = floatingSurfaceRules().find(([selector]) => selector.includes("[data-bclinkcard]"));
+  assert.ok(rule, "[data-bclinkcard] is in a rule");
+  assert.match(rule[1], /--bg:\s*var\(--paseo-overlay-fill\)\s*!important/);
+  assert.match(rule[1], /backdrop-filter:[^;]*url\(#paseo-vibrancy-solid-backdrop\)\s*!important/);
+});
+
+for (const hook of [
+  '[data-testid="work-step-sticky-fill"]',
+  '[data-testid="timeline-image-expand"]:not(:active)',
+  '[data-testid="preview-line-numbers"][style*="position: sticky"]',
+  '[popover]:not([data-testid]) > div:has(> div > div > [role="radiogroup"])',
+  '[popover]:not([data-testid]):has(> div > div > input)',
+]) {
+  test(`the floating surfaces stylesheet gives better-paseo's ${hook} the overlay fill over a solid blurred backdrop`, () => {
+    const rule = floatingSurfaceRules().find(([selector]) => selector.split(",\n").some((s) => s.trim() === hook));
+    assert.ok(rule, `${hook} is in a rule`);
+    assert.match(rule[1], /background-color:\s*var\(--paseo-overlay-fill\)\s*!important/);
+    assert.match(rule[1], /backdrop-filter:[^;]*url\(#paseo-vibrancy-solid-backdrop\)\s*!important/);
+  });
+}

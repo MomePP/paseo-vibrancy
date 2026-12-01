@@ -795,6 +795,11 @@ export const FLOATING_SURFACES_CSS = `
         [data-testid="detail-tokens-tip"],
         [data-testid="phone-board-notice"],
         [data-testid="phone-scroll-bottom"],
+        [data-testid="work-step-sticky-fill"],
+        [data-testid="timeline-image-expand"]:not(:active),
+        [data-testid="preview-line-numbers"][style*="position: sticky"],
+        [popover]:not([data-testid]) > div:has(> div > div > [role="radiogroup"]),
+        [popover]:not([data-testid]):has(> div > div > input),
         [aria-label="Copy selected block"]:not(:active),
         div:has(> div > :is([aria-label="Copy as Markdown"], [aria-label="Copy as image"])),
         [popover]:not([data-testid]) > div:has(> div[dir="auto"]:only-child),
@@ -809,6 +814,15 @@ export const FLOATING_SURFACES_CSS = `
          variable on the host; 12px is better-paseo's FLOAT.radius */
       [data-bcselectionbar] {
         --bc-bar-bg: ${OVERLAY_FILL} !important;
+        backdrop-filter: ${FLOATING_BLUR} !important;
+        border-radius: 12px !important;
+      }
+      /* better-paseo's link and file hover card: a top-layer shadow-root card
+         whose .card reads its fill from --bg on the host (set inline from
+         surface0). Its host is the card's box, so the blur goes on the host;
+         the 12px radius is the card's own */
+      [data-bclinkcard] {
+        --bg: ${OVERLAY_FILL} !important;
         backdrop-filter: ${FLOATING_BLUR} !important;
         border-radius: 12px !important;
       }

@@ -640,6 +640,55 @@ update completing).
   loaded): identical geometry (`1083,0 429x900`), `rgb(24, 27, 26)` against
   `rgba(24, 27, 26, 0)`; with the hook, `color(srgb … / 0.6)` and
   `blur(24px) saturate(1.4) url(#paseo-vibrancy-solid-backdrop)`.
+- **better-paseo 1.8.0 surface audit (0.18.2).** Every surface better-paseo
+  draws was read from its bundle (the client bundle and the lazily loaded
+  Tasks chunk, both minified in `index.client.ts` and `server/tasks-chunk.ts`)
+  and the reachable ones were exercised in isolated stock and patched 0.18.2
+  instances at 1512x900 (some at 1512x520, 1000x800, 700x800, 390x800). The
+  quickest sweep is a CDP pass over every element whose computed background
+  is `rgba(24, 27, 26, 0)` (a cleared `surface0` painter has that colour,
+  not `rgba(0, 0, 0, 0)`), in open shadow roots too, reporting those that are
+  fixed, sticky, in the top layer or have page text under them.
+  Six more surfaces were see-through and are now hooked in
+  FLOATING_SURFACES_CSS, each measured as stock `rgb(24, 27, 26)`, patched
+  `rgba(24, 27, 26, 0)` with no backdrop filter, and fixed
+  `color(srgb … / 0.6)` with `blur(24px) saturate(1.4)` and the solid
+  backdrop. The link and file hover card (`[data-bclinkcard]`) is a
+  top-layer shadow-root card (`.card`, `role="dialog"`) that fills from
+  `--bg` on its host, so the hook overrides `--bg` and puts the blur on the
+  host (host and card both 340x113); the chat text ran across the file card.
+  Its buttons' tooltips are `::after` pseudo-elements in the shadow root
+  that read the same `--bg`, so they get the fill but no blur.
+  `work-step-sticky-fill` is the Work panel's sticky step header: its
+  opacity is driven from the scroll position, and at `scrollTop` 330 it sat
+  at y=106 with the step's text scrolling under a clear fill.
+  `timeline-image-expand` is the 30x30 button in an image's corner (an empty
+  outline over the image), hooked `:not(:active)` like the other buttons.
+  `preview-line-numbers` is a sticky left gutter only when the preview is
+  unwrapped (Do not wrap lines, or `previewWrap` off); wrapped it paints
+  nothing, so the hook keys on the inline `position: sticky` and code that
+  scrolled sideways no longer overprints the numbers. The settings page's
+  "Open files with" select list (a `[popover]` wrapper, then an absolute
+  card holding a `radiogroup`) and its translation language picker (a
+  `[popover]` that is the card itself, with a search input) have no test id
+  and are matched by that shape; ask upstream for ids.
+  Checked and left alone: the selection bar and its translation panel (the
+  same shadow-root host as the bar, so the `--bc-bar-bg` hook covers it), the
+  table copy control and the cell selection menu (the hooked row covers the
+  clear frame around it), the details panel chrome and filter rows (in-flow
+  above the scroll body, inside the glass panel), `footer-panel-titlebar`
+  (paints `surface1`, opaque), `markdown-table-frame` (paints nothing), the
+  Tasks board lanes, cards and inline sidebar (on the window glass, nothing
+  under them), board menus (`menu-panel`), the Codex follow-up chips and
+  translate buttons (in-flow). `markdown-block-menu` and the block selection
+  are native-only (the web renderer never mounts them), and the reasoning
+  block's sticky header needs `useTimelineStickyHeader`, which Paseo 0.18.2
+  does not export. Not exercised: the menus that better-paseo gives their own
+  test id instead of `menu-panel` (`details-copy-menu`, `details-row-menu`,
+  `reply-block-menu`, `task-card-menu`), the phone filter sheet's sticky
+  section headers, permission and question cards, and the Codex writing
+  block (its selected tab label is painted `surface0`, which would be
+  invisible on the `foreground` pill).
 - **A blurred backdrop in a see-through page leaks the unblurred content.**
   The page under a popup is itself translucent (the body wash is
   `--paseo-tint`), so the blurred backdrop keeps that alpha, and Chromium
