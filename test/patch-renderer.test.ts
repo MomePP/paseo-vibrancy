@@ -605,3 +605,22 @@ test("the floating surfaces stylesheet gives better-paseo's link card the overla
   assert.match(rule[1], /--bg:\s*var\(--paseo-overlay-fill\)\s*!important/);
   assert.match(rule[1], /backdrop-filter:[^;]*url\(#paseo-vibrancy-solid-backdrop\)\s*!important/);
 });
+
+// Surfaces inside better-paseo's own panels and settings screen that paint surface0 over content:
+// the sticky step header of the Work panel, the expand button on an image, the sticky line-number
+// gutter of an unwrapped preview, and the two settings pop-ups (a select list and the language
+// picker), which are top-layer cards without a test id.
+for (const hook of [
+  '[data-testid="work-step-sticky-fill"]',
+  '[data-testid="timeline-image-expand"]:not(:active)',
+  '[data-testid="preview-line-numbers"][style*="position: sticky"]',
+  '[popover]:not([data-testid]) > div:has(> div > div > [role="radiogroup"])',
+  '[popover]:not([data-testid]):has(> div > div > input)',
+]) {
+  test(`the floating surfaces stylesheet gives better-paseo's ${hook} the overlay fill over a solid blurred backdrop`, () => {
+    const rule = floatingSurfaceRules().find(([selector]) => selector.split(",\n").some((s) => s.trim() === hook));
+    assert.ok(rule, `${hook} is in a rule`);
+    assert.match(rule[1], /background-color:\s*var\(--paseo-overlay-fill\)\s*!important/);
+    assert.match(rule[1], /backdrop-filter:[^;]*url\(#paseo-vibrancy-solid-backdrop\)\s*!important/);
+  });
+}
