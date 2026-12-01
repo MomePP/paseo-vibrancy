@@ -5,7 +5,7 @@
 **A frosted-glass Paseo for macOS and Windows, rebuilt and kept up to date from inside the app.**
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-161616?style=flat-square&labelColor=262626)](LICENSE)
-[![Paseo](https://img.shields.io/badge/paseo-%E2%89%A50.11.0-161616?style=flat-square&labelColor=262626)](https://paseo.sh)
+[![Paseo](https://img.shields.io/badge/paseo-%E2%89%A50.18.0-161616?style=flat-square&labelColor=262626)](https://paseo.sh)
 [![macOS](https://img.shields.io/badge/macOS-Apple%20silicon-161616?style=flat-square&labelColor=262626)](#requirements)
 [![Windows](https://img.shields.io/badge/Windows-11%2022H2%2B-161616?style=flat-square&labelColor=262626)](#requirements)
 
@@ -31,7 +31,7 @@ Paseo's window is opaque, and Electron gives plugins no way to change that. Pase
 ## Requirements
 
 - macOS on Apple silicon, or Windows 11 22H2 or later
-- [Paseo](https://paseo.sh) 0.11.0 or later, with **Settings > Plugins > Enable plugins** on
+- [Paseo](https://paseo.sh) 0.18.0 or later, with **Settings > Plugins > Enable plugins** on
 - macOS: Xcode Command Line Tools (`xcode-select --install`) for the blur radius and the Liquid Glass materials; without them, the Apple vibrancy materials still work
 
 On Windows 10, or Windows 11 before 22H2, the build refuses to run: those versions lack the blur materials.
