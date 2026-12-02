@@ -556,3 +556,17 @@ for (const hook of [
     assert.match(rule[1], /backdrop-filter:[^;]*url\(#paseo-vibrancy-solid-backdrop\)\s*!important/);
   });
 }
+
+const PASEO_0_19_0_BETA_1_INDICATOR_MODULE =
+  '__d(function(g,r,i,a,m,e,d){"use strict";Object.defineProperty(e,\'__esModule\',{value:!0}),' +
+  'Object.defineProperty(e,"INDICATOR_STEP_MS",{enumerable:!0,get:function(){return t}}),' +
+  "e.getIndicatorSteps=function(n){return Math.max(1,Math.round(n/t))};const t=33.333333333333336},4705,[]);";
+
+test("patchRenderer leaves Paseo 0.19's own indicator stepping alone and notes the frame rate as absent, not MISSED", () => {
+  const { src, notes } = patchRenderer(PASEO_0_19_0_BETA_1_INDICATOR_MODULE, DEFAULT_TERM);
+  assert.ok(src.endsWith(`\n${PASEO_0_19_0_BETA_1_INDICATOR_MODULE}`));
+  assert.deepEqual(
+    notes.filter((n) => n.includes("idle frame rate")),
+    ["absent  idle frame rate: Paseo steps its own indicators"],
+  );
+});
