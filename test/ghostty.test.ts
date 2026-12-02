@@ -64,12 +64,12 @@ const SETTINGS: TerminalSettings = {
   ansi: "paseo",
 };
 
-test("resolveTerm with followGhostty on lets Ghostty win and lists what it overrode", () => {
-  const { term, overriddenByGhostty } = resolveTerm({ ...SETTINGS, followGhostty: true }, FIXTURE);
+test("resolveTerm with followGhostty on lets Ghostty win and returns what it set", () => {
+  const { term, fromGhostty } = resolveTerm({ ...SETTINGS, followGhostty: true }, FIXTURE);
   assert.equal(term.fontFamily, "Maple Mono NF, Noto Sans Mono");
   assert.equal(term.cursorStyle, "block");
   assert.equal(term.lineHeight, 1.08);
-  assert.deepEqual([...overriddenByGhostty].sort(), ["cursorStyle", "fontFamily", "lineHeight"]);
+  assert.deepEqual(fromGhostty, { cursorStyle: "block", fontFamily: "Maple Mono NF, Noto Sans Mono", lineHeight: 1.08 });
   // Not in the fixture: the saved settings stand.
   assert.equal(term.fontWeight, 300);
   assert.equal(term.fontWeightBold, 700);
@@ -78,11 +78,11 @@ test("resolveTerm with followGhostty on lets Ghostty win and lists what it overr
 });
 
 test("resolveTerm with followGhostty off ignores the file entirely", () => {
-  const { term, overriddenByGhostty, notes } = resolveTerm({ ...SETTINGS, followGhostty: false }, FIXTURE);
+  const { term, fromGhostty, notes } = resolveTerm({ ...SETTINGS, followGhostty: false }, FIXTURE);
   assert.equal(term.fontFamily, null);
   assert.equal(term.cursorStyle, "underline");
   assert.equal(term.lineHeight, 1.3);
-  assert.deepEqual(overriddenByGhostty, []);
+  assert.deepEqual(fromGhostty, {});
   assert.deepEqual(notes, []);
 });
 
@@ -93,10 +93,10 @@ test("resolveTerm builds the padding string from paddingLeft and passes a null f
 });
 
 test("resolveTerm with a missing Ghostty file uses the settings and overrides nothing", () => {
-  const { term, overriddenByGhostty } = resolveTerm(TERMINAL_DEFAULTS, "/nonexistent/ghostty-config");
+  const { term, fromGhostty } = resolveTerm(TERMINAL_DEFAULTS, "/nonexistent/ghostty-config");
   assert.equal(term.lineHeight, 1.1);
   assert.equal(term.fontFamily, null);
-  assert.deepEqual(overriddenByGhostty, []);
+  assert.deepEqual(fromGhostty, {});
 });
 
 test("ghosttyMetrics maps block_hollow to block", () => {
@@ -110,15 +110,15 @@ test("an unsupported Ghostty cursor-style leaves the saved setting in control an
   try {
     const file = join(dir, "config");
     writeFileSync(file, "cursor-style = bogus\n");
-    const { term, notes, overriddenByGhostty } = resolveTerm({ ...TERMINAL_DEFAULTS, cursorStyle: "underline" }, file);
+    const { term, notes, fromGhostty } = resolveTerm({ ...TERMINAL_DEFAULTS, cursorStyle: "underline" }, file);
     assert.equal(term.cursorStyle, "underline");
-    assert.deepEqual(overriddenByGhostty, []);
+    assert.deepEqual(fromGhostty, {});
     assert.equal(notes.filter((n) => n.includes("cursor-style 'bogus'")).length, 1);
 
     writeFileSync(file, "cursor-style = block_hollow\n");
     const hollow = resolveTerm({ ...TERMINAL_DEFAULTS, cursorStyle: "underline" }, file);
     assert.equal(hollow.term.cursorStyle, "block");
-    assert.deepEqual(hollow.overriddenByGhostty, ["cursorStyle"]);
+    assert.deepEqual(hollow.fromGhostty, { cursorStyle: "block" });
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

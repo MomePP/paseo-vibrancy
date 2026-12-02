@@ -509,7 +509,7 @@ test("status: saving a different terminal setting makes fingerprintMatches false
     const before = await handlers.status();
     assert.equal(before.runningVibrancyBuild, true);
     assert.equal(before.fingerprintMatches, true);
-    assert.deepEqual(before.ghosttyOverrides, []);
+    assert.deepEqual(before.ghostty, {});
 
     await handlers.setSettings({ ...VIBRANCY_DEFAULTS, terminal: { ...TERMINAL_DEFAULTS, lineHeight: 1.4 } });
     assert.equal((await handlers.status()).fingerprintMatches, false);
@@ -521,7 +521,7 @@ test("status: saving a different terminal setting makes fingerprintMatches false
   }
 });
 
-test("status reports which terminal settings the Ghostty config overrides", async () => {
+test("status reports the terminal settings the Ghostty config sets", async () => {
   const dir = mkdtempSync(join(tmpdir(), "vibrancy-handlers-"));
   try {
     const handlers = createHandlers({
@@ -529,10 +529,14 @@ test("status reports which terminal settings the Ghostty config overrides", asyn
       execPath: "/usr/local/bin/node",
       ghosttyPath: `${import.meta.dirname}/fixtures/ghostty-config`,
     });
-    assert.deepEqual([...(await handlers.status()).ghosttyOverrides].sort(), ["cursorStyle", "fontFamily", "lineHeight"]);
+    assert.deepEqual((await handlers.status()).ghostty, {
+      cursorStyle: "block",
+      fontFamily: "Maple Mono NF, Noto Sans Mono",
+      lineHeight: 1.08,
+    });
 
     await handlers.setSettings({ ...VIBRANCY_DEFAULTS, terminal: { ...TERMINAL_DEFAULTS, followGhostty: false } });
-    assert.deepEqual((await handlers.status()).ghosttyOverrides, []);
+    assert.deepEqual((await handlers.status()).ghostty, {});
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

@@ -137,14 +137,14 @@ export function createHandlers(deps: VibrancyHandlerDeps = {}) {
         runningVersion = null;
       }
     }
-    const { term, overriddenByGhostty } = resolveTerm(readSettings(settingsFile).terminal, ghosttyPath);
+    const { term, fromGhostty } = resolveTerm(readSettings(settingsFile).terminal, ghosttyPath);
     return {
       platform: HOST_PLATFORM,
       runningVersion,
       runningVibrancyBuild: bundle !== null && isVibrancyBuild(bundle),
       builtFrom: stamp?.version ?? null,
       fingerprintMatches: stamp !== null && stamp.fingerprint === buildFingerprint(term),
-      ghosttyOverrides: overriddenByGhostty,
+      ghostty: fromGhostty,
       latest,
       lastReport,
       lastError,

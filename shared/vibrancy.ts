@@ -135,6 +135,19 @@ export const TerminalSettingsSchema = z.object({
 
 export type TerminalSettings = z.infer<typeof TerminalSettingsSchema>;
 
+/** The terminal settings a Ghostty config supplies; while `followGhostty` is on they win over the saved ones. */
+export const GhosttyTerminalSchema = z
+  .object({
+    fontFamily: z.string(),
+    fontWeight: z.number(),
+    fontWeightBold: z.number(),
+    lineHeight: z.number(),
+    cursorStyle: z.enum(CURSOR_STYLES),
+  })
+  .partial();
+
+export type GhosttyTerminal = z.infer<typeof GhosttyTerminalSchema>;
+
 /** The settings schema for `platform`: a material from the other OS's list parses to this one's default. */
 function vibrancySettingsSchema(platform: HostPlatform) {
   const materials = materialsFor(platform);
