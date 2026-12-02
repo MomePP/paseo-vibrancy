@@ -584,6 +584,10 @@ export const GLASS_SURFACES: ExpectedReTableEntry[] = [
 // spinner still looks like a spinner, just at a lower frame rate. Values are
 // the first (gentler) of two measured rounds. Upstream: getpaseo/paseo #4634
 // (loader), #3692 (rings).
+//
+// Paseo 0.18 only: 0.19 steps all three itself (upstream #11456, #11474,
+// #11564), so patchRenderer skips this table for a bundle containing
+// PASEO_STEPPED_INDICATORS.
 export const RING_STEPS = 12;
 export const RING_SLOWDOWN = 1; // 900ms per turn, 12 positions: 13.3 frames/s
 export const LOADER_SLOWDOWN = 1; // 950ms per cycle, six dots: 6.3 writes/s
@@ -626,6 +630,8 @@ export const FRAME_RATE: ReTableEntry[] = [
     replacement: "$${$1.shimmerDuration*" + SHIMMER_SLOWDOWN + "}s steps(" + SHIMMER_STEPS + ") infinite",
   },
 ];
+
+export const PASEO_STEPPED_INDICATORS = "INDICATOR_STEP_MS";
 
 // --- terminal metrics --------------------------------------------------------
 

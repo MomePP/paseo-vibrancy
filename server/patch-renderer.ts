@@ -33,6 +33,7 @@ import {
   NAVIGATOR_BACKDROP,
   OVERLAY_PANEL_FILL,
   PANE,
+  PASEO_STEPPED_INDICATORS,
   RENDERER_PATCHES,
   SCRIM_COLOURS,
   SELECTION_FILLS,
@@ -164,8 +165,12 @@ export function patchRenderer(src: string, term: TermMetrics): { src: string; no
   for (const { label, pattern, replacement, expect } of GLASS_SURFACES) {
     patcher.replaceRe(label, pattern, replacement, expect);
   }
-  for (const { label, pattern, replacement } of FRAME_RATE) {
-    patcher.replaceRe(label, pattern, replacement, 1);
+  if (patcher.src.includes(PASEO_STEPPED_INDICATORS)) {
+    patcher.notes.push("absent  idle frame rate: Paseo steps its own indicators");
+  } else {
+    for (const { label, pattern, replacement } of FRAME_RATE) {
+      patcher.replaceRe(label, pattern, replacement, 1);
+    }
   }
 
   patcher.replaceRe(INK_SURFACE0.label, INK_SURFACE0.pattern, INK_SURFACE0.replacement, INK_SURFACE0.expect);
