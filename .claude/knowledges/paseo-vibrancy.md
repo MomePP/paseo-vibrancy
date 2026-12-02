@@ -565,6 +565,17 @@ update completing).
   bundle the skip produces the same output as before (0.18 has no marker;
   on 0.19 the five patterns match nothing), so it must not mark builds
   stale.
+  Measured 2026-12-03 on the M5 Mac: two hidden isolated Paseo-Vibrancy
+  0.19.0-beta.1 instances on one isolated daemon, one agent running (rings,
+  six-dot loader, elapsed counter; no tool-call shimmer), the idle instance
+  under emulated reduced motion, five alternating rounds of a 20 s CPU
+  window (`ps` cputime deltas) then a 10 s CDP trace (`DrawFrame` count):
+  stock 33.3 ms step 37.5–37.8 frames/s and 16.3–17.6% CPU across the
+  instance's processes (GPU process 12.0–12.4%); 75 ms step 20.8–20.9
+  frames/s and 11.8–12.8% (GPU 8.0–8.2%); reduced motion 3 frames/s and
+  ~2%. Frames add up as ring + loader 6.3 + counter 1. WindowServer was not
+  measured: reading it needs root, and a hidden window is not composited on
+  screen.
 - **A hovered sidebar row's archive button sits left of the kebab, over the
   diff stat** (upstream #8904). Stock fades the stat under the trailing
   scrim, which is transparent here, so `ARCHIVE_HIDES_STAT` turns
