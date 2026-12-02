@@ -3,7 +3,7 @@
 Paseo runs from a patched copy at `~/Applications/Paseo-Vibrancy.app`. The
 patches — transparency/vibrancy, oxocarbon ANSI colours (optional), terminal
 metrics from the Terminal settings (optionally overridden by the Ghostty
-config), lower idle frame rates — are applied by this Paseo
+config), lower idle frame rates (Paseo 0.18 only) — are applied by this Paseo
 plugin (manifest id `paseo-vibrancy`), installed with
 `paseo plugin install github:MomePP/paseo-vibrancy` (or a local clone path)
 and rebuilt from Settings > Plugins > paseo-vibrancy > `…` > Vibrancy inside
@@ -281,7 +281,7 @@ version being built (`cachedPristine`).
    cleared here, so the chat showed through; they get `var(--paseo-wash-base)`
    after their own `panelStyle`), window chrome payload, terminal metrics + sync, diff
    palette, diff scroll clear, overlay surfaces (annotate card, toast pill), frame-rate
-   stepping, readable surface0 foregrounds, hover fills, backdrop masks,
+   stepping (0.18 only), readable surface0 foregrounds, hover fills, backdrop masks,
    trailing scrim, kebab chip/gutter, resize handle, file tab reuse guard
    (`"file"===…nextTarget.kind&&!globalThis.__paseoOpenFilesInNewTab&&…`),
    navigator backdrop
@@ -558,7 +558,7 @@ update completing).
   (`INDICATOR_STEP_MS`, upstream #11456, #11474, #11564), and holds them
   while the panel is hidden or the app is in the background. None of
   `FRAME_RATE`'s five anchors exist there. The owner chose upstream's 30
-  frames/s over lowering `INDICATOR_STEP_MS` to the 0.18 patch's 75 ms
+  frames/s over lowering `INDICATOR_STEP_MS` to the 0.18 ring's 75 ms
   (13.3 frames/s, which upstream calls "ticking"). A bundle containing
   `INDICATOR_STEP_MS` (`PASEO_STEPPED_INDICATORS`) skips `FRAME_RATE` and
   notes `absent`. The marker is not in `BUILD_TABLES`: on every supported

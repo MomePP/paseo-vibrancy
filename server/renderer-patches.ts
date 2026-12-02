@@ -585,10 +585,9 @@ export const GLASS_SURFACES: ExpectedReTableEntry[] = [
 // the first (gentler) of two measured rounds. Upstream: getpaseo/paseo #4634
 // (loader), #3692 (rings).
 //
-// Paseo 0.18 only. Paseo 0.19 steps all three itself (upstream #11456,
-// #11474, #11564): 30 frames/s on one shared grid, and none while the panel is
-// hidden or the app is in the background. Builds for it keep that timing, so
-// a bundle carrying its INDICATOR_STEP_MS skips FRAME_RATE.
+// Paseo 0.18 only: 0.19 steps all three itself (upstream #11456, #11474,
+// #11564), so patchRenderer skips this table for a bundle containing
+// PASEO_STEPPED_INDICATORS.
 export const RING_STEPS = 12;
 export const RING_SLOWDOWN = 1; // 900ms per turn, 12 positions: 13.3 frames/s
 export const LOADER_SLOWDOWN = 1; // 950ms per cycle, six dots: 6.3 writes/s
