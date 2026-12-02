@@ -24,8 +24,8 @@ import {
   SettingsSection,
   SettingsSelect,
   SettingsSwitch,
+  useToast,
 } from "@getpaseo/plugin/client/ui";
-import { useToast } from "@getpaseo/plugin/client/react-native";
 
 import { BUILD_STEPS } from "../shared/build-progress.ts";
 import { LIQUID_GLASS, VIBRANCY_DEFAULTS, TERMINAL_DEFAULTS, materialsFor } from "../shared/vibrancy.ts";

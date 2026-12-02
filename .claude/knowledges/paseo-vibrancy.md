@@ -580,11 +580,10 @@ update completing).
   diff in 80 px steps, the 0.5.1 build's rows overlap and the patched build's
   screenshot matches one taken with the canvas cleared by hand at runtime.
 - **The client's SDK imports must exist on the oldest supported host.** The
-  plugin client runs against the host Paseo's own SDK modules. SDK 0.13
-  deprecates `@getpaseo/plugin/client/react-native` for `client/ui`; the
-  deprecated entry is still imported (the SDK removes it after 2027-04-20)
-  and the devDependency is still pinned to 0.11.0. `requirements.paseo` is
-  now `>=0.18.0`, so both can move to the 0.18 SDK.
+  plugin client runs against the host Paseo's own SDK modules, so the
+  devDependency is pinned to the SDK of the `requirements.paseo` floor
+  (0.18.0). Import UI from `@getpaseo/plugin/client/ui`; the deprecated
+  `client/react-native` entry only re-exports it and goes after 2027-04-20.
 - **Plugins get the transparent `surface0` too.** A plugin's theme is
   Paseo's, so a plugin panel filled with `surface0` goes clear under
   SURFACE_PATCHES, and the role-based floating-surfaces rules only rescue
