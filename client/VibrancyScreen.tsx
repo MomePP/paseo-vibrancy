@@ -34,6 +34,8 @@ import type { VibrancySettings } from "../shared/vibrancy.ts";
 import { buildRpc, checkUpdateRpc, getSettingsRpc, setSettingsRpc, statusRpc } from "../shared/rpc.ts";
 import type { VibrancyStatus } from "../shared/rpc.ts";
 import { compareVersions } from "../shared/version.ts";
+import Preview from "./Preview.tsx";
+import type { PreviewTab } from "./Preview.tsx";
 import RangeRow from "./RangeRow.tsx";
 import { useWideHostColumn } from "./wide-host-column.ts";
 
@@ -95,6 +97,8 @@ export default function VibrancyScreen({ theme, layout }: PluginSurfaceProps) {
   const [settingsLoaded, setSettingsLoaded] = useState(false);
   const [status, setStatus] = useState<VibrancyStatus | null>(null);
   const [busy, setBusy] = useState(false);
+  /** Follows the last setting changed, so the preview shows what it affects. */
+  const [previewTab, setPreviewTab] = useState<PreviewTab>("window");
   /** Set once `vibrancy.build` queues a job, so polling starts before `status.building` has been fetched. */
   const [buildQueued, setBuildQueued] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -260,6 +264,10 @@ export default function VibrancyScreen({ theme, layout }: PluginSurfaceProps) {
   const latest = status?.latest ?? null;
   const updateAvailable =
     latest !== null && status?.runningVersion != null && compareVersions(latest.version, status.runningVersion) > 0;
+  const updateAppearance = (patch: Partial<VibrancySettings>) => {
+    setPreviewTab("window");
+    updateSettings({ ...settings, ...patch });
+  };
 
   const appearanceSection = (
     <SettingsSection key="appearance" title="Appearance">
@@ -271,7 +279,7 @@ export default function VibrancyScreen({ theme, layout }: PluginSurfaceProps) {
           label="Material"
           value={settings.material}
           options={(status ? materialsFor(status.platform) : [settings.material]).map(materialOption)}
-          onValueChange={(material) => updateSettings({ ...settings, material })}
+          onValueChange={(material) => updateAppearance({ material })}
           disabled={appearanceDisabled}
         />
         {/* The host's OS, not this device's: Windows' background materials have a fixed blur, no radius to set. */}
@@ -284,14 +292,14 @@ export default function VibrancyScreen({ theme, layout }: PluginSurfaceProps) {
             step={1}
             disabled={blurDisabled}
             theme={theme}
-            onChange={(blurRadius) => updateSettings({ ...settings, blurRadius })}
+            onChange={(blurRadius) => updateAppearance({ blurRadius })}
           />
         ) : (
           <SettingsSelect
             label="Blur radius"
             value={String(settings.blurRadius)}
             options={BLUR_STEPS.map((n) => ({ label: String(n), value: String(n) }))}
-            onValueChange={(v) => updateSettings({ ...settings, blurRadius: Number(v) })}
+            onValueChange={(v) => updateAppearance({ blurRadius: Number(v) })}
             disabled={blurDisabled}
           />
         ))}
@@ -305,21 +313,21 @@ export default function VibrancyScreen({ theme, layout }: PluginSurfaceProps) {
             disabled={tintDisabled}
             theme={theme}
             format={(pct) => `${pct}%`}
-            onChange={(pct) => updateSettings({ ...settings, tint: pct / 100 })}
+            onChange={(pct) => updateAppearance({ tint: pct / 100 })}
           />
         ) : (
           <SettingsSelect
             label="Tint"
             value={String(Math.round(settings.tint * 100))}
             options={TINT_STEPS.map((n) => ({ label: `${n}%`, value: String(n) }))}
-            onValueChange={(v) => updateSettings({ ...settings, tint: Number(v) / 100 })}
+            onValueChange={(v) => updateAppearance({ tint: Number(v) / 100 })}
             disabled={tintDisabled}
           />
         )}
         <SettingsSwitch
           label="Main pane glass"
           value={settings.paneGlass}
-          onValueChange={(paneGlass) => updateSettings({ ...settings, paneGlass })}
+          onValueChange={(paneGlass) => updateAppearance({ paneGlass })}
           disabled={appearanceDisabled}
         />
       </SettingsCard>
@@ -356,11 +364,14 @@ export default function VibrancyScreen({ theme, layout }: PluginSurfaceProps) {
 
   const terminal = settings.terminal;
   const terminalDisabled = !settingsLoaded;
-  const overridden = new Set(terminal.followGhostty ? (status?.ghosttyOverrides ?? []) : []);
+  const ghostty = terminal.followGhostty ? (status?.ghostty ?? {}) : {};
+  const overridden = new Set(Object.keys(ghostty));
   const ghosttyHint = (key: string, hint?: string): string | undefined =>
     overridden.has(key) ? "Set by Ghostty config" : hint;
-  const updateTerminal = (patch: Partial<VibrancySettings["terminal"]>) =>
+  const updateTerminal = (patch: Partial<VibrancySettings["terminal"]>) => {
+    setPreviewTab("terminal");
     updateSettings({ ...settings, terminal: { ...terminal, ...patch } });
+  };
 
   const terminalSection = (
     <SettingsSection key="terminal" title="Terminal">
@@ -557,10 +568,7 @@ export default function VibrancyScreen({ theme, layout }: PluginSurfaceProps) {
     </SettingsSection>
   );
 
-  const columns = [
-    [appearanceSection, tabsSection, browserSection],
-    [terminalSection, buildSection],
-  ];
+  const settingsSections = [appearanceSection, terminalSection, tabsSection, browserSection, buildSection];
 
   return (
     <View
@@ -568,13 +576,25 @@ export default function VibrancyScreen({ theme, layout }: PluginSurfaceProps) {
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
       style={twoColumns ? { flexDirection: "row", alignItems: "flex-start", gap: COLUMN_GAP } : undefined}
     >
-      {twoColumns
-        ? columns.map((column, index) => (
-            <View key={index} style={{ flex: 1, minWidth: 0 }}>
-              {column}
-            </View>
-          ))
-        : columns.flat()}
+      {twoColumns ? (
+        <>
+          <View style={{ flex: 5, minWidth: 0 }}>{settingsSections}</View>
+          {/* A DOM element because React Native's style types have no `position: sticky`. */}
+          <div style={{ flex: 4, minWidth: 0, position: "sticky", top: 16 }}>
+            <Preview
+              theme={theme}
+              settings={settings}
+              ghostty={ghostty}
+              platform={status?.platform ?? "darwin"}
+              runningVibrancyBuild={runningVibrancyBuild}
+              tab={previewTab}
+              onTabChange={setPreviewTab}
+            />
+          </div>
+        </>
+      ) : (
+        settingsSections
+      )}
     </View>
   );
 }

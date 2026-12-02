@@ -62,6 +62,8 @@ Rebuilding restarts Paseo's daemon, which interrupts any running agents.
 
 Settings are per device: each device's look follows its own settings file, and the Vibrancy screen edits the host picked in its header. If your app is connected to more than one host, changing another host's settings changes that device, not this one.
 
+On a wide desktop or web window, a **Preview** card sits beside the settings and stays in view as you scroll. **Window** draws a sample Paseo window with your material, blur, tint and main pane glass over a sample wallpaper. **Terminal** draws a sample terminal with your font, size, line height, weights, cursor, padding and colours, including the values your Ghostty config sets. It shows terminal changes before you rebuild. The card switches to whichever one the setting you last changed affects. A system material is drawn as an approximate blur.
+
 ### Appearance
 
 Applied live on that host's device, without a restart. The first build after updating the plugin is needed to carry the hook that applies tint and main pane glass.
