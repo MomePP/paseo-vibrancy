@@ -19,15 +19,8 @@ export type RendererPatch = { label: string; old: string; replacement: string; e
 export type ReTableEntry = { label: string; pattern: RegExp; replacement: TableReplacer };
 export type ExpectedReTableEntry = ReTableEntry & {
   expect: number;
-  /** Text present only in Paseo builds that have the patched surface; without it the patch is noted `absent`, not MISSED. */
+  /** Text present only in some supported Paseo builds; without it the patch is noted `absent`, not MISSED. */
   requires?: string;
-};
-
-/** One patch whose anchor differs between Paseo versions; `Patcher.replaceReFirst` applies the first shape present. */
-export type VariantReTableEntry = {
-  label: string;
-  expect: number;
-  variants: readonly { pattern: RegExp; replacement: string }[];
 };
 
 // --- the look (fixed) -------------------------------------------------------
@@ -66,7 +59,7 @@ export const PANE = '"var(--paseo-pane-bg, transparent)"';
 // of* an opaque fill. Zeroing the token took those foregrounds with it
 // (button labels, status glyphs) — eight sites, fixed by forcing them to the
 // opaque inverse surface. A `surface0:t=>({color:t.colors.surface0})` entry
-// in a backdrop lookup (the trailing scrim, 0.12's EdgeFade) is a gradient
+// in a backdrop lookup (the trailing scrim's EdgeFade) is a gradient
 // fill, not ink: forced opaque it paints a solid band, so it is skipped.
 export const SURFACE1_VAR = "var(--colors-surface1)";
 export const INK_SURFACE0: ExpectedReTableEntry = {
@@ -153,18 +146,19 @@ export const KEBAB_GUTTER: ExpectedReTableEntry = {
   expect: 2,
 };
 
-// Paseo 0.16 draws an archive button left of the kebab on a hovered row,
+// Paseo draws an archive button left of the kebab on a hovered row,
 // over the diff stat. Stock fades the stat under the trailing scrim, which
 // is transparent here (SCRIM_COLOURS), so the stat goes "hidden" while the
 // button shows, as stock already does for the shortcut badge. Opacity
 // only: nothing reflows on hover.
+// The lookbehind keeps the leading identifier from being retried at every
+// character of a long word run (quadratic otherwise).
 export const ARCHIVE_HIDES_STAT: ExpectedReTableEntry = {
   label: "archive button hides diff stat",
   pattern:
-    /([\w$]+)&&\(([\w$]+)=([\w$]+)\?"hidden":"visible"\);return\{trailingPresentation:\2,showKebab:([\w$]+),showArchiveButton:([^,(){}]+),/g,
+    /(?<![\w$])([\w$]+)&&\(([\w$]+)=([\w$]+)\?"hidden":"visible"\);return\{trailingPresentation:\2,showKebab:([\w$]+),showArchiveButton:([^,(){}]+),/g,
   replacement: '$1&&($2=$3||($5)?"hidden":"visible");return{trailingPresentation:$2,showKebab:$4,showArchiveButton:$5,',
   expect: 1,
-  requires: "showArchiveButton:",
 };
 
 // Floating surfaces (menus, dialogs, comboboxes, hover cards, tooltips,
@@ -214,28 +208,19 @@ const FLOATING_BLUR = `${GLASS_BLUR} url(#${SOLID_BACKDROP_ID})`;
 // of its label plus a per-tab extra (12px for the modified dot) and reserves
 // nothing for the overlaid close button, so closable tabs get the 18px added
 // the same way: without it they came out 18px too narrow and truncated their
-// own label. The fill patches run after HOVER_HIGHLIGHT, which has already
-// turned `tabHovered` and `workspaceRowHovered` into `interactionHighlight`.
+// own label. The row-hover patch in TAB_GLASS runs after HOVER_HIGHLIGHT,
+// which has already turned `workspaceRowHovered` into `interactionHighlight`.
 //
-// Paseo 0.13 replaced the three tab state styles with one `tabFill(backdrop)`
-// keyed by the chip's surface token: `surface2` focused, `surface1` hovered or
-// active in an unfocused pane, and the `surfaceSidebar*` tokens on the
-// Explorer's rail. Hover maps to the overlay fill on both rails, the focused
-// tab to the selection, matching the sidebar rows.
-export const TAB_FILLS: VariantReTableEntry = {
+// Paseo styles a tab through one `tabFill(backdrop)` keyed by the chip's
+// surface token: `surface2` focused, `surface1` hovered or active in an
+// unfocused pane, and the `surfaceSidebar*` tokens on the Explorer's rail.
+// Hover maps to the overlay fill on both rails, the focused tab to the
+// selection, matching the sidebar rows.
+export const TAB_FILLS: ExpectedReTableEntry = {
   label: "glass tab fills",
+  pattern: /(tabFill:([A-Za-z_$][\w$]*)=>\(\{backgroundColor:)([A-Za-z_$][\w$]*)\.colors\[\2\]/g,
+  replacement: `$1"surface1"===$2||"surfaceSidebarHover"===$2?"${OVERLAY_FILL}":$3.colors["surface2"===$2?"surfaceSidebarSelected":$2]`,
   expect: 1,
-  variants: [
-    {
-      pattern:
-        /(tabHovered:\{backgroundColor:)([A-Za-z_$][\w$]*)\.colors\.interactionHighlight(,uni__dependencies:\[0\]\},tabActive:\{backgroundColor:\2\.colors\.)surface2(,uni__dependencies:\[0\]\},tabActiveUnfocused:\{backgroundColor:)\2\.colors\.surface1\b/g,
-      replacement: `$1"${OVERLAY_FILL}"$3surfaceSidebarSelected$4"${OVERLAY_FILL}"`,
-    },
-    {
-      pattern: /(tabFill:([A-Za-z_$][\w$]*)=>\(\{backgroundColor:)([A-Za-z_$][\w$]*)\.colors\[\2\]/g,
-      replacement: `$1"surface1"===$2||"surfaceSidebarHover"===$2?"${OVERLAY_FILL}":$3.colors["surface2"===$2?"surfaceSidebarSelected":$2]`,
-    },
-  ],
 };
 
 export const TAB_GLASS: ExpectedReTableEntry[] = [
@@ -296,35 +281,18 @@ export const TAB_GLASS: ExpectedReTableEntry[] = [
 // original row (every item except labels, still `·`-separated) and one row
 // per labels item, which is `leading` there so its chip inset lines up with
 // the branch icon. Captures every minified name so the rewrite only touches
-// the item map and the container style. Paseo 0.16.0 reshaped the component
-// (upstream #7645, #9579), hence the second variant.
-export const LABELS_LINE: VariantReTableEntry = {
+// the item map and the container style.
+export const LABELS_LINE: ExpectedReTableEntry = {
   label: "workspace labels on their own line",
+  pattern: new RegExp(
+    String.raw`(\(0,([\w$]+)\.jsx\)\(([\w$]+),\{item:[\w$]+,hostBadge:([\w$]+),leading:0===[\w$]+\}\)\]\},[\w$]+\.kind\),[^;]*\):([\w$]+)=[\w$]+\[\d+\];const ([\w$]+)=)([\w$]+)\.map\(\5\)(;let ([\w$]+),([\w$]+);[^;]*;[^?]*\?\(\10=\(0,\2\.jsxs\)\(([\w$]+),\{style:)([\w$]+)\.row,children:\[\6,\9\]\}\)`,
+    "g",
+  ),
+  replacement:
+    '$1$7.filter(__pv=>"labels"!==__pv.kind).map($5)$8{flexDirection:"column",gap:2,minWidth:0},' +
+    'children:[(0,$2.jsxs)($11,{style:$12.row,children:[$6,$9]},"meta"),' +
+    '...$7.filter(__pv=>"labels"===__pv.kind).map(__pv=>(0,$2.jsx)($11,{style:$12.row,children:(0,$2.jsx)($3,{item:__pv,hostBadge:$4,leading:!0})},__pv.kind))]})',
   expect: 1,
-  variants: [
-    {
-      pattern: new RegExp(
-        String.raw`(\w)=(\w)\.View,(\w)=([\w$]+)\.row,(\w)\[12\]!==(\w)\?\((\w)=\((\w),(\w)\)=>\(0,(\w)\.jsxs\)\((\w)\.Fragment,\{children:\[\9>0\?\(0,\10\.jsx\)\((\w)\.Text,\{style:\4\.separator,children:"\\xb7"\}\):null,\(0,\10\.jsx\)\((\w),\{item:\8,hostBadge:\6,leading:0===\9\}\)\]\},\8\.kind\),\5\[12\]=\6,\5\[13\]=\7\):\7=\5\[13\],(\w)=(\w)\.map\(\7\)`,
-        "g",
-      ),
-      replacement:
-        '$1=$2.View,$3={flexDirection:"column",gap:2,minWidth:0},' +
-        '$5[12]!==$6?($7=($8,$9)=>(0,$10.jsxs)($11.Fragment,{children:[$9>0?(0,$10.jsx)($12.Text,{style:$4.separator,children:"\\xb7"}):null,' +
-        "(0,$10.jsx)($13,{item:$8,hostBadge:$6,leading:0===$9})]},$8.kind),$5[12]=$6,$5[13]=$7):$7=$5[13]," +
-        '$14=[(0,$10.jsx)($2.View,{style:$4.row,children:$15.filter(__pv=>"labels"!==__pv.kind).map($7)},"meta"),' +
-        '...$15.filter(__pv=>"labels"===__pv.kind).map(__pv=>(0,$10.jsx)($2.View,{style:$4.row,children:(0,$10.jsx)($13,{item:__pv,hostBadge:$6,leading:!0})},__pv.kind))]',
-    },
-    {
-      pattern: new RegExp(
-        String.raw`(\(0,([\w$]+)\.jsx\)\(([\w$]+),\{item:[\w$]+,hostBadge:([\w$]+),leading:0===[\w$]+\}\)\]\},[\w$]+\.kind\),[^;]*\):([\w$]+)=[\w$]+\[\d+\];const ([\w$]+)=)([\w$]+)\.map\(\5\)(;let ([\w$]+),([\w$]+);[^;]*;[^?]*\?\(\10=\(0,\2\.jsxs\)\(([\w$]+),\{style:)([\w$]+)\.row,children:\[\6,\9\]\}\)`,
-        "g",
-      ),
-      replacement:
-        '$1$7.filter(__pv=>"labels"!==__pv.kind).map($5)$8{flexDirection:"column",gap:2,minWidth:0},' +
-        'children:[(0,$2.jsxs)($11,{style:$12.row,children:[$6,$9]},"meta"),' +
-        '...$7.filter(__pv=>"labels"===__pv.kind).map(__pv=>(0,$2.jsx)($11,{style:$12.row,children:(0,$2.jsx)($3,{item:__pv,hostBadge:$4,leading:!0})},__pv.kind))]})',
-    },
-  ],
 };
 
 // The pane resize handle's hover/drag highlight: oxocarbon's accent is a
@@ -428,10 +396,10 @@ export const SURFACE_PATCHES: ExpectedReTableEntry[] = [
   },
 ];
 
-// Paseo 0.18+ sends `colors.terminal` to the daemon as the terminal's default
-// colours; the daemon derives OSC 10/11 and COLORFGBG from them. The cleared
-// `#rrggbb00` background would read as translucent there, so the daemon gets
-// the opaque colour instead.
+// Paseo 0.18.2 and later send `colors.terminal` to the daemon as the terminal's
+// default colours; the daemon derives OSC 10/11 and COLORFGBG from them. The
+// cleared `#rrggbb00` background would read as translucent there, so the daemon
+// gets the opaque colour instead. 0.18.0 and 0.18.1 do not send them.
 export const TERMINAL_DAEMON_BACKGROUND: ExpectedReTableEntry = {
   label: "terminal default colours for the daemon",
   pattern:
@@ -454,50 +422,32 @@ export const OVERLAY_PANEL_FILL: ExpectedReTableEntry = {
     /\(([A-Za-z_$][\w$]*)=\[([A-Za-z_$][\w$]*),([A-Za-z_$][\w$]*),([A-Za-z_$][\w$]*),([A-Za-z_$][\w$]*),([A-Za-z_$][\w$]*)\](?=,([A-Za-z_$][\w$]*)\[\d+\]=\5,\7\[\d+\]=\6,\7\[\d+\]=\2,\7\[\d+\]=\3,\7\[\d+\]=\4,\7\[\d+\]=\1\))/g,
   replacement: '($1=[$2,$3,$4,$5,$4&&{backgroundColor:"var(--paseo-wash-base)"},$6]',
   expect: 1,
-  requires: "MobilePanelOverlay=function",
 };
 
 const SELECTION_ALPHA = 0.8;
-// Dark themes select with about the hover fill's colour (oxocarbon on 0.16.0:
-// #29292a against #262626), so dark steps up a token to stay distinct.
+// Dark themes select with about the hover fill's colour (oxocarbon: #29292a
+// against #262626), so dark steps up a token to stay distinct.
 const DARK_SELECTION_TOKEN = "surface3";
 
 // The selected sidebar row (and, through TAB_GLASS, the focused tab) is glass
-// blended with what is behind it rather than an opaque slab. Up to
-// 0.16.0-beta.1 the factories select with a palette token (dark `surface2`;
-// light `surface3` in 0.11.x, `surface4` in 0.12); Paseo 0.16.0 derives it
-// from the sidebar colour (`surfaceSidebarSelected ?? derived.selected`;
-// upstream #9579).
-export const SELECTION_FILLS: VariantReTableEntry[] = [
+// blended with what is behind it rather than an opaque slab. Paseo derives the
+// selection from the sidebar colour (`surfaceSidebarSelected ??
+// derived.selected`); each theme factory names its scheme in its
+// `deriveSurfaceStates` call, which tells dark from light.
+export const SELECTION_FILLS: ExpectedReTableEntry[] = [
   {
     label: "glass selection (dark)",
+    pattern:
+      /(deriveSurfaceStates\)\(([A-Za-z_$][\w$]*)\.surfaceSidebar,[\w$.]+,"dark"\);return\{[^{}]*?surfaceSidebarSelected:)\2\.surfaceSidebarSelected\?\?[\w$]+\.selected,/g,
+    replacement: `$1__paseoAlpha($2.${DARK_SELECTION_TOKEN},${SELECTION_ALPHA}),`,
     expect: 1,
-    variants: [
-      {
-        pattern: /surfaceSidebarSelected:([A-Za-z_$][\w$]*)\.surface2,surfaceWorkspace:/g,
-        replacement: `surfaceSidebarSelected:__paseoAlpha($1.${DARK_SELECTION_TOKEN},${SELECTION_ALPHA}),surfaceWorkspace:`,
-      },
-      {
-        pattern:
-          /(deriveSurfaceStates\)\(([A-Za-z_$][\w$]*)\.surfaceSidebar,[\w$.]+,"dark"\);return\{[^{}]*?surfaceSidebarSelected:)\2\.surfaceSidebarSelected\?\?[\w$]+\.selected,/g,
-        replacement: `$1__paseoAlpha($2.${DARK_SELECTION_TOKEN},${SELECTION_ALPHA}),`,
-      },
-    ],
   },
   {
     label: "glass selection (light)",
+    pattern:
+      /(deriveSurfaceStates\)\(([A-Za-z_$][\w$]*)\.surfaceSidebar,[\w$.]+,"light"\);return\{[^{}]*?surfaceSidebarSelected:)(\2\.surfaceSidebarSelected\?\?[\w$]+\.selected),/g,
+    replacement: `$1__paseoAlpha($3,${SELECTION_ALPHA}),`,
     expect: 1,
-    variants: [
-      {
-        pattern: /surfaceSidebarSelected:([A-Za-z_$][\w$]*)\.(surface[34]),surfaceWorkspace:/g,
-        replacement: `surfaceSidebarSelected:__paseoAlpha($1.$2,${SELECTION_ALPHA}),surfaceWorkspace:`,
-      },
-      {
-        pattern:
-          /(deriveSurfaceStates\)\(([A-Za-z_$][\w$]*)\.surfaceSidebar,[\w$.]+,"light"\);return\{[^{}]*?surfaceSidebarSelected:)(\2\.surfaceSidebarSelected\?\?[\w$]+\.selected),/g,
-        replacement: `$1__paseoAlpha($3,${SELECTION_ALPHA}),`,
-      },
-    ],
   },
 ];
 
@@ -519,10 +469,10 @@ export const STOCK_ANSI: ExpectedReTableEntry = {
 };
 
 // Paseo draws diffs onto a <canvas>, but clears each painted region before
-// filling it (0.11.x and 0.12), so the canvas can be glass: its `surface`,
-// `headerSurface` and `emptyBackground` all read the already-transparent
-// `surface0`, and need no patch. Added and removed lines keep their own
-// translucent tints. The header of the file under the pointer (stock opaque
+// filling it, so the canvas can be glass: its `surface`, `headerSurface` and
+// `emptyBackground` all read the already-transparent `surface0`, and need no
+// patch. Added and removed lines keep their own translucent tints. The header
+// of the file under the pointer (stock opaque
 // `surface1`) takes the hover glass. The sticky file header is a separate
 // canvas over the scrolling one; FLOATING_SURFACES_CSS gives that canvas the
 // floating-surface fill and blur so code scrolling under it stays unreadable.
@@ -545,7 +495,6 @@ export const DIFF_SCROLL_CLEAR: ExpectedReTableEntry = {
     /(globalCompositeOperation="copy",[\w$]+\.drawImage\(([\w$]+)\.canvas,0,0\),\2\.context\.setTransform\(1,0,0,1,0,0\),)(?=[\w$]+>0\?\(\2\.context\.drawImage\(\2\.scratch,)/g,
   replacement: "$1$2.context.clearRect(0,0,$2.pixelWidth,$2.pixelHeight),",
   expect: 1,
-  requires: '.scratch.getContext("2d")',
 };
 
 // Surfaces with no ARIA role or test id, reachable only at the style object:
@@ -555,9 +504,9 @@ export const DIFF_SCROLL_CLEAR: ExpectedReTableEntry = {
 // the composer pills (`composerPillStyles`, stock `surface1` with an opaque
 // `surface2` hover, now the shared hover fill), the chat's scroll-to-bottom
 // button (stock `surface2`), an expanded tool call in the chat (`surface1`),
-// the composer's autocomplete list and detail card (`surface1` with an
-// outline, now glass and borderless) and the active row
-// of menus, the autocomplete and comboboxes (opaque, now the hover glass).
+// the composer's autocomplete list (`surface1` with an outline, now glass and
+// borderless) and the active row of menus, the autocomplete and comboboxes
+// (opaque, now the hover glass).
 export const GLASS_SURFACES: ExpectedReTableEntry[] = [
   {
     label: "glass annotate card",
@@ -567,7 +516,7 @@ export const GLASS_SURFACES: ExpectedReTableEntry[] = [
   },
   {
     label: "glass toast pill",
-    pattern: /(toast:(?:Object\.assign\()?\{[^{}]*?backgroundColor:)[A-Za-z_$][\w$]*\.colors\.surface0/g,
+    pattern: /(toast:\{[^{}]*?backgroundColor:)[A-Za-z_$][\w$]*\.colors\.surface0/g,
     replacement: `$1"${OVERLAY_FILL}",backdropFilter:"${FLOATING_BLUR}"`,
     expect: 1,
   },
@@ -582,7 +531,7 @@ export const GLASS_SURFACES: ExpectedReTableEntry[] = [
     // against the frosted chat behind it.
     label: "glass composer",
     pattern:
-      /(inputWrapper:(?:Object\.assign\()?\{flexShrink:1,flexDirection:"column",gap:[A-Za-z_$][\w$]*\.spacing\[3\],backgroundColor:)[A-Za-z_$][\w$]*\.colors\.surface1(,borderWidth:[A-Za-z_$][\w$]*\.borderWidth\[1\])/g,
+      /(inputWrapper:\{flexShrink:1,flexDirection:"column",gap:[A-Za-z_$][\w$]*\.spacing\[3\],backgroundColor:)[A-Za-z_$][\w$]*\.colors\.surface1(,borderWidth:[A-Za-z_$][\w$]*\.borderWidth\[1\])/g,
     replacement: `$1"${FROST_FILL}",backdropFilter:"${FROST_BLUR}"$2`,
     expect: 1,
   },
@@ -601,7 +550,7 @@ export const GLASS_SURFACES: ExpectedReTableEntry[] = [
   },
   {
     label: "glass scroll-to-bottom button",
-    pattern: /(scrollToBottomButton:(?:Object\.assign\()?\{width:48,height:48,borderRadius:24,backgroundColor:)[A-Za-z_$][\w$]*\.colors\.surface2/g,
+    pattern: /(scrollToBottomButton:\{width:48,height:48,borderRadius:24,backgroundColor:)[A-Za-z_$][\w$]*\.colors\.surface2/g,
     replacement: `$1"${FROST_FILL}",backdropFilter:"${FROST_BLUR}"`,
     expect: 1,
   },
@@ -612,16 +561,9 @@ export const GLASS_SURFACES: ExpectedReTableEntry[] = [
     expect: 1,
   },
   {
-    label: "glass autocomplete detail card",
-    pattern: /(detailCard:(?:Object\.assign\()?\{[^{}]*?backgroundColor:)[A-Za-z_$][\w$]*\.colors\.surface1,borderWidth:[A-Za-z_$][\w$]*\.borderWidth\[1\]/g,
-    replacement: `$1"${OVERLAY_FILL}",backdropFilter:"${FLOATING_BLUR}",borderWidth:0`,
-    expect: 1,
-    requires: "detailCard:",
-  },
-  {
     label: "glass autocomplete list",
     pattern:
-      /(container:(?:Object\.assign\()?\{flexShrink:1,minHeight:\d+,backgroundColor:)([A-Za-z_$][\w$]*)\.colors\.surface1,borderWidth:\2\.borderWidth\[1\](,borderColor:\2\.colors\.borderAccent,borderRadius:\2\.borderRadius\.lg,overflow:"hidden")/g,
+      /(container:\{flexShrink:1,minHeight:\d+,backgroundColor:)([A-Za-z_$][\w$]*)\.colors\.surface1,borderWidth:\2\.borderWidth\[1\](,borderColor:\2\.colors\.borderAccent,borderRadius:\2\.borderRadius\.lg,overflow:"hidden")/g,
     replacement: `$1"${OVERLAY_FILL}",backdropFilter:"${FLOATING_BLUR}",borderWidth:0$3`,
     expect: 1,
   },

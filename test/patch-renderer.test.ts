@@ -203,53 +203,24 @@ test("patchRenderer records a MISSED note for the file tab reuse guard when its 
   assert.ok(notes.some((n) => n.startsWith("MISSED") && n.includes("file tab reuse guard")));
 });
 
-// Paseo 0.13's toolchain (Expo 57) emits object spread natively where 0.12's
-// emitted `Object.assign({...}, theme.shadow.md)`.
 const SPREAD_SURFACES =
   'toast:{alignSelf:"center",maxWidth:"100%",gap:e.spacing[2],backgroundColor:e.colors.surface0,borderRadius:e.borderRadius["2xl"],...e.shadow.md},' +
   'inputWrapper:{flexShrink:1,flexDirection:"column",gap:e.spacing[3],backgroundColor:e.colors.surface1,borderWidth:e.borderWidth[1],borderColor:e.colors.borderAccent},' +
   'scrollToBottomButton:{width:48,height:48,borderRadius:24,backgroundColor:e.colors.surface2,alignItems:"center",...e.shadow.sm},' +
-  "detailCard:{backgroundColor:t.colors.surface1,borderWidth:t.borderWidth[1],borderColor:t.colors.borderAccent,...t.shadow.md}," +
-  'container:{flexShrink:1,minHeight:0,backgroundColor:t.colors.surface1,borderWidth:t.borderWidth[1],borderColor:t.colors.borderAccent,borderRadius:t.borderRadius.lg,overflow:"hidden",...t.shadow.md}';
-
-test("patchRenderer glasses the floating surfaces Paseo 0.13 writes with object spread", () => {
-  const { notes } = patchRenderer(SPREAD_SURFACES, DEFAULT_TERM);
-  for (const label of [
-    "glass toast pill",
-    "glass composer",
-    "glass scroll-to-bottom button",
-    "glass autocomplete detail card",
-    "glass autocomplete list",
-  ]) {
-    assert.ok(notes.includes(`ok      ${label} (1x)`), label);
-  }
-});
-
-const AUTOCOMPLETE_0_14 =
-  'detailCard:{flexShrink:1,minHeight:0,overflow:"hidden",backgroundColor:t.colors.surface1,borderWidth:t.borderWidth[1],borderColor:t.colors.borderAccent,borderRadius:t.borderRadius.lg,...t.shadow.md},' +
   'container:{flexShrink:1,minHeight:46,backgroundColor:t.colors.surface1,borderWidth:t.borderWidth[1],borderColor:t.colors.borderAccent,borderRadius:t.borderRadius.lg,overflow:"hidden",...t.shadow.md}';
 
-test("patchRenderer glasses the autocomplete list and detail card Paseo 0.14 reshaped", () => {
-  const { src, notes } = patchRenderer(AUTOCOMPLETE_0_14, DEFAULT_TERM);
-  for (const label of ["glass autocomplete detail card", "glass autocomplete list"]) {
+test("patchRenderer glasses the floating surfaces, including the autocomplete list", () => {
+  const { src, notes } = patchRenderer(SPREAD_SURFACES, DEFAULT_TERM);
+  for (const label of ["glass toast pill", "glass composer", "glass scroll-to-bottom button", "glass autocomplete list"]) {
     assert.ok(notes.includes(`ok      ${label} (1x)`), label);
   }
-  assert.equal(src.includes("colors.surface1"), false, "both surfaces lose the opaque fill");
-  assert.equal(src.match(/backdropFilter:/g)?.length, 2);
-  assert.equal(src.match(/borderWidth:0,/g)?.length, 2);
+  const list = src.slice(src.indexOf("minHeight:46"));
+  assert.ok(!list.includes("t.colors.surface1"), "the autocomplete list loses its opaque fill");
+  assert.match(list, /^minHeight:46,backgroundColor:"var\(--paseo-overlay-fill\)",backdropFilter:"[^"]*url\(#paseo-vibrancy-solid-backdrop\)",borderWidth:0,borderColor:/);
 });
 
-test("patchRenderer notes the detail card Paseo 0.16 removed as absent, not MISSED", () => {
-  const autocomplete016 = AUTOCOMPLETE_0_14.slice(AUTOCOMPLETE_0_14.indexOf("container:"));
-  const { notes } = patchRenderer(autocomplete016, DEFAULT_TERM);
-  assert.ok(notes.includes("absent  glass autocomplete detail card: not in this Paseo"));
-  assert.ok(notes.includes("ok      glass autocomplete list (1x)"));
-  assert.ok(!notes.some((n) => n.startsWith("MISSED  glass autocomplete")));
-});
-
-const RESOLVER_0_15 =
-  'function({workspace:t,trailing:o,hasArchiveAction:n,isHovered:s,isTouchPlatform:c,showShortcut:l}){const u=(0,w.hasSidebarWorkspaceTrailing)({workspace:t,trailing:o}),p=Boolean(n&&(s||c))&&!l,h=u&&!(n&&c);let S="absent";h&&(S=l?"hidden":"visible");return{trailingPresentation:S,showKebab:p,showScrim:p&&s,renderSlot:n||u,reserveSlotWidth:h||n&&c}}';
-const RESOLVER_0_16 = RESOLVER_0_15.replace("showKebab:p,", "showKebab:p,showArchiveButton:p&&s&&!c,");
+const RESOLVER =
+  'function({workspace:t,trailing:o,hasArchiveAction:n,isHovered:s,isTouchPlatform:c,showShortcut:l}){const u=(0,w.hasSidebarWorkspaceTrailing)({workspace:t,trailing:o}),p=Boolean(n&&(s||c))&&!l,h=u&&!(n&&c);let S="absent";h&&(S=l?"hidden":"visible");return{trailingPresentation:S,showKebab:p,showArchiveButton:p&&s&&!c,showScrim:p&&s,renderSlot:n||u,reserveSlotWidth:h||n&&c}}';
 
 type Resolver = (input: { isHovered: boolean; isTouchPlatform: boolean; showShortcut: boolean }) => {
   trailingPresentation: string;
@@ -262,8 +233,8 @@ function patchedResolver(src: string): Resolver {
   return (input) => resolve({ workspace: {}, trailing: {}, hasArchiveAction: true, ...input });
 }
 
-test("patchRenderer hides a sidebar row's diff stat while Paseo 0.16's archive button covers it", () => {
-  const { src, notes } = patchRenderer(RESOLVER_0_16, DEFAULT_TERM);
+test("patchRenderer hides a sidebar row's diff stat while the archive button covers it", () => {
+  const { src, notes } = patchRenderer(RESOLVER, DEFAULT_TERM);
   assert.ok(notes.includes("ok      archive button hides diff stat (1x)"));
   const resolve = patchedResolver(src);
   const hovered = resolve({ isHovered: true, isTouchPlatform: false, showShortcut: false });
@@ -273,13 +244,7 @@ test("patchRenderer hides a sidebar row's diff stat while Paseo 0.16's archive b
   assert.equal(resolve({ isHovered: false, isTouchPlatform: false, showShortcut: true }).trailingPresentation, "hidden");
 });
 
-test("patchRenderer notes the archive button as absent on a Paseo without one", () => {
-  const { src, notes } = patchRenderer(RESOLVER_0_15, DEFAULT_TERM);
-  assert.ok(notes.includes("absent  archive button hides diff stat: not in this Paseo"));
-  assert.ok(src.endsWith(RESOLVER_0_15));
-});
-
-const DIFF_SCROLL_BLIT_0_16 =
+const DIFF_SCROLL_BLIT =
   'function I(t){const n=t.nextTop-t.currentTop;if(!t.canReuse||0===n||Math.abs(n)>=t.canvasHeight)return{paintTop:0,paintHeight:t.canvasHeight};const o=Math.round(Math.abs(n)*t.ratio),l=t.pixelHeight-o;t.scratch.width!==t.pixelWidth&&(t.scratch.width=t.pixelWidth),t.scratch.height!==t.pixelHeight&&(t.scratch.height=t.pixelHeight);const s=t.scratch.getContext("2d");return s?(s.setTransform(1,0,0,1,0,0),s.globalCompositeOperation="copy",s.drawImage(t.canvas,0,0),t.context.setTransform(1,0,0,1,0,0),n>0?(t.context.drawImage(t.scratch,0,o,t.pixelWidth,l,0,0,t.pixelWidth,l),{paintTop:t.canvasHeight-Math.abs(n),paintHeight:Math.abs(n)}):(t.context.drawImage(t.scratch,0,0,t.pixelWidth,l,0,o,t.pixelWidth,l),{paintTop:0,paintHeight:Math.abs(n)})):{paintTop:0,paintHeight:t.canvasHeight}}';
 
 function scrollDiffCanvas(src: string, nextTop: number): string[] {
@@ -308,22 +273,14 @@ function scrollDiffCanvas(src: string, nextTop: number): string[] {
 }
 
 test("patchRenderer clears the diff canvas before drawing its scrolled rows back, so transparent rows don't stack", () => {
-  const { src, notes } = patchRenderer(DIFF_SCROLL_BLIT_0_16, DEFAULT_TERM);
+  const { src, notes } = patchRenderer(DIFF_SCROLL_BLIT, DEFAULT_TERM);
   assert.ok(notes.includes("ok      clear diff canvas before scroll (1x)"));
   for (const nextTop of [540, 460]) {
     assert.deepEqual(scrollDiffCanvas(src, nextTop), ["clearRect 0,0,200,600", "drawImage"], `nextTop ${nextTop}`);
   }
 });
 
-test("patchRenderer notes the diff scroll as absent on a Paseo whose diff canvas never scrolls its pixels", () => {
-  const { notes } = patchRenderer("headerActiveSurface:e.colors.surface1,", DEFAULT_TERM);
-  assert.ok(notes.includes("absent  clear diff canvas before scroll: not in this Paseo"));
-});
-
-const FACTORIES_0_15 =
-  "function k(t){return{surfaceSidebarSelected:t.surface4,surfaceWorkspace:t.surface0}}" +
-  "function O(t){return{surfaceSidebarSelected:t.surface2,surfaceWorkspace:t.surface1}}";
-const FACTORIES_0_16 =
+const FACTORIES =
   'function k(t){const c=(0,n.deriveSurfaceStates)(t.surfaceSidebar,t.foreground,"light");return{surface0:t.surface0,surfaceSidebar:t.surfaceSidebar,surfaceSidebarHover:t.surfaceSidebarHover??c.hover,surfaceSidebarSelected:t.surfaceSidebarSelected??c.selected,surfaceWorkspace:t.surface0}}' +
   'function O(t){const c=t.foreground??"#fafafa",f=(0,n.deriveSurfaceStates)(t.surfaceSidebar,c,"dark");return{surface0:t.surface0,surfaceSidebar:t.surfaceSidebar,surfaceSidebarHover:t.surfaceSidebarHover??f.hover,surfaceSidebarSelected:t.surfaceSidebarSelected??f.selected,surfaceWorkspace:t.surface1}}';
 
@@ -340,14 +297,8 @@ function patchedFactories(factories: string): { light: Factory; dark: Factory } 
 
 const SELECTION_PALETTE = { surface2: "#262626", surface3: "#414243", surface4: "#565758", surfaceSidebar: "#161616" };
 
-test("patchRenderer glasses the selection with the palette tokens Paseo 0.15 selects with", () => {
-  const { light, dark } = patchedFactories(FACTORIES_0_15);
-  assert.equal(dark(SELECTION_PALETTE).surfaceSidebarSelected, "rgba(65, 66, 67, 0.8)");
-  assert.equal(light(SELECTION_PALETTE).surfaceSidebarSelected, "rgba(86, 87, 88, 0.8)");
-});
-
-test("patchRenderer glasses Paseo 0.16's derived selection, stepping dark themes up to surface3", () => {
-  const { light, dark } = patchedFactories(FACTORIES_0_16);
+test("patchRenderer glasses the derived selection, stepping dark themes up to surface3", () => {
+  const { light, dark } = patchedFactories(FACTORIES);
   const pluginTheme = { ...SELECTION_PALETTE, surfaceSidebarSelected: "#123456" };
   assert.equal(dark(SELECTION_PALETTE).surfaceSidebarSelected, "rgba(65, 66, 67, 0.8)");
   assert.equal(dark(pluginTheme).surfaceSidebarSelected, "rgba(65, 66, 67, 0.8)");
@@ -355,8 +306,7 @@ test("patchRenderer glasses Paseo 0.16's derived selection, stepping dark themes
   assert.equal(light(pluginTheme).surfaceSidebarSelected, "rgba(18, 52, 86, 0.8)");
 });
 
-const META_ROW_0_15 = String.raw`e.WorkspaceMetaRow=function(c){const o=(0,s.c)(14),{hostBadge:p}=c,P=(0,j.selectMetaRowItems)(c);let L,W,B,R;L=t.View,W=Z.row,o[12]!==p?(B=(t,s)=>(0,I.jsxs)(l.Fragment,{children:[s>0?(0,I.jsx)(n.Text,{style:Z.separator,children:"\xb7"}):null,(0,I.jsx)(O,{item:t,hostBadge:p,leading:0===s})]},t.kind),o[12]=p,o[13]=B):B=o[13],R=P.map(B);return(0,I.jsx)(L,{style:W,children:R})}`;
-const META_ROW_0_16 = String.raw`e.WorkspaceMetaRow=function(c){const o=(0,s.c)(11),{currentBranch:u,projectName:h,hostBadge:p,prHint:f,serviceSummary:k,labels:S,workspace:x,backdrop:y}=c,_=void 0===S?D:S,v=void 0===x?null:x,{rowItems:z,checksDisplay:H}=(0,b.useSidebarMetaPreferences)(),P=(0,j.selectMetaRowItems)({currentBranch:u,projectName:h,hasHostBadge:null!==p,prHint:f,serviceSummary:k,labels:_,visible:z,checksDisplay:H}),T=(0,w.usePluginWorkspaceRowBadgeItems)(v?.serverId??null);if(0===P.length&&(!v||0===T.length))return null;const L=t.View,W=Z;let B;o[0]!==y||o[1]!==p?(B=(t,s)=>(0,I.jsxs)(l.Fragment,{children:[s>0?(0,I.jsx)(n.Text,{style:[Z.separator,"surfaceSidebarHover"===y&&Z.separatorHovered,"surfaceSidebarSelected"===y&&Z.separatorSelected],children:"\xb7"}):null,(0,I.jsx)(O,{item:t,hostBadge:p,leading:0===s})]},t.kind),o[0]=y,o[1]=p,o[2]=B):B=o[2];const R=P.map(B);let E,M;o[3]!==T||o[4]!==v?(E=v?(0,I.jsx)(w.PluginWorkspaceRowBadgeItems,{targets:T,workspaceId:v.workspaceId}):null,o[3]=T,o[4]=v,o[5]=E):E=o[5];o[6]!==L||o[7]!==W.row||o[8]!==R||o[9]!==E?(M=(0,I.jsxs)(L,{style:W.row,children:[R,E]}),o[6]=L,o[7]=W.row,o[8]=R,o[9]=E,o[10]=M):M=o[10];return M}`;
+const META_ROW = String.raw`e.WorkspaceMetaRow=function(c){const o=(0,s.c)(11),{currentBranch:u,projectName:h,hostBadge:p,prHint:f,serviceSummary:k,labels:S,workspace:x,backdrop:y}=c,_=void 0===S?D:S,v=void 0===x?null:x,{rowItems:z,checksDisplay:H}=(0,b.useSidebarMetaPreferences)(),P=(0,j.selectMetaRowItems)({currentBranch:u,projectName:h,hasHostBadge:null!==p,prHint:f,serviceSummary:k,labels:_,visible:z,checksDisplay:H}),T=(0,w.usePluginWorkspaceRowBadgeItems)(v?.serverId??null);if(0===P.length&&(!v||0===T.length))return null;const L=t.View,W=Z;let B;o[0]!==y||o[1]!==p?(B=(t,s)=>(0,I.jsxs)(l.Fragment,{children:[s>0?(0,I.jsx)(n.Text,{style:[Z.separator,"surfaceSidebarHover"===y&&Z.separatorHovered,"surfaceSidebarSelected"===y&&Z.separatorSelected],children:"\xb7"}):null,(0,I.jsx)(O,{item:t,hostBadge:p,leading:0===s})]},t.kind),o[0]=y,o[1]=p,o[2]=B):B=o[2];const R=P.map(B);let E,M;o[3]!==T||o[4]!==v?(E=v?(0,I.jsx)(w.PluginWorkspaceRowBadgeItems,{targets:T,workspaceId:v.workspaceId}):null,o[3]=T,o[4]=v,o[5]=E):E=o[5];o[6]!==L||o[7]!==W.row||o[8]!==R||o[9]!==E?(M=(0,I.jsxs)(L,{style:W.row,children:[R,E]}),o[6]=L,o[7]=W.row,o[8]=R,o[9]=E,o[10]=M):M=o[10];return M}`;
 
 type Element = { type: string; props: { style?: unknown; children?: unknown; item?: { kind: string }; leading?: boolean }; key?: string };
 
@@ -396,15 +346,11 @@ function assertLabelsOnOwnLine(root: Element, metaLine: string[]): void {
   assert.equal(chip.props.leading, true);
 }
 
-test("patchRenderer moves the workspace labels under the meta line on Paseo 0.15", () => {
-  assertLabelsOnOwnLine(renderMetaRow(META_ROW_0_15), ["branch", "changeRequest"]);
+test("patchRenderer moves the workspace labels under the meta line, plugin items staying on it", () => {
+  assertLabelsOnOwnLine(renderMetaRow(META_ROW), ["branch", "changeRequest", "PluginItems"]);
 });
 
-test("patchRenderer moves the workspace labels under the meta line on Paseo 0.16, plugin items staying on it", () => {
-  assertLabelsOnOwnLine(renderMetaRow(META_ROW_0_16), ["branch", "changeRequest", "PluginItems"]);
-});
-
-test("patchRenderer maps Paseo 0.13's tab chip backdrops to the glass fills", () => {
+test("patchRenderer maps the tab chip backdrops to the glass fills", () => {
   const colors = {
     surface1: "s1",
     surface2: "s2",
@@ -441,9 +387,6 @@ test("every BUILD_TABLES patch entry's replacement is a plain string, never a fu
     if (!entry || typeof entry !== "object") {
       return;
     }
-    if ("variants" in entry && Array.isArray(entry.variants)) {
-      entry.variants.forEach(checkEntry);
-    }
     if (!("replacement" in entry)) {
       return;
     }
@@ -473,7 +416,7 @@ const DAEMON_HEX_COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
 const TERMINAL_THEMES =
   "function L(t){return{colors:{terminal:{background:t.surface0,foreground:t.foreground,cursor:t.foreground}}}}" +
   "function D(t){return{colors:{terminal:{background:t.surface0,foreground:t.foreground,cursor:t.foreground}}}}";
-// Paseo 0.18's `terminalDefaultColorsFromTheme`.
+// Paseo 0.18.2's `terminalDefaultColorsFromTheme`.
 const DAEMON_COLORS =
   "e.terminalDefaultColorsFromTheme=n;" +
   "function n(o){return{foreground:o.foreground,background:o.background,cursor:o.cursor}}";
@@ -569,11 +512,6 @@ test("patchRenderer leaves a docked panel's styles without the solid fill", () =
   const { panel } = patchedOverlayPanel(OVERLAY_PANEL);
   const styles = panel(true, 320, PANEL_STYLE, PANEL_ANIMATED, PANEL_BASE, PANEL_SIDE);
   assert.deepEqual(styles, [PANEL_BASE, PANEL_SIDE, false, PANEL_STYLE, false, PANEL_ANIMATED]);
-});
-
-test("patchRenderer notes the overlay panel as absent on a Paseo without MobilePanelOverlay", () => {
-  const { notes } = patchRenderer("allowTransparency:!1", DEFAULT_TERM);
-  assert.ok(notes.includes("absent  overlay panel fill: not in this Paseo"));
 });
 
 test("patchRenderer records MISSED when MobilePanelOverlay's style array changes shape", () => {

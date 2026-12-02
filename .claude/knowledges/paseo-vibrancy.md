@@ -40,7 +40,7 @@ identifier "sh.paseo.desktop" and anchor apple generic and certificate 1[field.1
 ## Layout
 
 ```text
-paseo-plugin.json          { "id": "paseo-vibrancy", "requirements": { "paseo": ">=0.11.0" } }
+paseo-plugin.json          { "id": "paseo-vibrancy", "requirements": { "paseo": ">=0.18.0" } }
 package.json, tsconfig.json
 index.client.tsx            settings screen contribution (renderer)
 index.server.ts             registers the five RPC handlers (daemon subprocess)
@@ -542,55 +542,32 @@ update completing).
   target's executable ended immediately while stock Paseo was still
   quitting and holding the shared userData lock — see "Swap and restart"
   above for the `runningExe` fix.
-- **Paseo 0.13 changed the bundle's object syntax.** Its Expo 57 toolchain
-  emits object spread natively: a style 0.12 compiled to
-  `toast:Object.assign({…},e.shadow.md,{…})` is `toast:{…,...e.shadow.md,…}`
-  in 0.13. Anchors take `(?:Object\.assign\()?\{` so one table serves both.
-- **An anchor that differs between Paseo versions is a `variants` entry.**
-  0.13 replaced `tabHovered`/`tabActive`/`tabActiveUnfocused` with one
-  `tabFill(backdrop)`, so `TAB_FILLS` lists both shapes and
-  `Patcher.replaceReFirst` applies the first one present. A plain table entry
-  per shape would leave the other shape MISSED, and the build stamp `missed`,
-  on every version. Every patch applies on both 0.12.0-beta.1 and 0.13.0.
-- **Paseo 0.14 changed the autocomplete styles** (upstream 033b2cdfc, "keep
-  command suggestions visible as the composer grows"; seen on 0.15.2). It
-  added `flexShrink:1,minHeight:0,overflow:"hidden"` ahead of
-  `detailCard`'s `backgroundColor` and raised the list `container`'s
-  `minHeight` from 0 to 46, so both patches missed from 0.14.0 on. The
-  anchors take `\{[^{}]*?backgroundColor:` and `minHeight:\d+`, so the same
-  entries match 0.13 and 0.15.2; a 0.15.2 build reports no `MISSED`.
-- **Paseo 0.16 removed the autocomplete detail card and added a sidebar
-  archive button** (upstream #8905 and #8904; seen on 0.16.0-beta.1). A
-  table entry with `requires: "<marker>"` is skipped with an `absent` note
-  when the bundle lacks the marker, so one table serves versions with and
-  without a surface: the detail card requires `detailCard:`, the archive
-  patch `showArchiveButton:`. A hovered row's archive button sits left of
-  the kebab, over the diff stat. Stock fades the stat under the trailing
+- **The supported floor is 0.18.0, so each anchor has one shape.** Entries
+  match the 0.18.x bundles (0.18.0, 0.18.1, 0.18.2 verified byte-identical
+  against the pre-floor patcher); shapes of 0.11 to 0.17 (`Object.assign(`
+  object forms, the `tabHovered`/`tabActive` trio, the palette-token
+  selection, the pre-0.16 meta row, the autocomplete detail card) are gone
+  from the tables.
+- **A table entry with `requires: "<marker>"` is noted `absent` instead of
+  `MISSED` when the bundle lacks the marker.** Only
+  `TERMINAL_DAEMON_BACKGROUND` uses it: 0.18.0 and 0.18.1 do not send
+  `terminalDefaultColorsFromTheme` to the daemon, 0.18.2 does.
+- **A hovered sidebar row's archive button sits left of the kebab, over the
+  diff stat** (upstream #8904). Stock fades the stat under the trailing
   scrim, which is transparent here, so `ARCHIVE_HIDES_STAT` turns
   `resolveTrailingActionVisibility`'s `trailingPresentation` to `hidden`
-  (opacity 0, no reflow) whenever `showArchiveButton` is true. Verified in an
-  isolated 0.16.0-beta.1 copy over CDP: on a hovered row the stat's opacity
-  is 0 while the archive button shows.
-- **Paseo 0.16.0 derives the sidebar selection and recompiled
-  `WorkspaceMetaRow`** (upstream #9579 and #7645; 0.16.0-beta.1 still had the
-  old shapes). Both theme factories return
-  `surfaceSidebarSelected: tint.surfaceSidebarSelected ?? derived.selected`,
-  and the meta row gained plugin row items after its item map, so the two
-  selection patches and `LABELS_LINE` missed. `SELECTION_FILLS` and
-  `LABELS_LINE` are now `variants` entries (`VariantReTableEntry`) holding the
-  old shape and the 0.16.0 one. The 0.16.0 selection anchor tells the dark
-  factory from the light one by the scheme its `deriveSurfaceStates` call
-  names. Dark still glasses `surface3` at 0.8, since the derived dark
-  selection sits next to `surface2` (oxocarbon #29292a against #262626).
-  The factory can't tell a theme's declared selection from the derived one
-  (the plugin-theme builder passes `sidebarSelected ?? derived.selected`), so
-  a dark plugin theme that declares `sidebarSelected` is overridden too;
-  light glasses its own selection at 0.8. On 0.16.0 the labels rewrite maps every item but labels
-  into the meta row, keeps the plugin items on it, and adds one leading
-  labels row under it. Verified in an isolated 0.16.0 copy over CDP with the
-  Dark theme: the selected row's background is `rgba(67, 70, 69, 0.8)`
-  (`surface3` #434645 at 0.8), and the `hardware` chip sits at 289-305px
-  under the branch at 271-287px.
+  (opacity 0, no reflow) whenever `showArchiveButton` is true.
+- **Paseo derives the sidebar selection** (`surfaceSidebarSelected ??
+  derived.selected`; upstream #9579). The dark and light theme factories are
+  told apart by the scheme their `deriveSurfaceStates` call names. Dark
+  glasses `surface3` at 0.8, since the derived dark selection sits next to
+  `surface2` (oxocarbon #29292a against #262626). The factory can't tell a
+  theme's declared selection from the derived one (the plugin-theme builder
+  passes `sidebarSelected ?? derived.selected`), so a dark plugin theme that
+  declares `sidebarSelected` is overridden too; light glasses its own
+  selection at 0.8. The labels rewrite (`LABELS_LINE`) maps every item but
+  labels into the meta row, keeps the plugin items on it, and adds one
+  leading labels row under it.
 - **The diff canvas scrolls by drawing itself back shifted.** Its canvas is
   three viewports tall and moves when the scroll nears an edge. To keep the
   rows still in view it copies itself to a scratch canvas (`"copy"`) and
@@ -604,12 +581,10 @@ update completing).
   screenshot matches one taken with the canvas cleared by hand at runtime.
 - **The client's SDK imports must exist on the oldest supported host.** The
   plugin client runs against the host Paseo's own SDK modules. SDK 0.13
-  deprecates `@getpaseo/plugin/client/react-native` for `client/ui`, but
-  `client/ui` only exports `ScrollView` and `useToast` from 0.13 on, so moving
-  the imports would break the Vibrancy screen (the one that updates Paseo) on
-  0.11 and 0.12. The deprecated entry stays until `requirements.paseo` is
-  raised to `>=0.13.0`; the SDK removes it after 2027-04-20. The devDependency
-  stays pinned to the minimum host (0.11.0) for the same reason.
+  deprecates `@getpaseo/plugin/client/react-native` for `client/ui`; the
+  deprecated entry is still imported (the SDK removes it after 2027-04-20)
+  and the devDependency is still pinned to 0.11.0. `requirements.paseo` is
+  now `>=0.18.0`, so both can move to the 0.18 SDK.
 - **Plugins get the transparent `surface0` too.** A plugin's theme is
   Paseo's, so a plugin panel filled with `surface0` goes clear under
   SURFACE_PATCHES, and the role-based floating-surfaces rules only rescue

@@ -101,10 +101,9 @@ export function patchRenderer(src: string, term: TermMetrics): { src: string; no
     OVERLAY_PANEL_FILL.pattern,
     OVERLAY_PANEL_FILL.replacement,
     OVERLAY_PANEL_FILL.expect,
-    OVERLAY_PANEL_FILL.requires,
   );
-  for (const { label, variants, expect } of SELECTION_FILLS) {
-    patcher.replaceReFirst(label, variants, expect);
+  for (const { label, pattern, replacement, expect } of SELECTION_FILLS) {
+    patcher.replaceRe(label, pattern, replacement, expect);
   }
 
   patcher.replaceRe(
@@ -161,10 +160,9 @@ export function patchRenderer(src: string, term: TermMetrics): { src: string; no
     DIFF_SCROLL_CLEAR.pattern,
     DIFF_SCROLL_CLEAR.replacement,
     DIFF_SCROLL_CLEAR.expect,
-    DIFF_SCROLL_CLEAR.requires,
   );
-  for (const { label, pattern, replacement, expect, requires } of GLASS_SURFACES) {
-    patcher.replaceRe(label, pattern, replacement, expect, requires);
+  for (const { label, pattern, replacement, expect } of GLASS_SURFACES) {
+    patcher.replaceRe(label, pattern, replacement, expect);
   }
   for (const { label, pattern, replacement } of FRAME_RATE) {
     patcher.replaceRe(label, pattern, replacement, 1);
@@ -181,10 +179,9 @@ export function patchRenderer(src: string, term: TermMetrics): { src: string; no
     ARCHIVE_HIDES_STAT.pattern,
     ARCHIVE_HIDES_STAT.replacement,
     ARCHIVE_HIDES_STAT.expect,
-    ARCHIVE_HIDES_STAT.requires,
   );
-  patcher.replaceReFirst(LABELS_LINE.label, LABELS_LINE.variants, LABELS_LINE.expect);
-  patcher.replaceReFirst(TAB_FILLS.label, TAB_FILLS.variants, TAB_FILLS.expect);
+  patcher.replaceRe(LABELS_LINE.label, LABELS_LINE.pattern, LABELS_LINE.replacement, LABELS_LINE.expect);
+  patcher.replaceRe(TAB_FILLS.label, TAB_FILLS.pattern, TAB_FILLS.replacement, TAB_FILLS.expect);
   for (const { label, pattern, replacement, expect } of TAB_GLASS) {
     patcher.replaceRe(label, pattern, replacement, expect);
   }
