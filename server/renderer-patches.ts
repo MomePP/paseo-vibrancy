@@ -5,10 +5,9 @@
  * alongside the constant they document, since that script no longer exists.
  *
  * Fixed vs. the Python original, for every build this plugin produces: the
- * look is always glass / full scope / oxocarbon ANSI / no oxocarbon palette
- * swap (Paseo's own theme picker stays live), so
- * `STOCK_PALETTE`/`OXOCARBON_PALETTE` are not ported and the oxocarbon-ANSI
- * patch always runs unconditionally.
+ * look is always glass / full scope / no oxocarbon palette swap (Paseo's own
+ * theme picker stays live), so `STOCK_PALETTE`/`OXOCARBON_PALETTE` are not
+ * ported.
  */
 
 import { ANSI_COLOURS, PALETTE_COLOURS } from "../shared/ansi.ts";

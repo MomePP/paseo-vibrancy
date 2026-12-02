@@ -129,7 +129,6 @@ function Segmented({ theme, value, onChange }: { theme: PluginTheme; value: Prev
   );
 }
 
-/** What the window's backdrop does: the CSS blur that stands in for the material. */
 function backdropFor(settings: VibrancySettings, platform: HostPlatform): string {
   if (settings.material === "none") {
     return platform === "win32" ? "none" : `blur(${settings.blurRadius}px)`;
@@ -153,7 +152,7 @@ function GlassWindow({
   children: ReactNode;
 }) {
   const backdrop = backdropFor(settings, platform);
-  // Windows without a material has nothing to show through, so Vibrancy paints it opaque.
+  // Matches pv.js: Windows has no blur without a material, so the wash is opaque.
   const tint = platform === "win32" && settings.material === "none" ? 1 : settings.tint;
   const hairline = mix(theme.colors.foreground, 10);
   return (
@@ -269,7 +268,7 @@ function TerminalPane({ theme, settings, ghostty }: { theme: PluginTheme; settin
         padding: `6px 8px 6px ${look.paddingLeft}px`,
         fontFamily: `${look.fontFamily ? `${look.fontFamily}, ` : ""}ui-monospace, SFMono-Regular, Menlo, monospace`,
         fontSize,
-        // xterm's cell is about 1.2 em tall before its line height multiplies it.
+        // Roughly xterm's cell height, which depends on the font, before its line height multiplies it.
         lineHeight: 1.2 * look.lineHeight,
         fontWeight: look.fontWeight,
         whiteSpace: "pre",

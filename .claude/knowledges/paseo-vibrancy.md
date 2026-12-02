@@ -206,7 +206,7 @@ values land in the renderer bundle on the next Rebuild. `resolveTerm`
 `0 0 0 <paddingLeft>px`. With `followGhostty` on, Ghostty's `font-family`,
 `font-style`, `font-style-bold`, `cursor-style` and percentage
 `adjust-cell-height` override the matching fields and are returned as
-`overriddenByGhostty` (term keys: `fontFamily`, `fontWeight`,
+`fromGhostty`, an object of the values it set (keys: `fontFamily`, `fontWeight`,
 `fontWeightBold`, `cursorStyle`, `lineHeight`); with it off the file is not
 read and `fontFamily` is `null` (Paseo's Code font). A `null` `fontSize`
 keeps Paseo's own settings-sync behaviour for size.
@@ -215,7 +215,7 @@ keeps Paseo's own settings-sync behaviour for size.
 
 | RPC | Input | Output |
 | --- | --- | --- |
-| `vibrancy.status` | — | host `platform` (`darwin`/`win32`), running version, built-from version, fingerprint match, `ghosttyOverrides` (term keys the Ghostty config currently overrides), latest known release, last build report, last build error, `building`, `progress` (`{ step, fraction, detail }` or `null`; see "Build is asynchronous") |
+| `vibrancy.status` | — | host `platform` (`darwin`/`win32`), running version, built-from version, fingerprint match, `ghostty` (the terminal values the Ghostty config sets, `{}` unless the saved settings follow it), latest known release, last build report, last build error, `building`, `progress` (`{ step, fraction, detail }` or `null`; see "Build is asynchronous") |
 | `vibrancy.check-update` | - | latest release `{version, zipUrl, size, algorithm, digest}` (`digest` hex; `sha512` on macOS, `sha256` on Windows) or `null`, plus an error string |
 | `vibrancy.build` | `{ version?: string, restart: boolean }` | `{ ok, report: [], error }` — returns immediately once queued (see "Build is asynchronous" below), never waits for the build itself |
 | `vibrancy.get-settings` / `vibrancy.set-settings` | settings (appearance + `terminal`) | settings; the RPC schema accepts either OS's materials and `set-settings` narrows to the host's own before saving |
@@ -583,7 +583,7 @@ update completing).
   plugin client runs against the host Paseo's own SDK modules, so the
   devDependency is pinned to the SDK of the `requirements.paseo` floor
   (0.18.0). Import UI from `@getpaseo/plugin/client/ui`; the deprecated
-  `client/react-native` entry only re-exports it and goes after 2027-04-20.
+  `client/react-native` entry re-exports it and goes after 2027-04-20.
 - **Plugins get the transparent `surface0` too.** A plugin's theme is
   Paseo's, so a plugin panel filled with `surface0` goes clear under
   SURFACE_PATCHES, and the role-based floating-surfaces rules only rescue
@@ -788,9 +788,9 @@ Range inputs take a value through `HTMLInputElement`'s value setter followed
 by an `input` event, which React picks up.
 
 The Preview card draws with plain DOM elements inside React Native Web. That
-gives it `backdrop-filter`, gradients and `position: sticky`, none of which React
-Native's style types offer. It is web only, so VibrancyScreen mounts it only in
-the two-column layout.
+gives it `backdrop-filter`, radial and repeating gradients and
+`position: sticky`, none of which React Native's style types offer. It is web
+only, so VibrancyScreen mounts it only in the two-column layout.
 
 ## Windows (since the `feature/windows-support` port, Paseo 0.12.0)
 

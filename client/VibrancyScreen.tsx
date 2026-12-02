@@ -97,7 +97,6 @@ export default function VibrancyScreen({ theme, layout }: PluginSurfaceProps) {
   const [settingsLoaded, setSettingsLoaded] = useState(false);
   const [status, setStatus] = useState<VibrancyStatus | null>(null);
   const [busy, setBusy] = useState(false);
-  /** Follows the last setting changed, so the preview shows what it affects. */
   const [previewTab, setPreviewTab] = useState<PreviewTab>("window");
   /** Set once `vibrancy.build` queues a job, so polling starts before `status.building` has been fetched. */
   const [buildQueued, setBuildQueued] = useState(false);
