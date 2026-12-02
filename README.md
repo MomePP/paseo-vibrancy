@@ -25,7 +25,7 @@ Paseo's window is opaque, and Electron gives plugins no way to change that. Pase
 - **Glass all the way through**: selected rows and tabs, hover states, menus, dialogs, tooltips, toasts and the diff view are translucent and blurred instead of opaque slabs. Your messages, the composer, its autocomplete and chips, and expanded tool calls share one frosted fill.
 - **Workspace labels on their own line**: label chips sit under the branch in the sidebar instead of squeezing it.
 - **Readable workspace title**: the workspace header title uses Medium weight instead of stock Paseo's thin Light weight.
-- **Calmer while agents run**: spinners and shimmers are stepped instead of animating every frame, which cuts WindowServer load.
+- **Calmer while agents run** (Paseo 0.18): spinners and shimmers are stepped instead of animating every frame, which cuts WindowServer load. Paseo 0.19 steps them itself, so builds for it keep Paseo's timing.
 - **WebHID in browser tabs**: when a page in a Paseo browser tab calls `navigator.hid.requestDevice()`, a native dialog lists the matching devices and only the one you pick is granted. Stock Paseo shows no chooser, so the request finds nothing. On by default; switch it off under **Browser**.
 
 ## Requirements

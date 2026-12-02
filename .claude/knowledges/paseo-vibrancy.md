@@ -552,6 +552,19 @@ update completing).
   `MISSED` when the bundle lacks the marker.** Only
   `TERMINAL_DAEMON_BACKGROUND` uses it: 0.18.0 and 0.18.1 do not send
   `terminalDefaultColorsFromTheme` to the daemon, 0.18.2 does.
+- **The frame-rate patch is Paseo 0.18 only.** Paseo 0.19 runs the status
+  ring, synced loader and tool-call shimmer as Web Animations
+  (`useIndicatorLoop`), stepped on a shared 30 frames/s grid
+  (`INDICATOR_STEP_MS`, upstream #11456, #11474, #11564), and holds them
+  while the panel is hidden or the app is in the background. None of
+  `FRAME_RATE`'s five anchors exist there. The owner chose upstream's 30
+  frames/s over lowering `INDICATOR_STEP_MS` to the 0.18 patch's 75 ms
+  (13.3 frames/s, which upstream calls "ticking"). A bundle containing
+  `INDICATOR_STEP_MS` (`PASEO_STEPPED_INDICATORS`) skips `FRAME_RATE` and
+  notes `absent`. The marker is not in `BUILD_TABLES`: on every supported
+  bundle the skip produces the same output as before (0.18 has no marker;
+  on 0.19 the five patterns match nothing), so it must not mark builds
+  stale.
 - **A hovered sidebar row's archive button sits left of the kebab, over the
   diff stat** (upstream #8904). Stock fades the stat under the trailing
   scrim, which is transparent here, so `ARCHIVE_HIDES_STAT` turns
