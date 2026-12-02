@@ -10,8 +10,8 @@ import { Pressable, Text, View } from "react-native";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { SettingsCard, SettingsRow, SettingsSection } from "@getpaseo/plugin/client/ui";
 
-import { PALETTE_COLOURS } from "../shared/ansi.ts";
-import type { AnsiColour } from "../shared/ansi.ts";
+import { LIGHT_THEME_COLOURS, PALETTE_COLOURS } from "../shared/ansi.ts";
+import type { AnsiColour, AnsiColours } from "../shared/ansi.ts";
 import type { HostPlatform } from "../shared/platform.ts";
 import type { GhosttyTerminal, VibrancySettings } from "../shared/vibrancy.ts";
 
@@ -55,7 +55,15 @@ const SWATCH_ROWS: readonly (readonly AnsiColour[])[] = [
 /** Paseo's Code size isn't visible to plugins; this stands in when the terminal follows it. */
 const CODE_SIZE_STAND_IN = 13;
 
-export interface PreviewProps {
+/** Paseo's light themes draw dark text: a `#rrggbb` foreground darker than mid-grey. */
+function isLightTheme(theme: PluginTheme): boolean {
+  const hex = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})/i.exec(theme.colors.foreground);
+  if (!hex) return false;
+  const [r, g, b] = hex.slice(1).map((pair) => parseInt(pair, 16));
+  return 0.299 * r! + 0.587 * g! + 0.114 * b! < 128;
+}
+
+interface PreviewProps {
   theme: PluginTheme;
   settings: VibrancySettings;
   /** The Ghostty values in effect: empty unless the terminal follows Ghostty. */
@@ -68,6 +76,7 @@ export interface PreviewProps {
 
 export default function Preview({ theme, settings, ghostty, platform, runningVibrancyBuild, tab, onTabChange }: PreviewProps) {
   const systemMaterial = settings.material !== "none";
+  const lightTheme = isLightTheme(theme);
   const hint =
     tab === "window"
       ? [
@@ -77,6 +86,7 @@ export default function Preview({ theme, settings, ghostty, platform, runningVib
       : [
           "Terminal changes apply when Paseo is rebuilt.",
           settings.terminal.fontSize === null ? `Paseo's Code size is drawn at ${CODE_SIZE_STAND_IN} pt.` : null,
+          lightTheme ? "Light themes keep Paseo's light terminal colours." : null,
         ];
   return (
     <SettingsSection title="Preview">
@@ -89,7 +99,12 @@ export default function Preview({ theme, settings, ghostty, platform, runningVib
             {tab === "window" ? (
               <ChatPane theme={theme} />
             ) : (
-              <TerminalPane theme={theme} settings={settings} ghostty={ghostty} />
+              <TerminalPane
+                theme={theme}
+                settings={settings}
+                ghostty={ghostty}
+                colours={lightTheme ? LIGHT_THEME_COLOURS : PALETTE_COLOURS[settings.terminal.ansi]}
+              />
             )}
           </GlassWindow>
         </View>
@@ -255,9 +270,18 @@ function Cursor({ style, colour }: { style: VibrancySettings["terminal"]["cursor
   return <span style={{ display: "inline-block", verticalAlign: style === "underline" ? "baseline" : "text-bottom", background: colour, ...size }} />;
 }
 
-function TerminalPane({ theme, settings, ghostty }: { theme: PluginTheme; settings: VibrancySettings; ghostty: GhosttyTerminal }) {
+function TerminalPane({
+  theme,
+  settings,
+  ghostty,
+  colours,
+}: {
+  theme: PluginTheme;
+  settings: VibrancySettings;
+  ghostty: GhosttyTerminal;
+  colours: AnsiColours;
+}) {
   const look = { ...settings.terminal, ...ghostty };
-  const colours = PALETTE_COLOURS[look.ansi];
   const fontSize = look.fontSize ?? CODE_SIZE_STAND_IN;
   return (
     <div

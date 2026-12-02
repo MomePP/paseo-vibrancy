@@ -20,7 +20,27 @@ export const ANSI_COLOURS = [
 
 export type AnsiColour = (typeof ANSI_COLOURS)[number];
 
-export const PALETTE_COLOURS: Readonly<Record<TerminalSettings["ansi"], Readonly<Record<AnsiColour, string>>>> = {
+export type AnsiColours = Readonly<Record<AnsiColour, string>>;
+
+/** Stock Paseo's light terminal theme; no Terminal colours option changes it. */
+export const LIGHT_THEME_COLOURS: AnsiColours = {
+  red: "#dc2626",
+  green: "#16a34a",
+  yellow: "#ca8a04",
+  blue: "#2563eb",
+  magenta: "#9333ea",
+  cyan: "#0891b2",
+  white: "#ffffff",
+  brightRed: "#ef4444",
+  brightGreen: "#22c55e",
+  brightYellow: "#f59e0b",
+  brightBlue: "#3b82f6",
+  brightMagenta: "#a855f7",
+  brightCyan: "#06b6d4",
+  brightWhite: "#fafafa",
+};
+
+export const PALETTE_COLOURS: Readonly<Record<TerminalSettings["ansi"], AnsiColours>> = {
   oxocarbon: {
     red: "#08bdba",
     green: "#33b1ff",
