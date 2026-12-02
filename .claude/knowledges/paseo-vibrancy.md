@@ -777,6 +777,21 @@ caller's workspace on the other daemon. Electron serves no
 `Browser.setWindowBounds`; `Emulation.setDeviceMetricsOverride` sets the
 layout width instead.
 
+The settings screen is client code, which the daemon compiles once when it
+starts: reloading the page keeps the old screen, so restart the isolated
+instance after each change. `open -n -g -j --env PASEO_HOME=… --env
+PASEO_ELECTRON_USER_DATA_DIR=… ~/Applications/Paseo-Vibrancy.app --args
+--remote-debugging-port=…` starts it hidden, and CDP screenshots still render.
+The settings page is
+`paseo://app/settings/hosts/<server id>/plugins/paseo-vibrancy/vibrancy`.
+Range inputs take a value through `HTMLInputElement`'s value setter followed
+by an `input` event, which React picks up.
+
+The Preview card draws with plain DOM elements inside React Native Web. That
+gives it `backdrop-filter`, gradients and `position: sticky`, none of which React
+Native's style types offer. It is web only, so VibrancyScreen mounts it only in
+the two-column layout.
+
 ## Windows (since the `feature/windows-support` port, Paseo 0.12.0)
 
 Verified on Windows 11 build 26300 against Paseo 0.12.0 x64; the whole
