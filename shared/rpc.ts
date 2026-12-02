@@ -2,7 +2,7 @@ import { defineRpc } from "@getpaseo/plugin";
 import { z } from "zod";
 
 import { BUILD_STEPS } from "./build-progress.ts";
-import { VibrancySettingsSchema } from "./vibrancy.ts";
+import { GhosttyTerminalSchema, VibrancySettingsSchema } from "./vibrancy.ts";
 
 export const ReleaseSchema = z.object({
   version: z.string(),
@@ -28,7 +28,8 @@ export const VibrancyStatusSchema = z.object({
   runningVibrancyBuild: z.boolean(),
   builtFrom: z.string().nullable(),
   fingerprintMatches: z.boolean(),
-  ghosttyOverrides: z.array(z.string()),
+  /** What the host's Ghostty config sets, while the saved settings follow it. */
+  ghostty: GhosttyTerminalSchema,
   latest: ReleaseSchema.nullable(),
   lastReport: z.array(z.string()),
   lastError: z.string().nullable(),

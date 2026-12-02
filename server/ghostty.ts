@@ -10,7 +10,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
-import type { TerminalSettings } from "../shared/vibrancy.ts";
+import type { GhosttyTerminal, TerminalSettings } from "../shared/vibrancy.ts";
 
 export type TermMetrics = {
   fontSize: number | null;
@@ -69,8 +69,8 @@ export function readGhostty(path: string): Record<string, string[]> {
 /** The subset of a Ghostty config xterm can honour, plus notes on the rest. */
 export function ghosttyMetrics(
   cfg: Record<string, string[]>,
-): { metrics: Partial<TermMetrics>; notes: string[] } {
-  const metrics: Partial<TermMetrics> = {};
+): { metrics: GhosttyTerminal; notes: string[] } {
+  const metrics: GhosttyTerminal = {};
   const notes: string[] = [];
 
   if (cfg["cursor-style"]) {
@@ -122,7 +122,7 @@ export function ghosttyMetrics(
 /**
  * Resolves `TermMetrics` from the saved terminal settings. With
  * `followGhostty` on, whatever the Ghostty config supplies overrides the
- * matching setting and is named in `overriddenByGhostty`; with it off the
+ * matching setting and is returned in `fromGhostty`; with it off the
  * file is not read and the font family stays null (Paseo's Code font).
  */
 export function resolveTerm(
@@ -131,7 +131,7 @@ export function resolveTerm(
 ): {
   term: TermMetrics;
   notes: string[];
-  overriddenByGhostty: string[];
+  fromGhostty: GhosttyTerminal;
 } {
   const term: TermMetrics = {
     fontSize: settings.fontSize,
@@ -146,17 +146,17 @@ export function resolveTerm(
   const notes: string[] = [];
 
   if (!settings.followGhostty) {
-    return { term, notes, overriddenByGhostty: [] };
+    return { term, notes, fromGhostty: {} };
   }
 
   if (!existsSync(ghosttyPath)) {
     notes.push(`ok      ghostty config (not found at ${ghosttyPath}, using settings)`);
-    return { term, notes, overriddenByGhostty: [] };
+    return { term, notes, fromGhostty: {} };
   }
 
   const { metrics, notes: extra } = ghosttyMetrics(readGhostty(ghosttyPath));
   Object.assign(term, metrics);
   notes.push(`ok      ghostty config (${Object.keys(metrics).length} keys from ${ghosttyPath})`);
   notes.push(...extra);
-  return { term, notes, overriddenByGhostty: Object.keys(metrics) };
+  return { term, notes, fromGhostty: metrics };
 }

@@ -12,7 +12,7 @@ function status(overrides: Partial<VibrancyStatus>): VibrancyStatus {
     runningVibrancyBuild: true,
     builtFrom: "0.11.1",
     fingerprintMatches: true,
-    ghosttyOverrides: [],
+    ghostty: {},
     latest: null,
     lastReport: [],
     lastError: null,

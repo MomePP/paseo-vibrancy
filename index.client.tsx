@@ -7,7 +7,7 @@
 
 import type { PluginClientContext, PluginScreenProps } from "@getpaseo/plugin/client";
 import type { PluginCleanup } from "@getpaseo/plugin";
-import { ScrollView } from "@getpaseo/plugin/client/react-native";
+import { ScrollView } from "@getpaseo/plugin/client/ui";
 
 import { watchUpdateNotice } from "./client/update-notice.ts";
 import VibrancyScreen from "./client/VibrancyScreen.tsx";

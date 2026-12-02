@@ -20,7 +20,7 @@
     "test": "node --test \"test/*.test.ts\""
   },
   "devDependencies": {
-    "@getpaseo/plugin": "0.11.0",
+    "@getpaseo/plugin": "0.18.0",
     "@types/node": "^24.16.0",
     "@types/react": "~19.2.0",
     "react": "19.1.0",
