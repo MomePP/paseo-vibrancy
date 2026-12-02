@@ -11,6 +11,7 @@
  * patch always runs unconditionally.
  */
 
+import { ANSI_COLOURS, PALETTE_COLOURS } from "../shared/ansi.ts";
 import { OPEN_FILES_IN_NEW_TAB_GLOBAL } from "../shared/vibrancy.ts";
 
 type TableReplacer = string | ((...match: string[]) => string);
@@ -451,15 +452,10 @@ export const SELECTION_FILLS: ExpectedReTableEntry[] = [
   },
 ];
 
-// The 16 ANSI colours, remapped rather than transliterated: lazygit/eza/etc.
+// The 14 ANSI colours, remapped rather than transliterated: lazygit/eza/etc.
 // name ANSI slots rather than hex, so this alone decides how every TUI reads
-// regardless of app-chrome theme. Always applied — every Vibrancy build ships
-// the oxocarbon ANSI set.
-export const OXOCARBON_ANSI =
-  '{red:"#08bdba",green:"#33b1ff",yellow:"#ee5396",blue:"#42be65",magenta:"#be95ff",' +
-  'cyan:"#ee5396",white:"#f2f4f8",brightRed:"#3ddbd9",brightGreen:"#82cfff",' +
-  'brightYellow:"#ff7eb6",brightBlue:"#42be65",brightMagenta:"#be95ff",' +
-  'brightCyan:"#ff7eb6",brightWhite:"#ffffff"}';
+// regardless of app-chrome theme. Applied when Terminal colours is Oxocarbon.
+export const OXOCARBON_ANSI = `{${ANSI_COLOURS.map((name) => `${name}:"${PALETTE_COLOURS.oxocarbon[name]}"`).join(",")}}`;
 
 export const STOCK_ANSI: ExpectedReTableEntry = {
   label: "oxocarbon ANSI",
