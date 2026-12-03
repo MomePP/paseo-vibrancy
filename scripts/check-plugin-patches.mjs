@@ -184,7 +184,5 @@ for (const id of PLUGIN_IDS.filter((candidate) => wanted === undefined || candid
         : `  every component with a surface fill is in a part or stock on purpose (${GENUI_STOCK_COMPONENTS.join(", ")})`,
     );
   }
-  const unclaimed = report.filter(({ entry }) => entry.parts.length === 0);
-  for (const { entry, hits } of unclaimed) console.log(`  (no part) ${entry.label}: ${hits}/${entry.expect}`);
 }
 process.exit(failed ? 1 : 0);
