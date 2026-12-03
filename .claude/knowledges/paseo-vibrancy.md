@@ -751,6 +751,39 @@ update completing).
   Whether TCC then honours the grant across rebuilds is not yet confirmed
   on a real reset and regrant.
 
+## Plugin looks (better-paseo, genui)
+
+One table, `shared/plugin-looks.ts` (plugin, part key, label, kind, modes, default), drives the settings schema,
+the attributes `pv.js` sets on `<html>` (`data-pv-<plugin>` on/off, `data-pv-<plugin>-<part>` the mode, and
+`data-pv-device`), the generated stylesheet (`server/plugin-looks-css.ts`, `<style id="paseo-vibrancy-plugin-looks">`)
+and the two settings sections on the Vibrancy screen. Two mechanisms:
+
+- **Style rules.** better-paseo's six floating groups (menus, hover cards, selection bar, details panel, board tips,
+  buttons over content) are the old FLOATING_SURFACES_CSS hooks split by part. The default mode's gate matches
+  "no other mode", so the look holds before `pv.js` has set anything. In-flow parts define `--pv-<plugin>-<part>`
+  (`var(--paseo-frost-fill)` for glass, `transparent` plus `-border` for genui's borderless card).
+- **Source patches.** `PLUGIN_BUNDLE_HOOK` rewrites Paseo 0.19's `runPluginClientBundle` to run
+  `__paseoPluginSource(pluginId, source)` first. The prefix (`server/plugin-source.ts`, prepended last) holds the
+  tables from `server/plugin-patches.ts` and the helpers the replacements call with numeric part ids. An entry that
+  misses or miscounts is skipped; a throw returns the source untouched. Results land in
+  `globalThis.__paseoPluginPatches[plugin][part]`: `applied`, `partial`, `missed`, or `skipped` (plugin off at load).
+  Replacements have no quotes or backslashes: better-paseo's code sits inside a string literal that Paseo re-quotes.
+  better-paseo: `timelineCard:!0` at three sites becomes `__paseoPluginCard(id)` (false when flat, else the part id),
+  and the shared `timelineCardSurface(tokens)` takes the part id as a second argument and fills through the part's
+  variable. genui keeps identifiers, so a component that reads `useUiRuntime()` gets a runtime whose `surface1` and
+  `surface2` resolve through its part's variable (`__paseoPluginRuntime`); one that takes `theme` as a parameter
+  rebinds it (`__paseoPluginTheme`). Stock on purpose: ErrorLine, LoadingPlaceholder (status lines), the Gallery
+  screen. genui has no pop-up of its own: its diagram pop-out is Paseo's `Modal` (already glass).
+- **The screen's statuses** come from this page's global, so they show only when `data-pv-device` equals the token
+  `vibrancy.status` reports for its host (`server/device.ts`); otherwise they would describe another device.
+- **Plugins are trusted per device.** A plugin whose "app code is blocked here" (Settings > Plugins > the plugin >
+  Allow on this device) is never evaluated, so the transform never sees it. better-paseo hands `ui`/`app` fences to
+  genui only with its own "Let genui render interactive replies" on.
+- **Checking a plugin release:** `node scripts/check-plugin-patches.mjs` compiles the installed plugin as Paseo 0.19
+  does, applies the real transform, and prints every part and patch with hit counts (and whether the patched source
+  still parses, and which genui components paint a surface but are in no part). `--cut <file>` writes the excerpts
+  `test/fixtures/plugins/` holds.
+
 ## Verifying a build outside the GUI
 
 There is no CLI RPC for `vibrancy.build`. To drive a real build without
