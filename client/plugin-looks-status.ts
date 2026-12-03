@@ -25,14 +25,14 @@ export type PageRelation =
   | "other";
 
 export function pageRelation(root: { getAttribute(name: string): string | null } | null, hostDevice: string): PageRelation {
-  if (root === null || hostDevice === "") {
+  if (root === null) {
     return "other";
   }
   const device = root.getAttribute(DEVICE_ATTRIBUTE);
   if (device === null) {
     return "unmarked";
   }
-  return device === hostDevice ? "host" : "other";
+  return hostDevice !== "" && device === hostDevice ? "host" : "other";
 }
 
 export function partStatusHint(input: {

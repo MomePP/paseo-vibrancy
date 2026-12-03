@@ -75,6 +75,7 @@ test("a page relates to the host by the device token its pv.js stamped", () => {
   assert.equal(pageRelation(root("abc123"), "other"), "other");
   assert.equal(pageRelation(root(null), "abc123"), "unmarked", "a page whose pv.js never stamped it");
   assert.equal(pageRelation(root("abc123"), ""), "other", "a server that sends no token");
+  assert.equal(pageRelation(root(null), ""), "unmarked", "a 0.7.2 build: no device file on the host, no token on the page");
   assert.equal(pageRelation(null, "abc123"), "other", "a client with no page");
 });
 
