@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { BuildQueue, createHandlers } from "../index.server.ts";
 import { resourcesDir } from "../server/layout.ts";
 import { readSettings, writeSettings } from "../server/settings-file.ts";
-import { deviceToken } from "../server/device.ts";
+import { DEVICE_FILE, readDeviceToken } from "../server/device.ts";
 import { isVibrancyBuild, runningBundle } from "../server/status.ts";
 import { PLUGIN_LOOK_DEFAULTS } from "../shared/plugin-looks.ts";
 import { TERMINAL_DEFAULTS, VIBRANCY_DEFAULTS, materialsFor } from "../shared/vibrancy.ts";
@@ -478,7 +478,10 @@ test("setSettings narrows a material from the other OS to this host's default, a
     assert.equal(written.tint, 0.4);
     assert.deepEqual(readSettings(join(dir, "paseo-vibrancy.json")), written);
     assert.equal((await handlers.status()).platform, HOST_PLATFORM);
-    assert.equal((await handlers.status()).device, deviceToken(dir), "the page's data-pv-device is this token for the same directory");
+    assert.equal((await handlers.status()).device, "", "no token until pv.js has made one");
+    writeFileSync(join(dir, DEVICE_FILE), "abc123\n");
+    assert.equal((await handlers.status()).device, "abc123", "the page's data-pv-device is what pv.js saved beside the settings file");
+    assert.equal(readDeviceToken(dir), "abc123");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

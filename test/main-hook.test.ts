@@ -4,12 +4,11 @@ import { EventEmitter } from "node:events";
 import { mkdtempSync, rmSync, writeFileSync, readFileSync, watch } from "node:fs";
 import type { FSWatcher } from "node:fs";
 import * as nodeCrypto from "node:crypto";
-import * as nodeOs from "node:os";
 import { tmpdir } from "node:os";
 import { join, dirname, basename } from "node:path";
 import vm from "node:vm";
 
-import { deviceToken } from "../server/device.ts";
+import { readDeviceToken } from "../server/device.ts";
 import { PV_JS } from "../server/main-hook.ts";
 import { DEVICE_ATTRIBUTE, PLUGIN_IDS, partAttribute, partSpecs, pluginAttribute } from "../shared/plugin-looks.ts";
 import type { HostPlatform } from "../shared/platform.ts";
@@ -152,10 +151,9 @@ function loadPvJs(
 
   const fakeRequire = (name: string) => {
     if (name === "electron") return fakeElectron;
-    if (name === "fs") return { readFileSync, watch: trackedWatch };
+    if (name === "fs") return { readFileSync, writeFileSync, watch: trackedWatch };
     if (name === "path") return { join, dirname, basename };
     if (name === "crypto") return nodeCrypto;
-    if (name === "os") return nodeOs;
     throw new Error(`unexpected require: ${name}`);
   };
 
@@ -399,7 +397,8 @@ test("renderer: every plugin and part gets an attribute on <html>, defaults for 
   win.webContents.emit("dom-ready");
 
   const { attributes } = pageAfter(win);
-  const expected: Record<string, string> = { [DEVICE_ATTRIBUTE]: deviceToken(dir) };
+  assert.match(readDeviceToken(dir), /^[0-9a-f]{16}$/, "pv.js made the device file");
+  const expected: Record<string, string> = { [DEVICE_ATTRIBUTE]: readDeviceToken(dir) };
   for (const plugin of PLUGIN_IDS) {
     expected[pluginAttribute(plugin)] = "on";
     for (const part of partSpecs(plugin)) {
@@ -410,6 +409,21 @@ test("renderer: every plugin and part gets an attribute on <html>, defaults for 
   assert.equal(attributes["data-pv-better-paseo-tools"], "flat");
   assert.equal(attributes["data-pv-genui-card"], "glass");
   assert.equal(attributes["data-pv-genui-callouts"], "stock");
+});
+
+test("renderer: the device token is made once per settings directory and kept across loads", (t) => {
+  const first = settingsDir(t);
+  const other = settingsDir(t);
+  const tokenOf = (dir: string, watchers: FSWatcher[]) => {
+    const win = makeWindow();
+    loadPvJs(dir, watchers).fireBrowserWindowCreated(win);
+    win.webContents.emit("dom-ready");
+    return pageAfter(win).attributes[DEVICE_ATTRIBUTE];
+  };
+  const token = tokenOf(first.dir, first.watchers);
+  assert.equal(tokenOf(first.dir, first.watchers), token);
+  assert.equal(readDeviceToken(first.dir), token);
+  assert.notEqual(tokenOf(other.dir, other.watchers), token);
 });
 
 test("renderer: a plugin switch and part modes from the file reach the page; a bad value falls back on its own", (t) => {

@@ -1,4 +1,5 @@
 import { DEVICE_ATTRIBUTE, PLUGIN_IDS, partSpecs } from "../shared/plugin-looks.ts";
+import { DEVICE_FILE } from "./device.ts";
 import { GLASS_MATERIALS, MAC_MATERIALS, OPEN_FILES_IN_NEW_TAB_GLOBAL, WINDOWS_MATERIALS } from "../shared/vibrancy.ts";
 
 const PLUGIN_LOOKS_JSON = JSON.stringify(
@@ -133,11 +134,25 @@ try {
   var settingsPath = path.join(app.getPath("userData"), "paseo-vibrancy.json");
 
   // Names this device, so the Vibrancy screen can tell its host from another one (see server/device.ts).
-  var deviceToken = require("crypto")
-    .createHash("sha1")
-    .update(require("os").hostname() + "|" + path.dirname(settingsPath))
-    .digest("hex")
-    .slice(0, 12);
+  // Made once, so it survives a change of hostname.
+  var deviceFile = path.join(path.dirname(settingsPath), ${JSON.stringify(DEVICE_FILE)});
+  var deviceToken = (function () {
+    try {
+      var saved = fs.readFileSync(deviceFile, "utf8").trim();
+      if (saved) {
+        return saved;
+      }
+    } catch (deviceReadErr) {
+      /* no file yet */
+    }
+    var made = require("crypto").randomBytes(8).toString("hex");
+    try {
+      fs.writeFileSync(deviceFile, made, "utf8");
+    } catch (deviceWriteErr) {
+      /* the screen then cannot match this page to its host, which it treats as another device */
+    }
+    return made;
+  })();
 
   function readSettings() {
     try {
