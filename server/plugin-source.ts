@@ -45,13 +45,15 @@ export function pluginSourcePrefix(tables: PluginPatchTables): string {
   const parts: Array<{ plugin: PluginId; key: string; modes: readonly string[]; default: string; variable: string } | null> = [null];
   const serialised: Record<string, { parts: number[]; entries: SerialisedEntry[] }> = {};
   for (const plugin of PLUGIN_IDS) {
+    // `tables[plugin]` is typed per plugin; its `parts` keys are that plugin's own.
+    const entries: readonly PluginPatch[] = tables[plugin];
+    const claimed = new Set<string>(entries.flatMap((entry) => entry.parts));
     for (const spec of partSpecs(plugin)) {
       parts.push({ plugin, key: spec.key, modes: spec.modes, default: spec.default, variable: partVariable(plugin, spec.key) });
     }
-    // `tables[plugin]` is typed per plugin; its `parts` keys are that plugin's own.
-    const entries: readonly PluginPatch[] = tables[plugin];
     serialised[plugin] = {
-      parts: partSpecs(plugin).map((spec) => partId(plugin, spec.key)),
+      // Only parts with a source patch have a status: the others are style rules and always apply.
+      parts: partSpecs(plugin).filter((spec) => claimed.has(spec.key)).map((spec) => partId(plugin, spec.key)),
       entries: entries.map((entry) => ({
         parts: entry.parts.map((key) => partId(plugin, key)),
         source: entry.pattern.source,
@@ -76,15 +78,25 @@ var __paseoPluginBorder=function(id,colour){var part=__paseoPluginParts[id];retu
 var __paseoPluginCard=function(id){return __paseoPluginMode(id)==="flat"?false:id};
 var __paseoPluginApp=function(id,colour){return __paseoPluginMode(id)==="glass"?"color-mix(in srgb, "+colour+" 35%, transparent)":colour};
 var __paseoPluginDerived=new WeakMap();
+var __paseoPluginTheme=function(id,theme){
+if(!theme||typeof theme!=="object"||!theme.colors)return theme;
+var base=theme.__paseoBase||theme;
+var byPart=__paseoPluginDerived.get(base);
+if(!byPart){byPart={};__paseoPluginDerived.set(base,byPart)}
+if(byPart[id])return byPart[id];
+var colors=Object.create(base.colors);
+["surface1","surface2"].forEach(function(name){Object.defineProperty(colors,name,{value:__paseoPluginFill(id,base.colors[name]),enumerable:true})});
+var derived=Object.create(base);
+Object.defineProperty(derived,"colors",{value:colors,enumerable:true});
+Object.defineProperty(derived,"__paseoBase",{value:base});
+return byPart[id]=derived};
 var __paseoPluginRuntime=function(id,runtime){
-if(!runtime||typeof runtime!=="object"||!runtime.theme||!runtime.theme.colors)return runtime;
+if(!runtime||typeof runtime!=="object")return runtime;
+var theme=__paseoPluginTheme(id,runtime.theme);
+if(theme===runtime.theme)return runtime;
 var byPart=__paseoPluginDerived.get(runtime);
 if(!byPart){byPart={};__paseoPluginDerived.set(runtime,byPart)}
 if(byPart[id])return byPart[id];
-var colors=Object.create(runtime.theme.colors);
-["surface1","surface2"].forEach(function(name){Object.defineProperty(colors,name,{value:__paseoPluginFill(id,runtime.theme.colors[name]),enumerable:true})});
-var theme=Object.create(runtime.theme);
-Object.defineProperty(theme,"colors",{value:colors,enumerable:true});
 var derived=Object.create(runtime);
 Object.defineProperty(derived,"theme",{value:theme,enumerable:true});
 return byPart[id]=derived};

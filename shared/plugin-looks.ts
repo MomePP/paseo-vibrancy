@@ -122,7 +122,8 @@ export const PART_IDS: readonly { readonly id: number; readonly plugin: PluginId
   (plugin) => partSpecs(plugin).map((part) => ({ plugin, key: part.key })),
 ).map((part, index) => ({ ...part, id: index + 1 }));
 
-export function partId<P extends PluginId>(plugin: P, key: PartKey<P>): number {
+/** The id of a part; entry tables wrap it with their own plugin's `PartKey` so a typo is a compile error there. */
+export function partId(plugin: PluginId, key: string): number {
   const found = PART_IDS.find((part) => part.plugin === plugin && part.key === key);
   if (found === undefined) {
     throw new Error(`${plugin} has no part ${key}`);
