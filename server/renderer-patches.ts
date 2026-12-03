@@ -12,6 +12,8 @@
 
 import { ANSI_COLOURS, PALETTE_COLOURS } from "../shared/ansi.ts";
 import { OPEN_FILES_IN_NEW_TAB_GLOBAL } from "../shared/vibrancy.ts";
+import { PLUGIN_PATCHES } from "./plugin-patches.ts";
+import { PLUGIN_BUNDLE_HOOK, pluginSourcePrefix } from "./plugin-source.ts";
 
 type TableReplacer = string | ((...match: string[]) => string);
 
@@ -355,6 +357,10 @@ export const ALPHA_HELPER =
   'return v.length<6?h:"#"+v.slice(0,6)+"00"};' +
   "var __paseoSolidHex=function(h){" +
   "return/^#[0-9a-f]{6}00$/i.test(h)?String(h).slice(0,7):h};\n";
+
+// The functions the plugin bundle hook calls, and every source patch it applies,
+// prepended after the other patches so none of them can match inside this text.
+export const PLUGIN_SOURCE_PREFIX = pluginSourcePrefix(PLUGIN_PATCHES);
 
 // The four large-area surface tokens (surface0, background, sidebar,
 // workspace), alpha 0 always.
@@ -819,6 +825,9 @@ export const BUILD_TABLES = {
   FILE_TAB_REUSE,
   WINDOW_CHROME_PAYLOAD,
   ALPHA_HELPER,
+  PLUGIN_BUNDLE_HOOK,
+  PLUGIN_PATCHES,
+  PLUGIN_SOURCE_PREFIX,
   SURFACE_PATCHES,
   TERMINAL_DAEMON_BACKGROUND,
   OVERLAY_PANEL_FILL,

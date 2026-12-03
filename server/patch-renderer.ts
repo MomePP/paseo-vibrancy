@@ -12,6 +12,7 @@ import type { HostPlatform } from "../shared/platform.ts";
 import type { TermMetrics } from "./ghostty.ts";
 import { resourcesDir } from "./layout.ts";
 import { Patcher } from "./patch-engine.ts";
+import { PLUGIN_BUNDLE_HOOK } from "./plugin-source.ts";
 import {
   ALPHA_HELPER,
   ARCHIVE_HIDES_STAT,
@@ -34,6 +35,7 @@ import {
   OVERLAY_PANEL_FILL,
   PANE,
   PASEO_STEPPED_INDICATORS,
+  PLUGIN_SOURCE_PREFIX,
   RENDERER_PATCHES,
   SCRIM_COLOURS,
   SELECTION_FILLS,
@@ -197,6 +199,18 @@ export function patchRenderer(src: string, term: TermMetrics): { src: string; no
     HANDLE_HIGHLIGHT.expect,
   );
   patcher.replaceRe(FILE_TAB_REUSE.label, FILE_TAB_REUSE.pattern, FILE_TAB_REUSE.replacement, FILE_TAB_REUSE.expect);
+
+  patcher.replaceRe(
+    PLUGIN_BUNDLE_HOOK.label,
+    PLUGIN_BUNDLE_HOOK.pattern,
+    PLUGIN_BUNDLE_HOOK.replacement,
+    PLUGIN_BUNDLE_HOOK.expect,
+    PLUGIN_BUNDLE_HOOK.requires,
+  );
+  // Only a Paseo that has the hook gets the functions it calls, and last, so no other patch matches inside them.
+  if (patcher.src.includes("=__paseoPluginSource(")) {
+    patcher.src = PLUGIN_SOURCE_PREFIX + patcher.src;
+  }
 
   return { src: patcher.src, notes: patcher.notes };
 }
