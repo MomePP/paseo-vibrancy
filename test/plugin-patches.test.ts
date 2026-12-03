@@ -187,6 +187,18 @@ test("genui: a component that takes its theme as a parameter rebinds it before a
   assert.equal(run(`NodeView({theme:${JSON.stringify(theme)}})`), "var(--pv-genui-panels, #222)");
 });
 
+test("genui: a theme parameter is rebound only when it is the plain shorthand, not an esbuild-renamed binding", () => {
+  const { transform } = page();
+  const renamed = "function NodeView({theme:theme2,node}){return theme2.colors.surface2}";
+  assert.equal(transform("genui", renamed), renamed);
+  const aliased = "function NodeView({node:theme,other}){return theme.colors.surface2}";
+  assert.equal(transform("genui", aliased), aliased);
+  const plain = transform("genui", "function NodeView({node,theme,other}){return theme.colors.surface2}");
+  assert.match(plain, /^function NodeView\(\{node,theme,other\}\)\{theme=__paseoPluginTheme\(\d+,theme\);/);
+  const only = transform("genui", "function NodeView({theme}){return theme.colors.surface2}");
+  assert.match(only, /^function NodeView\(\{theme\}\)\{theme=__paseoPluginTheme\(/);
+});
+
 test("genui: every component the table maps is either in a part or stock on purpose, and none is both", () => {
   for (const name of GENUI_STOCK_COMPONENTS) {
     assert.ok(!GENUI_COMPONENT_PARTS.has(name), name);

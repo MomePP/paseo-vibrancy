@@ -225,7 +225,7 @@ const genuiThemeParamPatches = (Object.entries(GENUI_THEME_PARAM_COMPONENTS) as 
       (name): PluginPatch<"genui"> => ({
         parts: [part],
         label: `${name} rebinds its theme for ${part}`,
-        pattern: new RegExp(`(function ${name}\\(\\{[^{}]*\\btheme\\b[^{}]*\\}\\)\\{)`, "g"),
+        pattern: new RegExp(`(function ${name}\\(\\{(?:[^{}]*,)?theme(?=[,}])[^{}]*\\}\\)\\{)`, "g"),
         replacement: `$1theme=__paseoPluginTheme(${gu(part)},theme);`,
         expect: 1,
       }),
