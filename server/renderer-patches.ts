@@ -13,6 +13,7 @@
 import { ANSI_COLOURS, PALETTE_COLOURS } from "../shared/ansi.ts";
 import { OPEN_FILES_IN_NEW_TAB_GLOBAL } from "../shared/vibrancy.ts";
 import { PLUGIN_PATCHES } from "./plugin-patches.ts";
+import { pluginLooksCss } from "./plugin-looks-css.ts";
 import { PLUGIN_BUNDLE_HOOK, pluginSourcePrefix } from "./plugin-source.ts";
 
 type TableReplacer = string | ((...match: string[]) => string);
@@ -719,62 +720,6 @@ export const FLOATING_SURFACES_CSS = `
       [data-menu-surface="true"] {
         -webkit-app-region: initial !important;
       }
-      /* better-paseo's name tooltip has no test id or name: it is the
-         lone-text bubble in a top-layer [popover] (which Paseo itself never
-         opens), or, where nothing clips it, in the slot right after its
-         button inside better-paseo's own root. In that slot only the
-         bubble's inline box-shadow (its tooltipLook) tells it from in-pane
-         content of the same shape, such as an opened system card's body */
-      :is(
-        [data-testid="menu-panel"],
-        [data-testid="menu-submenu-panel"],
-        [data-testid="hover-preview"],
-        [data-testid="toolbar-details-frame"],
-        [data-testid="preview-line-selection-menu"],
-        [data-testid="details-zoom-badge"],
-        [data-testid="details-back-to-latest"]:not(:active),
-        [data-testid="details-drawer"],
-        [data-testid="details-floating"],
-        [data-testid="details-side"],
-        [data-testid="sidebar-floating"],
-        [data-testid="board-tip"],
-        [data-testid="task-card-hint"],
-        [data-testid="task-card-context-details"],
-        [data-testid="detail-context-tip"],
-        [data-testid="detail-tokens-tip"],
-        [data-testid="phone-board-notice"],
-        [data-testid="phone-scroll-bottom"],
-        [data-testid="work-step-sticky-fill"],
-        [data-testid="timeline-image-expand"]:not(:active),
-        [data-testid="preview-line-numbers"][style*="position: sticky"],
-        [popover]:not([data-testid]) > div:has(> div > div > [role="radiogroup"]),
-        [popover]:not([data-testid]):has(> div > div > input),
-        [aria-label="Copy selected block"]:not(:active),
-        div:has(> div > :is([aria-label="Copy as Markdown"], [aria-label="Copy as image"])),
-        [popover]:not([data-testid]) > div:has(> div[dir="auto"]:only-child),
-        [data-bcroot] :is([role="button"], [role="img"]) + div > div[style*="box-shadow"]:has(> div[dir="auto"]:only-child)
-      ) {
-        background-color: ${OVERLAY_FILL} !important;
-        backdrop-filter: ${FLOATING_BLUR} !important;
-        border-color: transparent !important;
-        -webkit-app-region: initial !important;
-      }
-      /* the selection bar draws in a shadow root that reads its fill from a
-         variable on the host; 12px is better-paseo's FLOAT.radius */
-      [data-bcselectionbar] {
-        --bc-bar-bg: ${OVERLAY_FILL} !important;
-        backdrop-filter: ${FLOATING_BLUR} !important;
-        border-radius: 12px !important;
-      }
-      /* better-paseo's link and file hover card: a top-layer shadow-root card
-         whose .card reads its fill from --bg on the host (set inline from
-         surface0). Its host is the card's box, so the blur goes on the host;
-         the 12px radius is the card's own */
-      [data-bclinkcard] {
-        --bg: ${OVERLAY_FILL} !important;
-        backdrop-filter: ${FLOATING_BLUR} !important;
-        border-radius: 12px !important;
-      }
       /* xterm sits flush against the pane edge; FitAddon subtracts this */
       .xterm {
         padding: __PADDING__;
@@ -787,6 +732,10 @@ export const FLOATING_SURFACES_CSS = `
       }
     </style>
 `;
+
+// better-paseo's floating surfaces, which Paseo's own rules above never reached, and the
+// variables its in-flow parts and genui's resolve through; one rule per part and mode.
+export const PLUGIN_LOOKS_CSS = pluginLooksCss({ fill: OVERLAY_FILL, blur: FLOATING_BLUR });
 
 // The filter FLOATING_BLUR ends on; it must live in the same document as the
 // surfaces, ahead of React's root. `flood-color` is set through `style` so
@@ -849,5 +798,6 @@ export const BUILD_TABLES = {
   HTML_FLASH_GUARD,
   HTML_WASH_REPLACEMENT,
   FLOATING_SURFACES_CSS,
+  PLUGIN_LOOKS_CSS,
   SOLID_BACKDROP_SVG,
 } as const;

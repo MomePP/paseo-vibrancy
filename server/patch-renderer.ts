@@ -35,6 +35,7 @@ import {
   OVERLAY_PANEL_FILL,
   PANE,
   PASEO_STEPPED_INDICATORS,
+  PLUGIN_LOOKS_CSS,
   PLUGIN_SOURCE_PREFIX,
   RENDERER_PATCHES,
   SCRIM_COLOURS,
@@ -240,6 +241,9 @@ export function patchIndexHtml(html: string, padding: string): { html: string; n
     const css = FLOATING_SURFACES_CSS.replace("__PADDING__", padding);
     src = src.replace("</head>", `${css}  </head>`);
     notes.push("ok      glass floating surfaces (1x)");
+    // After the floating surfaces, whose `:root` variables the plugin rules resolve through.
+    src = src.replace("</head>", `${PLUGIN_LOOKS_CSS}  </head>`);
+    notes.push("ok      plugin looks (1x)");
   }
 
   const body = /<body\b[^>]*>/;
