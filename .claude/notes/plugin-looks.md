@@ -55,3 +55,20 @@ the 2026-11-17 "turned down: patching better-paseo, which is not ours"
 - Asking better-paseo upstream for a setting; pinning 1.8.0; editing the
   installed plugin on disk (an update overwrites it).
 - Installing the transform from the vibrancy client plugin (load order).
+
+## Later decisions (2026-12-03)
+
+- **Paseo 0.19.0 floor** (user, after 0.19.0 shipped): drop the 0.18 idle
+  frame-rate patches and the `requires`/`absent` mechanism; SDK devDependency
+  pinned to 0.19.0. The 0.19.0 bundle's anchors and plugin compiler match beta.1.
+- **No genui pop-ups row**: genui has no pop-up surface of its own (the diagram
+  pop-out is Paseo's Modal, already glass; the lightbox is a black scrim).
+- **Floating parts' non-glass mode is "Solid", an opaque wash fill**, and so is
+  better-paseo's master switch off (review finding): the build clears the
+  `surface0` those surfaces fill from, so "as better-paseo draws them" would be
+  see-through. Turned down: dropping the non-glass mode.
+- **Device identity is a random id** in `paseo-vibrancy-device` beside the
+  settings file, written by pv.js and read by the daemon (review finding: a
+  hostname hash drifts when the Mac's hostname changes).
+- **Open, not done**: comment-sicko's structural reshapes (schema casts,
+  `PartKind` split, pv.js attribute names generated from shared code).
