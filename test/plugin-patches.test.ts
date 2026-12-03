@@ -6,6 +6,7 @@ import vm from "node:vm";
 
 import { PLUGIN_IDS, PLUGIN_PATCHES_GLOBAL, partId, partSpecs } from "../shared/plugin-looks.ts";
 import { GENUI_COMPONENT_PARTS, GENUI_STOCK_COMPONENTS, PLUGIN_PATCHES } from "../server/plugin-patches.ts";
+import { STYLE_HOOKS } from "../server/plugin-looks-css.ts";
 import { pluginSourcePrefix } from "../server/plugin-source.ts";
 
 const fixture = (name: string) => readFileSync(join(import.meta.dirname, "fixtures", "plugins", name), "utf8");
@@ -40,6 +41,12 @@ for (const plugin of PLUGIN_IDS) {
     const result = statuses()[plugin]!;
     for (const part of partSpecs(plugin)) {
       assert.equal(result[part.key], part.kind === "floating" ? undefined : "applied", `${plugin}/${part.key}`);
+    }
+  });
+
+  test(`${plugin}: every code shape the stylesheet's rules rely on is in the excerpts cut from the compiled plugin`, () => {
+    for (const hook of STYLE_HOOKS[plugin]) {
+      assert.ok((EXCERPTS[plugin].match(hook.pattern) ?? []).length > 0, hook.label);
     }
   });
 

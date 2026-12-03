@@ -20,6 +20,7 @@ import vm from "node:vm";
 
 import { PLUGIN_IDS, PLUGIN_PATCHES_GLOBAL, partSpecs } from "../shared/plugin-looks.ts";
 import { GENUI_COMPONENT_PARTS, GENUI_STOCK_COMPONENTS, PLUGIN_PATCHES } from "../server/plugin-patches.ts";
+import { STYLE_HOOKS } from "../server/plugin-looks-css.ts";
 import { pluginSourcePrefix } from "../server/plugin-source.ts";
 
 const args = process.argv.slice(2);
@@ -68,9 +69,9 @@ async function compileClient(esbuildDir, pluginDir) {
   return min.code;
 }
 
-/** The compiled source reduced to the stretches around every match of every entry, overlapping ones merged. */
+/** The compiled source reduced to the stretches around every match of every entry and style hook, overlapping ones merged. */
 function excerpts(id, source, window) {
-  const spans = PLUGIN_PATCHES[id].flatMap((entry) => {
+  const spans = [...PLUGIN_PATCHES[id], ...STYLE_HOOKS[id]].flatMap((entry) => {
     const re = new RegExp(entry.pattern.source, entry.pattern.flags.includes("g") ? entry.pattern.flags : `${entry.pattern.flags}g`);
     return [...source.matchAll(re)].map((m) => [Math.max(0, m.index - window), Math.min(source.length, m.index + m[0].length + window)]);
   });
@@ -177,6 +178,12 @@ for (const id of PLUGIN_IDS.filter((candidate) => wanted === undefined || candid
       if (verbose || !ok) console.log(`      ${ok ? "ok    " : "MISSED"} ${entry.label}: ${hits}/${entry.expect}`);
     }
   }
+  const hooks = STYLE_HOOKS[id].map((hook) => ({ hook, hits: (source.match(hook.pattern) ?? []).length }));
+  for (const { hook, hits } of hooks) {
+    if (hits === 0) failed = true;
+    if (verbose || hits === 0) console.log(`      ${hits === 0 ? "MISSED" : "ok    "} style hook (${hook.parts.join(", ")}): ${hook.label}: ${hits}`);
+  }
+  if (hooks.length > 0) console.log(`  style hooks: ${hooks.filter(({ hits }) => hits > 0).length}/${hooks.length} found in the compiled code`);
   if (id === "genui") {
     const unmapped = componentsWithSurfaces(source).filter((name) => !GENUI_COMPONENT_PARTS.has(name) && !GENUI_STOCK_COMPONENTS.includes(name));
     if (unmapped.length > 0) failed = true;

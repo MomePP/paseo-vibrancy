@@ -1,5 +1,5 @@
 import { PLUGIN_IDS, partAttribute, partSpecs, partVariable, pluginAttribute } from "../shared/plugin-looks.ts";
-import type { LookMode, PluginId } from "../shared/plugin-looks.ts";
+import type { LookMode, PartKey, PluginId } from "../shared/plugin-looks.ts";
 
 /**
  * The stylesheet half of the plugin looks. Every rule is gated on the attributes
@@ -95,6 +95,46 @@ export const FLOATING_GROUPS: Readonly<Record<string, FloatingGroup>> = {
   },
 };
 
+/**
+ * better-paseo folds a long thought or rendered markdown fence under a fade that is one
+ * line tall: six stacked bands of the card's own colour, and a "Show all" button that
+ * takes the same colour for its hover. On a glass card that colour is opaque over a
+ * translucent fill, so the fade reads as a dark stripe and the hover as a solid pill.
+ * In glass the bands go and the clipped text itself fades out through a mask, `lines`
+ * being the lines the clip shows (the fade is the last `1/lines` of it); the hover takes
+ * the glass hover fill. The rules find the fold by the test ids `FoldedText` appends to
+ * the id its caller gives, and the card by the variable its inline fill reads.
+ */
+export const FOLDED_PARTS: readonly { readonly key: PartKey<"better-paseo">; readonly lines: number }[] = [
+  { key: "code-blocks", lines: 10 },
+  { key: "thoughts", lines: 4 },
+];
+
+/** What a part's style rules need to find in the plugin's compiled code; `scripts/check-plugin-patches.mjs` and the tests look for each. */
+export type StyleHook = {
+  readonly parts: readonly PartKey<"better-paseo">[];
+  readonly label: string;
+  readonly pattern: RegExp;
+};
+
+const BETTER_PASEO_STYLE_HOOKS: readonly StyleHook[] = (["-text", "-measure", "-fade", "-more"] as const).map((suffix) => ({
+  parts: FOLDED_PARTS.map(({ key }) => key),
+  label: `folded text test id ${suffix}`,
+  pattern: new RegExp(`\\$\\{[\\w$.]+\\}${suffix}`, "g"),
+}));
+
+export const STYLE_HOOKS: Readonly<Record<PluginId, readonly StyleHook[]>> = { "better-paseo": BETTER_PASEO_STYLE_HOOKS, genui: [] };
+
+function foldedTextRules({ key, lines }: (typeof FOLDED_PARTS)[number]): string[] {
+  const within = `${modeGate("better-paseo", key, "glass")} [style*="var(${partVariable("better-paseo", key)},"]`;
+  const fade = '[data-testid$="-measure"] + [data-testid$="-fade"]';
+  return [
+    `${within} [data-testid$="-text"]:has(> ${fade}) {\n  mask-image: linear-gradient(to bottom, #000 ${100 - 100 / lines}%, transparent);\n}`,
+    `${within} [data-testid$="-text"] > ${fade} {\n  display: none;\n}`,
+    `${within} [data-testid$="-text"] + div > [data-testid$="-more"]:is(:hover, :active) {\n  background-color: var(--paseo-glass-fill) !important;\n}`,
+  ];
+}
+
 /** The selector prefix under which a part is in `mode`; the default mode is every value but the others. */
 export function modeGate(plugin: PluginId, key: string, mode: LookMode): string {
   const spec = partSpecs(plugin).find((part) => part.key === key);
@@ -140,6 +180,9 @@ export function pluginLooksCss(floating: Overlay): string {
         rules.push(`${modeGate(plugin, part.key, "borderless")} {\n  ${variable}: transparent;\n  ${variable}-border: transparent;\n}`);
       }
     }
+  }
+  for (const folded of FOLDED_PARTS) {
+    rules.push(...foldedTextRules(folded));
   }
   return `
     <style id="paseo-vibrancy-plugin-looks">
