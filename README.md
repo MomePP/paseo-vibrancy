@@ -62,7 +62,9 @@ Rebuilding restarts Paseo's daemon, which interrupts any running agents.
 
 Settings are per device: each device's look follows its own settings file, and the Vibrancy screen edits the host picked in its header. If your app is connected to more than one host, changing another host's settings changes that device, not this one.
 
-On a wide desktop or web window, a **Preview** card sits beside the settings and stays in view as you scroll. **Window** draws a sample Paseo window with your material, blur, tint and main pane glass over a sample wallpaper. **Terminal** draws a sample terminal with your font, size, line height, weights, cursor, padding and colours, including the values your Ghostty config sets. It shows terminal changes before you rebuild. The card switches to whichever one the setting you last changed affects. A system material is drawn as an approximate blur.
+The screen is split into tabs: **Appearance**, **Better Paseo**, **Generative UI**, **Terminal**, **General** and **Build**. Build shows a dot when a rebuild or an update is waiting, and the sidebar's update notice opens straight on it. The screen reopens on the tab you left.
+
+On a wide desktop or web window, a **Preview** card sits beside the settings of the first four tabs and stays in view as you scroll. It draws the sample that matches the tab: a Paseo window with your material, blur, tint and main pane glass over a sample wallpaper; a chat with each better-paseo part in the look you picked, and a menu standing for the floating part you last changed; a Generative UI card with its panels, code, table, inputs, badges, callout, app block and queue pill; or a terminal with your font, size, line height, weights, cursor, padding and colours, including the values your Ghostty config sets, before you rebuild. A system material is drawn as an approximate blur.
 
 ### Appearance
 
@@ -114,22 +116,6 @@ Choose how [Generative UI](https://github.com/anh-chu/paseo-plugin-genui)'s card
 | Queue pill | Solid, Glass | Glass | The buttons in the queued-reply pop-over above the composer. |
 | Callouts | Tinted, Glass | Tinted | Tinted is the plugin's own fill. Glass uses the frosted fill instead. |
 
-### Tabs
-
-Applied live on that host's device, without a restart. The first build after updating the plugin is needed to carry the patch this toggle relies on.
-
-| Control | Range | Default | Effect |
-| --- | --- | --- | --- |
-| Open files in a new tab | on / off | off | Clicking a file in Files, or opening one from Changes, always opens a new tab instead of replacing the focused unmodified file tab. Off keeps stock Paseo behaviour. |
-
-### Browser
-
-Applied live on that host's device, without a restart. The first build after updating the plugin is needed to carry the chooser this toggle switches.
-
-| Control | Range | Default | Effect |
-| --- | --- | --- | --- |
-| WebHID device chooser | on / off | on | When a page in a browser tab asks for a HID device, a dialog lists the devices it asked for and grants only the one you pick, until Paseo quits. Off keeps stock Paseo behaviour: the request finds no device. |
-
 ### Terminal
 
 Terminal changes are baked into the copy, so they apply on the next **Rebuild & restart** or **Update & restart**. After you change one, the Build card shows "Rebuild to apply changes".
@@ -148,6 +134,15 @@ Terminal changes are baked into the copy, so they apply on the next **Rebuild & 
 With **Follow Ghostty config** on, a key set in `~/.config/ghostty/config` wins over the matching row: `font-family`, `font-style` (font weight), `font-style-bold` (bold weight), `cursor-style` (cursor) and `adjust-cell-height` as a percentage (line height). The font family has no row; without Ghostty it stays on Paseo's Code font. Rows Ghostty is setting show "Set by Ghostty config". With it off, the Ghostty config is not read.
 
 Oxocarbon terminal colours pair with [paseo-oxocarbon](https://github.com/MomePP/paseo-oxocarbon), which matches the rest of the app.
+
+### General
+
+Applied live on that host's device, without a restart. The first build after updating the plugin is needed to carry the patches these toggles rely on.
+
+| Control | Range | Default | Effect |
+| --- | --- | --- | --- |
+| Open files in a new tab | on / off | off | Clicking a file in Files, or opening one from Changes, always opens a new tab instead of replacing the focused unmodified file tab. Off keeps stock Paseo behaviour. |
+| WebHID device chooser | on / off | on | When a page in a browser tab asks for a HID device, a dialog lists the devices it asked for and grants only the one you pick, until Paseo quits. Off keeps stock Paseo behaviour: the request finds no device. |
 
 ### Build
 

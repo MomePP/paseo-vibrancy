@@ -14,13 +14,13 @@ import VibrancyScreen from "./client/VibrancyScreen.tsx";
 
 /**
  * The sidebar notice opens a plain screen, which — unlike a settings screen —
- * gets no scroll container from the host, so without this the Build card
- * below Appearance and Terminal sits off the bottom of the window.
+ * gets no scroll container from the host, so it brings its own. It opens on
+ * the Build tab, where the notice's rebuild or update is.
  */
 function UpdateScreen(props: PluginScreenProps) {
   return (
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 24, paddingVertical: 16 }}>
-      <VibrancyScreen {...props} />
+      <VibrancyScreen {...props} initialTab="build" />
     </ScrollView>
   );
 }
