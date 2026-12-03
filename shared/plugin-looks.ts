@@ -125,12 +125,13 @@ function pluginLookSchema<P extends PluginId>(plugin: P): z.ZodType<PluginLook<P
   return schema as unknown as z.ZodType<PluginLook<P>>;
 }
 
-export const PluginLooksSchema = z
-  .object({
-    "better-paseo": pluginLookSchema("better-paseo"),
-    genui: pluginLookSchema("genui"),
-  })
-  .catch(() => structuredClone(PLUGIN_LOOK_DEFAULTS)) satisfies z.ZodType<PluginLooks>;
+const pluginLooksShape = z.object({
+  "better-paseo": pluginLookSchema("better-paseo"),
+  genui: pluginLookSchema("genui"),
+});
+
+/** Each plugin schema falls back on its own defaults, so an empty object parses to every default. */
+export const PluginLooksSchema = pluginLooksShape.catch(() => pluginLooksShape.parse({})) satisfies z.ZodType<PluginLooks>;
 
 export function withPluginLook(
   plugins: PluginLooks,

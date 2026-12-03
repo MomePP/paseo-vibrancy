@@ -28,7 +28,7 @@ import {
 } from "@getpaseo/plugin/client/ui";
 
 import { BUILD_STEPS } from "../shared/build-progress.ts";
-import { PLUGIN_IDS, withPluginLook } from "../shared/plugin-looks.ts";
+import { PLUGIN_IDS, PluginLooksSchema, withPluginLook } from "../shared/plugin-looks.ts";
 import { LIQUID_GLASS, VIBRANCY_DEFAULTS, TERMINAL_DEFAULTS, materialsFor } from "../shared/vibrancy.ts";
 import type { Material } from "../shared/vibrancy.ts";
 import type { VibrancySettings } from "../shared/vibrancy.ts";
@@ -99,7 +99,7 @@ export default function VibrancyScreen({ theme, layout }: PluginSurfaceProps) {
   const [settings, setSettings] = useState<VibrancySettings>({
     ...VIBRANCY_DEFAULTS,
     terminal: { ...TERMINAL_DEFAULTS },
-    plugins: structuredClone(VIBRANCY_DEFAULTS.plugins),
+    plugins: PluginLooksSchema.parse(undefined),
   });
   const [settingsLoaded, setSettingsLoaded] = useState(false);
   const [status, setStatus] = useState<VibrancyStatus | null>(null);
