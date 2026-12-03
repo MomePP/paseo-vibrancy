@@ -3,7 +3,7 @@
 Paseo runs from a patched copy at `~/Applications/Paseo-Vibrancy.app`. The
 patches — transparency/vibrancy, oxocarbon ANSI colours (optional), terminal
 metrics from the Terminal settings (optionally overridden by the Ghostty
-config), lower idle frame rates (Paseo 0.18 only) — are applied by this Paseo
+config) — are applied by this Paseo
 plugin (manifest id `paseo-vibrancy`), installed with
 `paseo plugin install github:MomePP/paseo-vibrancy` (or a local clone path)
 and rebuilt from Settings > Plugins > paseo-vibrancy > `…` > Vibrancy inside
@@ -280,8 +280,8 @@ version being built (`cachedPristine`).
    the page instead of docking them; stock fills them from `surfaceSidebar`,
    cleared here, so the chat showed through; they get `var(--paseo-wash-base)`
    after their own `panelStyle`), window chrome payload, terminal metrics + sync, diff
-   palette, diff scroll clear, overlay surfaces (annotate card, toast pill), frame-rate
-   stepping (0.18 only), readable surface0 foregrounds, hover fills, backdrop masks,
+   palette, diff scroll clear, overlay surfaces (annotate card, toast pill), readable
+   surface0 foregrounds, hover fills, backdrop masks,
    trailing scrim, kebab chip/gutter, resize handle, file tab reuse guard
    (`"file"===…nextTarget.kind&&!globalThis.__paseoOpenFilesInNewTab&&…`),
    navigator backdrop
@@ -335,10 +335,7 @@ not just a version bump.
 ## Build is asynchronous (`index.server.ts`)
 
 Paseo's daemon rejects a plugin RPC that runs past its 30 s timeout. A
-rebuild from the cached pristine app takes ~4.5 s (it was ~21.5 s until the
-two synced-loader frame-rate patterns were anchored with `(?<![\w$])`;
-unanchored, each scan retried from every character of the bundle's long
-word runs); an Update (~186 MB download + `ditto` + `codesign --deep`
+rebuild from the cached pristine app takes ~4.5 s; an Update (~186 MB download + `ditto` + `codesign --deep`
 verify + build) routinely blows past 30 s. So `vibrancy.build` never awaits
 the build: it returns `{ok:true}` the instant the job is queued (or
 `{ok:false, error:"build already running"}` if one is already in flight)
@@ -552,30 +549,14 @@ update completing).
   `MISSED` when the bundle lacks the marker.** Only
   `TERMINAL_DAEMON_BACKGROUND` uses it: 0.18.0 and 0.18.1 do not send
   `terminalDefaultColorsFromTheme` to the daemon, 0.18.2 does.
-- **The frame-rate patch is Paseo 0.18 only.** Paseo 0.19 runs the status
-  ring, synced loader and tool-call shimmer as Web Animations
-  (`useIndicatorLoop`), stepped on a shared 30 frames/s grid
-  (`INDICATOR_STEP_MS`, upstream #11456, #11474, #11564), and holds them
-  while the panel is hidden or the app is in the background. None of
-  `FRAME_RATE`'s five anchors exist there. The owner chose upstream's 30
-  frames/s over lowering `INDICATOR_STEP_MS` to the 0.18 ring's 75 ms
-  (13.3 frames/s, which upstream calls "ticking"). A bundle containing
-  `INDICATOR_STEP_MS` (`PASEO_STEPPED_INDICATORS`) skips `FRAME_RATE` and
-  notes `absent`. The marker is not in `BUILD_TABLES`: on every supported
-  bundle the skip produces the same output as before (0.18 has no marker;
-  on 0.19 the five patterns match nothing), so it must not mark builds
-  stale.
-  Measured 2026-12-03 on the M5 Mac: two hidden isolated Paseo-Vibrancy
-  0.19.0-beta.1 instances on one isolated daemon, one agent running (rings,
-  six-dot loader, elapsed counter; no tool-call shimmer), the idle instance
-  under emulated reduced motion, five alternating rounds of a 20 s CPU
-  window (`ps` cputime deltas) then a 10 s CDP trace (`DrawFrame` count):
-  stock 33.3 ms step 37.5–37.8 frames/s and 16.3–17.6% CPU across the
-  instance's processes (GPU process 12.0–12.4%); 75 ms step 20.8–20.9
-  frames/s and 11.8–12.8% (GPU 8.0–8.2%); reduced motion 3 frames/s and
-  ~2%. Frames add up as ring + loader 6.3 + counter 1. WindowServer was not
-  measured: reading it needs root, and a hidden window is not composited on
-  screen.
+- **Idle frame rate is Paseo's own.** Paseo 0.19 runs the status ring, synced
+  loader and tool-call shimmer as Web Animations stepped on a shared 30
+  frames/s grid (`INDICATOR_STEP_MS`, upstream #11456, #11474, #11564), and
+  holds them while the panel is hidden or the app is in the background. This
+  plugin patched them on 0.18 and no longer does. Measured 2026-12-03 on the
+  M5 Mac (two hidden isolated 0.19.0-beta.1 instances, one agent running): a
+  75 ms step instead of the stock 33.3 ms took 16.3-17.6% CPU per instance to
+  11.8-12.8% and 37.5 frames/s to 20.8; the owner kept upstream's step.
 - **A hovered sidebar row's archive button sits left of the kebab, over the
   diff stat** (upstream #8904). Stock fades the stat under the trailing
   scrim, which is transparent here, so `ARCHIVE_HIDES_STAT` turns

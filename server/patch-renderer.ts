@@ -19,7 +19,6 @@ import {
   BACKDROP_MASKS,
   DIFF_PALETTE,
   DIFF_SCROLL_CLEAR,
-  FRAME_RATE,
   FILE_TAB_REUSE,
   FLOATING_SURFACES_CSS,
   GLASS_SURFACES,
@@ -34,7 +33,6 @@ import {
   NAVIGATOR_BACKDROP,
   OVERLAY_PANEL_FILL,
   PANE,
-  PASEO_STEPPED_INDICATORS,
   PLUGIN_LOOKS_CSS,
   PLUGIN_SOURCE_PREFIX,
   RENDERER_PATCHES,
@@ -168,14 +166,6 @@ export function patchRenderer(src: string, term: TermMetrics): { src: string; no
   for (const { label, pattern, replacement, expect } of GLASS_SURFACES) {
     patcher.replaceRe(label, pattern, replacement, expect);
   }
-  if (patcher.src.includes(PASEO_STEPPED_INDICATORS)) {
-    patcher.notes.push("absent  idle frame rate: Paseo steps its own indicators");
-  } else {
-    for (const { label, pattern, replacement } of FRAME_RATE) {
-      patcher.replaceRe(label, pattern, replacement, 1);
-    }
-  }
-
   patcher.replaceRe(INK_SURFACE0.label, INK_SURFACE0.pattern, INK_SURFACE0.replacement, INK_SURFACE0.expect);
   patcher.sweepRe(HOVER_HIGHLIGHT.label, HOVER_HIGHLIGHT.pattern, HOVER_HIGHLIGHT.replacement);
   patcher.sweepRe(BACKDROP_MASKS.label, BACKDROP_MASKS.pattern, BACKDROP_MASKS.replacement);

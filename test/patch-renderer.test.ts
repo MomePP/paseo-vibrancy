@@ -147,20 +147,6 @@ test("patchRenderer swaps the resize handle's accent to the subtle token in both
   assert.ok(notes.some((n) => n.startsWith("ok      subtle resize handle")));
 });
 
-test("patchRenderer patches the synced loader tick and kick behind a long word run in well under a second", () => {
-  // 80k chars took the unanchored patterns ~6 s each; anchored they take < 1 ms.
-  const src =
-    "x".repeat(80_000) +
-    ";a.value!==b&&(a.value=b),requestAnimationFrame(c);d.value=e.value,requestAnimationFrame(f)";
-  const started = performance.now();
-  const { src: patched, notes } = patchRenderer(src, DEFAULT_TERM);
-  const elapsed = performance.now() - started;
-  assert.ok(patched.endsWith(";a.value!==b&&(a.value=b),setTimeout(c,80);d.value=e.value,setTimeout(f,80)"));
-  assert.ok(notes.includes("ok      idle frame rate: synced loader tick (1x)"));
-  assert.ok(notes.includes("ok      idle frame rate: synced loader kick (1x)"));
-  assert.ok(elapsed < 1000, `took ${elapsed.toFixed(0)} ms`);
-});
-
 function fileTabReuseFn(o: string): string {
   return (
     `function c(${o}){return"working_diff"===${o}.nextTarget.kind?"working_diff"===${o}.currentTarget.kind:` +
@@ -588,18 +574,4 @@ test("Paseo's own floating surfaces stay in the floating-surfaces stylesheet, an
     }
   }
   assert.ok(!selectors.includes("data-bc"));
-});
-
-const PASEO_0_19_0_BETA_1_INDICATOR_MODULE =
-  '__d(function(g,r,i,a,m,e,d){"use strict";Object.defineProperty(e,\'__esModule\',{value:!0}),' +
-  'Object.defineProperty(e,"INDICATOR_STEP_MS",{enumerable:!0,get:function(){return t}}),' +
-  "e.getIndicatorSteps=function(n){return Math.max(1,Math.round(n/t))};const t=33.333333333333336},4705,[]);";
-
-test("patchRenderer leaves Paseo 0.19's own indicator stepping alone and notes the frame rate as absent, not MISSED", () => {
-  const { src, notes } = patchRenderer(PASEO_0_19_0_BETA_1_INDICATOR_MODULE, DEFAULT_TERM);
-  assert.ok(src.endsWith(`\n${PASEO_0_19_0_BETA_1_INDICATOR_MODULE}`));
-  assert.deepEqual(
-    notes.filter((n) => n.includes("idle frame rate")),
-    ["absent  idle frame rate: Paseo steps its own indicators"],
-  );
 });

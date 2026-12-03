@@ -583,63 +583,6 @@ export const GLASS_SURFACES: ExpectedReTableEntry[] = [
   },
 ];
 
-// A transparent window cannot be occlusion-culled, so every frame Paseo
-// presents costs WindowServer real CPU — measured ~48% WindowServer / ~85%
-// GPU idle with an agent running, dropping to 2%/… once the renderer's
-// frames stopped. Three animations keep the pipeline busy on unrelated
-// periods that rarely coalesce; each is stepped/slowed independently so a
-// spinner still looks like a spinner, just at a lower frame rate. Values are
-// the first (gentler) of two measured rounds. Upstream: getpaseo/paseo #4634
-// (loader), #3692 (rings).
-//
-// Paseo 0.18 only: 0.19 steps all three itself (upstream #11456, #11474,
-// #11564), so patchRenderer skips this table for a bundle containing
-// PASEO_STEPPED_INDICATORS.
-export const RING_STEPS = 12;
-export const RING_SLOWDOWN = 1; // 900ms per turn, 12 positions: 13.3 frames/s
-export const LOADER_SLOWDOWN = 1; // 950ms per cycle, six dots: 6.3 writes/s
-export const LOADER_POLL_MS = 80; // ~half of the 158ms step
-export const SHIMMER_STEPS = 16;
-export const SHIMMER_SLOWDOWN = 1; // 1.024s per sweep, 16 steps: 15.6 frames/s
-
-export const FRAME_RATE: ReTableEntry[] = [
-  {
-    label: "idle frame rate: status ring",
-    pattern:
-      /duration:([A-Za-z_$][\w$]*)\.STATUS_RING_PERIOD_MS,easing:"linear",iterations:Number\.POSITIVE_INFINITY/g,
-    replacement: `duration:${RING_SLOWDOWN}*$1.STATUS_RING_PERIOD_MS,easing:"steps(${RING_STEPS})",iterations:Number.POSITIVE_INFINITY`,
-  },
-  {
-    label: "idle frame rate: synced loader cycle",
-    pattern: /SYNCED_LOADER_DURATION_MS:950,/g,
-    replacement: `SYNCED_LOADER_DURATION_MS:${950 * LOADER_SLOWDOWN},`,
-  },
-  // The lookbehind keeps the unanchored identifier from being retried at every
-  // character inside long word runs: without it these two scans alone took
-  // ~5 s each on the 22 MB bundle, blocking the plugin server.
-  {
-    label: "idle frame rate: synced loader tick",
-    pattern:
-      /(?<![\w$])([A-Za-z_$][\w$]*)\.value!==([A-Za-z_$][\w$]*)&&\(\1\.value=\2\),requestAnimationFrame\(([A-Za-z_$][\w$]*)\)/g,
-    replacement: `$1.value!==$2&&($1.value=$2),setTimeout($3,${LOADER_POLL_MS})`,
-  },
-  {
-    label: "idle frame rate: synced loader kick",
-    pattern: /(?<![\w$])([A-Za-z_$][\w$]*)\.value=([A-Za-z_$][\w$]*)\.value,requestAnimationFrame\(([A-Za-z_$][\w$]*)\)/g,
-    replacement: `$1.value=$2.value,setTimeout($3,${LOADER_POLL_MS})`,
-  },
-  {
-    label: "idle frame rate: tool-call shimmer",
-    pattern: /\$\{([A-Za-z_$][\w$]*)\.shimmerDuration\}s linear infinite/g,
-    // Built with concatenation, not a template literal: the replacement text
-    // must contain a literal `${` for String.replace to leave untouched —
-    // `${` inside a backtick template would instead open JS interpolation.
-    replacement: "$${$1.shimmerDuration*" + SHIMMER_SLOWDOWN + "}s steps(" + SHIMMER_STEPS + ") infinite",
-  },
-];
-
-export const PASEO_STEPPED_INDICATORS = "INDICATOR_STEP_MS";
-
 // --- terminal metrics --------------------------------------------------------
 
 // The constructor keys from cursorStyle to lineHeight as one anchor, unique
@@ -786,13 +729,6 @@ export const BUILD_TABLES = {
   DIFF_PALETTE,
   DIFF_SCROLL_CLEAR,
   GLASS_SURFACES,
-  RING_STEPS,
-  RING_SLOWDOWN,
-  LOADER_SLOWDOWN,
-  LOADER_POLL_MS,
-  SHIMMER_STEPS,
-  SHIMMER_SLOWDOWN,
-  FRAME_RATE,
   TERMINAL_METRICS,
   TERMINAL_METRICS_SYNC,
   HTML_FLASH_GUARD,
