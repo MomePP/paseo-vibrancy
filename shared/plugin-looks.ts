@@ -15,6 +15,13 @@ export type LookMode = (typeof LOOK_MODES)[number];
 export const PLUGIN_IDS = ["better-paseo", "genui"] as const;
 export type PluginId = (typeof PLUGIN_IDS)[number];
 
+/** What the build's plugin transform records per part once a plugin's code has gone through it. */
+export const PLUGIN_PATCH_STATUSES = ["applied", "partial", "missed", "skipped"] as const;
+export type PluginPatchStatus = (typeof PLUGIN_PATCH_STATUSES)[number];
+
+/** The page global holding `{ [plugin]: { [part]: PluginPatchStatus } }`; absent in a page whose build lacks the transform. */
+export const PLUGIN_PATCHES_GLOBAL = "__paseoPluginPatches";
+
 /**
  * - `fill`: an in-flow surface whose colour comes through a CSS variable the
  *   stylesheet defines (`--pv-<plugin>-<part>`); the plugin's source is patched
@@ -108,6 +115,9 @@ export function pluginAttribute(plugin: PluginId): string {
   return `data-pv-${plugin}`;
 }
 
+/** `data-pv-device` on `<html>`: which device's `pv.js` set the attributes; `vibrancy.status` reports the same token for its host. */
+export const DEVICE_ATTRIBUTE = "data-pv-device";
+
 export function partAttribute(plugin: PluginId, key: string): string {
   return `data-pv-${plugin}-${key}`;
 }
@@ -161,3 +171,14 @@ export const PluginLooksSchema = z
     genui: pluginLookSchema("genui"),
   })
   .catch(() => structuredClone(PLUGIN_LOOK_DEFAULTS)) satisfies z.ZodType<PluginLooks>;
+
+/** `plugins` with one plugin's switch or one of its parts' modes changed. */
+export function withPluginLook(
+  plugins: PluginLooks,
+  plugin: PluginId,
+  change: { readonly enabled: boolean } | { readonly part: string; readonly mode: LookMode },
+): PluginLooks {
+  const look = plugins[plugin];
+  const next = "part" in change ? { ...look, parts: { ...look.parts, [change.part]: change.mode } } : { ...look, enabled: change.enabled };
+  return { ...plugins, [plugin]: next };
+}

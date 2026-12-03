@@ -28,12 +28,16 @@ import {
 } from "@getpaseo/plugin/client/ui";
 
 import { BUILD_STEPS } from "../shared/build-progress.ts";
+import { PLUGIN_IDS, withPluginLook } from "../shared/plugin-looks.ts";
+import type { LookMode, PluginId } from "../shared/plugin-looks.ts";
 import { LIQUID_GLASS, VIBRANCY_DEFAULTS, TERMINAL_DEFAULTS, materialsFor } from "../shared/vibrancy.ts";
 import type { Material } from "../shared/vibrancy.ts";
 import type { VibrancySettings } from "../shared/vibrancy.ts";
 import { buildRpc, checkUpdateRpc, getSettingsRpc, setSettingsRpc, statusRpc } from "../shared/rpc.ts";
 import type { VibrancyStatus } from "../shared/rpc.ts";
 import { compareVersions } from "../shared/version.ts";
+import PluginLooksSection from "./PluginLooksSection.tsx";
+import { readPageLooks } from "./plugin-looks-status.ts";
 import Preview from "./Preview.tsx";
 import type { PreviewTab } from "./Preview.tsx";
 import RangeRow from "./RangeRow.tsx";
@@ -93,7 +97,11 @@ export default function VibrancyScreen({ theme, layout }: PluginSurfaceProps) {
   const checkUpdate = useRpc(checkUpdateRpc);
   const build = useRpc(buildRpc);
 
-  const [settings, setSettings] = useState<VibrancySettings>({ ...VIBRANCY_DEFAULTS, terminal: { ...TERMINAL_DEFAULTS } });
+  const [settings, setSettings] = useState<VibrancySettings>({
+    ...VIBRANCY_DEFAULTS,
+    terminal: { ...TERMINAL_DEFAULTS },
+    plugins: structuredClone(VIBRANCY_DEFAULTS.plugins),
+  });
   const [settingsLoaded, setSettingsLoaded] = useState(false);
   const [status, setStatus] = useState<VibrancyStatus | null>(null);
   const [busy, setBusy] = useState(false);
@@ -567,7 +575,24 @@ export default function VibrancyScreen({ theme, layout }: PluginSurfaceProps) {
     </SettingsSection>
   );
 
-  const settingsSections = [appearanceSection, terminalSection, tabsSection, browserSection, buildSection];
+  const pageLooks = readPageLooks(status?.device ?? "");
+  const pluginSections = PLUGIN_IDS.map((plugin) => (
+    <PluginLooksSection
+      key={plugin}
+      plugin={plugin}
+      look={settings.plugins[plugin]}
+      disabled={appearanceDisabled}
+      report={pageLooks.report}
+      reportIsForHost={pageLooks.reportIsForHost}
+      onReload={pageLooks.reload}
+      onEnabledChange={(id: PluginId, enabled: boolean) => updateSettings({ ...settings, plugins: withPluginLook(settings.plugins, id, { enabled }) })}
+      onModeChange={(id: PluginId, part: string, mode: LookMode) =>
+        updateSettings({ ...settings, plugins: withPluginLook(settings.plugins, id, { part, mode }) })
+      }
+    />
+  ));
+
+  const settingsSections = [appearanceSection, ...pluginSections, terminalSection, tabsSection, browserSection, buildSection];
 
   return (
     <View

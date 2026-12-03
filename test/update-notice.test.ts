@@ -8,6 +8,7 @@ import type { VibrancyStatus } from "../shared/rpc.ts";
 function status(overrides: Partial<VibrancyStatus>): VibrancyStatus {
   return {
     platform: "darwin",
+    device: "",
     runningVersion: "0.11.1",
     runningVibrancyBuild: true,
     builtFrom: "0.11.1",

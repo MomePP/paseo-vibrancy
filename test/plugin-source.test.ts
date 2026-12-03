@@ -4,9 +4,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import vm from "node:vm";
 
-import { partId } from "../shared/plugin-looks.ts";
+import { PLUGIN_PATCHES_GLOBAL, partId } from "../shared/plugin-looks.ts";
 import type { PluginPatchTables } from "../server/plugin-source.ts";
-import { PLUGIN_PATCHES_GLOBAL, pluginSourcePrefix } from "../server/plugin-source.ts";
+import { pluginSourcePrefix } from "../server/plugin-source.ts";
 import { patchRenderer } from "../server/patch-renderer.ts";
 import type { TermMetrics } from "../server/ghostty.ts";
 

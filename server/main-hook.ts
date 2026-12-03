@@ -1,4 +1,4 @@
-import { PLUGIN_IDS, partSpecs } from "../shared/plugin-looks.ts";
+import { DEVICE_ATTRIBUTE, PLUGIN_IDS, partSpecs } from "../shared/plugin-looks.ts";
 import { GLASS_MATERIALS, MAC_MATERIALS, OPEN_FILES_IN_NEW_TAB_GLOBAL, WINDOWS_MATERIALS } from "../shared/vibrancy.ts";
 
 /** The part table `pv.js` needs to read a plugin's choices out of the settings file: keys, allowed modes and defaults only. */
@@ -133,6 +133,13 @@ try {
 
   var settingsPath = path.join(app.getPath("userData"), "paseo-vibrancy.json");
 
+  // Names this device, so the Vibrancy screen can tell its host from another one (see server/device.ts).
+  var deviceToken = require("crypto")
+    .createHash("sha1")
+    .update(require("os").hostname() + "|" + path.dirname(settingsPath))
+    .digest("hex")
+    .slice(0, 12);
+
   function readSettings() {
     try {
       var raw = fs.readFileSync(settingsPath, "utf8");
@@ -175,6 +182,7 @@ try {
   }
 
   var NEW_TAB_GLOBAL = ${JSON.stringify(OPEN_FILES_IN_NEW_TAB_GLOBAL)};
+  var DEVICE_ATTRIBUTE = ${JSON.stringify(DEVICE_ATTRIBUTE)};
 
   // One attribute per plugin ("on"/"off") and one per part (its mode) on <html>;
   // the stylesheet and the patched plugins' own code read them, so a change shows without a rebuild.
@@ -193,6 +201,7 @@ try {
     return (
       "(function () {" +
       "var style = document.documentElement.style;" +
+      "document.documentElement.setAttribute(" + JSON.stringify(DEVICE_ATTRIBUTE) + ", " + JSON.stringify(deviceToken) + ");" +
       pluginAttributes(settings.plugins)
         .map(function (attribute) {
           return "document.documentElement.setAttribute(" + JSON.stringify(attribute[0]) + ", " + JSON.stringify(attribute[1]) + ");";

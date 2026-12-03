@@ -3,12 +3,15 @@ import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import { mkdtempSync, rmSync, writeFileSync, readFileSync, watch } from "node:fs";
 import type { FSWatcher } from "node:fs";
+import * as nodeCrypto from "node:crypto";
+import * as nodeOs from "node:os";
 import { tmpdir } from "node:os";
 import { join, dirname, basename } from "node:path";
 import vm from "node:vm";
 
+import { deviceToken } from "../server/device.ts";
 import { PV_JS } from "../server/main-hook.ts";
-import { PLUGIN_IDS, partAttribute, partSpecs, pluginAttribute } from "../shared/plugin-looks.ts";
+import { DEVICE_ATTRIBUTE, PLUGIN_IDS, partAttribute, partSpecs, pluginAttribute } from "../shared/plugin-looks.ts";
 import type { HostPlatform } from "../shared/platform.ts";
 
 type Listener = (...args: unknown[]) => void;
@@ -151,6 +154,8 @@ function loadPvJs(
     if (name === "electron") return fakeElectron;
     if (name === "fs") return { readFileSync, watch: trackedWatch };
     if (name === "path") return { join, dirname, basename };
+    if (name === "crypto") return nodeCrypto;
+    if (name === "os") return nodeOs;
     throw new Error(`unexpected require: ${name}`);
   };
 
@@ -394,7 +399,7 @@ test("renderer: every plugin and part gets an attribute on <html>, defaults for 
   win.webContents.emit("dom-ready");
 
   const { attributes } = pageAfter(win);
-  const expected: Record<string, string> = {};
+  const expected: Record<string, string> = { [DEVICE_ATTRIBUTE]: deviceToken(dir) };
   for (const plugin of PLUGIN_IDS) {
     expected[pluginAttribute(plugin)] = "on";
     for (const part of partSpecs(plugin)) {

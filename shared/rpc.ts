@@ -24,6 +24,8 @@ export const BuildProgressSchema = z.object({
 export const VibrancyStatusSchema = z.object({
   /** The host's OS: decides which materials and controls the client offers. Servers before Windows support only ran on macOS. */
   platform: z.enum(["darwin", "win32"]).catch("darwin"),
+  /** Names the host device, to compare with `data-pv-device` on the page; "" from a server that predates it. */
+  device: z.string().catch(""),
   runningVersion: z.string().nullable(),
   runningVibrancyBuild: z.boolean(),
   builtFrom: z.string().nullable(),

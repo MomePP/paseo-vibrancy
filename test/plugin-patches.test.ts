@@ -4,9 +4,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import vm from "node:vm";
 
-import { PLUGIN_IDS, partId, partSpecs } from "../shared/plugin-looks.ts";
+import { PLUGIN_IDS, PLUGIN_PATCHES_GLOBAL, partId, partSpecs } from "../shared/plugin-looks.ts";
 import { GENUI_COMPONENT_PARTS, GENUI_STOCK_COMPONENTS, PLUGIN_PATCHES } from "../server/plugin-patches.ts";
-import { PLUGIN_PATCHES_GLOBAL, pluginSourcePrefix } from "../server/plugin-source.ts";
+import { pluginSourcePrefix } from "../server/plugin-source.ts";
 
 const fixture = (name: string) => readFileSync(join(import.meta.dirname, "fixtures", "plugins", name), "utf8");
 

@@ -1,4 +1,4 @@
-import { PLUGIN_IDS, partId, partSpecs, partVariable } from "../shared/plugin-looks.ts";
+import { PLUGIN_IDS, PLUGIN_PATCHES_GLOBAL, partId, partSpecs, partVariable } from "../shared/plugin-looks.ts";
 import type { PartKey, PluginId } from "../shared/plugin-looks.ts";
 
 /**
@@ -28,13 +28,6 @@ export const PLUGIN_BUNDLE_HOOK = {
   replacement: "$&$2=__paseoPluginSource($1.pluginId,$2);",
   expect: 1,
 } as const;
-
-/** What `__paseoPluginPatches[plugin][part]` holds once a plugin's code has gone through the hook. */
-export const PLUGIN_PATCH_STATUSES = ["applied", "partial", "missed", "skipped"] as const;
-export type PluginPatchStatus = (typeof PLUGIN_PATCH_STATUSES)[number];
-
-/** The global the screen reads the statuses from. */
-export const PLUGIN_PATCHES_GLOBAL = "__paseoPluginPatches";
 
 type SerialisedEntry = { parts: number[]; source: string; flags: string; replacement: string; expect: number };
 

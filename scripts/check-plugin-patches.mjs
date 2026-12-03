@@ -18,9 +18,9 @@ import { homedir } from "node:os";
 import path from "node:path";
 import vm from "node:vm";
 
-import { PLUGIN_IDS, partSpecs } from "../shared/plugin-looks.ts";
+import { PLUGIN_IDS, PLUGIN_PATCHES_GLOBAL, partSpecs } from "../shared/plugin-looks.ts";
 import { GENUI_COMPONENT_PARTS, GENUI_STOCK_COMPONENTS, PLUGIN_PATCHES } from "../server/plugin-patches.ts";
-import { PLUGIN_PATCHES_GLOBAL, pluginSourcePrefix } from "../server/plugin-source.ts";
+import { pluginSourcePrefix } from "../server/plugin-source.ts";
 
 const args = process.argv.slice(2);
 const option = (name) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : undefined);
