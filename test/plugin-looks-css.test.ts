@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import { PLUGIN_IDS, PLUGIN_LOOKS, partAttribute, partSpecs, partVariable, pluginAttribute } from "../shared/plugin-looks.ts";
 import type { LookMode, PluginId } from "../shared/plugin-looks.ts";
-import { FLOATING_GROUPS, FOLDED_PARTS, modeGate, pluginLooksCss } from "../server/plugin-looks-css.ts";
+import { FLOATING_GROUPS, FOLDED_PARTS, modeGate, pluginLooksCss, solidFloatingGates } from "../server/plugin-looks-css.ts";
 
 function gateMatches(gate: string, attributes: Record<string, string>): boolean {
   assert.ok(gate.startsWith(":root"), gate);
@@ -59,6 +59,26 @@ test("every floating part has a group of selectors, and no selector is in two gr
   assert.deepEqual(Object.keys(FLOATING_GROUPS).sort(), floating.sort());
   const all = Object.values(FLOATING_GROUPS).flatMap((group) => [...group.selectors, ...(group.custom ?? []).map((rule) => rule.selector)]);
   assert.equal(new Set(all).size, all.length);
+});
+
+for (const part of partSpecs("better-paseo").filter((spec) => spec.kind === "floating")) {
+  test(`better-paseo/${part.key}: glass or an opaque fill holds in every state, never both, and the opaque one has no blur`, () => {
+    for (const { label, attributes } of attributeStates("better-paseo", part.key, part.modes)) {
+      const glass = gateMatches(modeGate("better-paseo", part.key, "glass"), attributes);
+      const solid = solidFloatingGates("better-paseo", part.key).some((gate) => gateMatches(gate, attributes));
+      assert.notEqual(glass, solid, label);
+    }
+    const css = pluginLooksCss({ fill: "FILL", blur: "BLUR" });
+    const solidRule = css.split("}").find((rule) => rule.includes(":is(:root:not(") && rule.includes(FLOATING_GROUPS[part.key]!.selectors[0]!));
+    assert.ok(solidRule, part.key);
+    assert.match(solidRule, /background-color: var\(--paseo-wash-base\) !important;\s*backdrop-filter: none !important;/);
+  });
+}
+
+test("the shadow-root floating surfaces get the opaque base colour through their own variables when not glass", () => {
+  const css = pluginLooksCss({ fill: "FILL", blur: "BLUR" });
+  assert.match(css, /\[data-bclinkcard\] \{\s*--bg: var\(--paseo-wash-base\) !important;\s*backdrop-filter: none !important;/);
+  assert.match(css, /\[data-bcselectionbar\] \{\s*--bc-bar-bg: var\(--paseo-wash-base\) !important;\s*backdrop-filter: none !important;/);
 });
 
 test("floating parts are all better-paseo's, and the genui parts are all in-flow", () => {

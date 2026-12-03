@@ -5,6 +5,10 @@ type Overlay = { readonly fill: string; readonly blur: string };
 
 const BETTER_PASEO_FLOAT_RADIUS = "12px";
 
+// This build clears `surface0`, which better-paseo fills its floating surfaces from, so a floating part that is not
+// glass (and every one with the plugin's switch off) gets the window's base colour, opaque and unblurred.
+const SOLID_FLOATING: Overlay = { fill: "var(--paseo-wash-base)", blur: "none" };
+
 type FloatingGroup = {
   readonly selectors: readonly string[];
   readonly custom?: readonly { readonly selector: string; readonly declarations: (overlay: Overlay) => string }[];
@@ -123,6 +127,10 @@ export function modeGate(plugin: PluginId, key: string, mode: LookMode): string 
   return on + spec.modes.filter((other) => other !== mode).map((other) => `:not([${attribute}="${other}"])`).join("");
 }
 
+export function solidFloatingGates(plugin: PluginId, key: string): readonly string[] {
+  return [modeGate(plugin, key, "stock"), `:root[${pluginAttribute(plugin)}="off"]`];
+}
+
 export function pluginLooksCss(floating: Overlay): string {
   const rules: string[] = [];
   for (const plugin of PLUGIN_IDS) {
@@ -133,12 +141,22 @@ export function pluginLooksCss(floating: Overlay): string {
         if (group === undefined) {
           throw new Error(`${plugin}/${part.key} is a floating part with no group of selectors`);
         }
-        const gate = modeGate(plugin, part.key, "glass");
-        rules.push(
-          `${gate} :is(\n  ${group.selectors.join(",\n  ")}\n) {\n  background-color: ${floating.fill} !important;\n  backdrop-filter: ${floating.blur} !important;\n  border-color: transparent !important;\n  -webkit-app-region: initial !important;\n}`,
-        );
-        for (const { selector, declarations } of group.custom ?? []) {
-          rules.push(`${gate} ${selector} {\n  ${declarations(floating)}\n}`);
+        const surfaces = `:is(\n  ${group.selectors.join(",\n  ")}\n)`;
+        const gates: readonly { gate: string; overlay: Overlay; extra: string }[] = [
+          {
+            gate: modeGate(plugin, part.key, "glass"),
+            overlay: floating,
+            extra: "\n  border-color: transparent !important;\n  -webkit-app-region: initial !important;",
+          },
+          { gate: `:is(${solidFloatingGates(plugin, part.key).join(", ")})`, overlay: SOLID_FLOATING, extra: "" },
+        ];
+        for (const { gate, overlay, extra } of gates) {
+          rules.push(
+            `${gate} ${surfaces} {\n  background-color: ${overlay.fill} !important;\n  backdrop-filter: ${overlay.blur} !important;${extra}\n}`,
+          );
+          for (const { selector, declarations } of group.custom ?? []) {
+            rules.push(`${gate} ${selector} {\n  ${declarations(overlay)}\n}`);
+          }
         }
         continue;
       }

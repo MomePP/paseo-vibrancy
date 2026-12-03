@@ -81,7 +81,7 @@ Choose how [better-paseo](https://github.com/RoundRedDot/better-paseo)'s parts l
 
 | Control | Choices | Default | Effect |
 | --- | --- | --- | --- |
-| Restyle Better Paseo | on / off | on | Off leaves every row below as better-paseo draws it. |
+| Restyle Better Paseo | on / off | on | Off leaves every row below as better-paseo draws it, except that its menus, hover cards, selection bar, details panel, tasks board tips and floating buttons stay opaque, as with Solid: this build clears the colour better-paseo fills them from, so drawn as it draws them they would be see-through. |
 | Tool calls | Card, Glass, Flat | Flat | Card is better-paseo's filled card. Glass keeps the card with a frosted fill. Flat draws the call as a plain row, with no card. |
 | Thoughts | Card, Glass, Flat | Flat | The same three looks for the agent's reasoning. |
 | Agent notices | Card, Glass, Flat | Flat | The same three looks for the notices an agent posts. |
@@ -90,12 +90,12 @@ Choose how [better-paseo](https://github.com/RoundRedDot/better-paseo)'s parts l
 | Codex cards | Solid, Glass | Glass | Codex's file groups, plan cards and result blocks. |
 | Work summary | Solid, Glass | Glass | The Work card and its files list at the end of a turn. |
 | Your message | Solid, Glass | Glass | The bubble around what you typed. |
-| Menus and tooltips | Glass, Stock | Glass | better-paseo's menus, the name tooltips on its buttons, and its pickers. Stock leaves them as better-paseo draws them. |
-| Hover cards | Glass, Stock | Glass | The preview that opens over a link, a file or a tool call. |
-| Selection bar | Glass, Stock | Glass | The bar that appears when you select text, and the copy button for a selected block. |
-| Details panel | Glass, Stock | Glass | The panel that shows a turn's details, docked, floating or as a drawer. |
-| Tasks board tips | Glass, Stock | Glass | The tips and notes on the tasks board. |
-| Buttons over content | Glass, Stock | Glass | The small buttons that float over the chat, such as the jump to the latest message and the image expand button. |
+| Menus and tooltips | Solid, Glass | Glass | better-paseo's menus, the name tooltips on its buttons, and its pickers. Solid gives them the window's opaque base colour with no blur. |
+| Hover cards | Solid, Glass | Glass | The preview that opens over a link, a file or a tool call. |
+| Selection bar | Solid, Glass | Glass | The bar that appears when you select text, and the copy button for a selected block. |
+| Details panel | Solid, Glass | Glass | The panel that shows a turn's details, docked, floating or as a drawer. |
+| Tasks board tips | Solid, Glass | Glass | The tips and notes on the tasks board. |
+| Buttons over content | Solid, Glass | Glass | The small buttons that float over the chat, such as the jump to the latest message and the image expand button. |
 
 ### Generative UI
 
