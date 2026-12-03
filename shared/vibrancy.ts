@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { HOST_PLATFORM } from "./platform.ts";
+import { PLUGIN_LOOK_DEFAULTS, PluginLooksSchema } from "./plugin-looks.ts";
 import type { HostPlatform } from "./platform.ts";
 
 /** `BrowserWindow.setVibrancy` values; "none" means the blur radius below applies instead. */
@@ -95,6 +96,7 @@ export const VIBRANCY_DEFAULTS = {
   openFilesInNewTab: false,
   webHidChooser: true,
   terminal: TERMINAL_DEFAULTS,
+  plugins: PLUGIN_LOOK_DEFAULTS,
 } as const;
 
 /** Clamps to `[min, max]`, then rounds to the nearest multiple of `step`. */
@@ -167,6 +169,8 @@ function vibrancySettingsSchema(platform: HostPlatform) {
     // Missing or non-object `terminal` fails the object parse and lands on the
     // defaults; each field inside falls back on its own.
     terminal: TerminalSettingsSchema.catch({ ...TERMINAL_DEFAULTS }),
+    // Same for `plugins`: a missing or malformed object lands on the defaults, and each plugin and part falls back on its own.
+    plugins: PluginLooksSchema,
   });
 }
 
@@ -186,5 +190,5 @@ export function parseVibrancy(raw: unknown, platform: HostPlatform = HOST_PLATFO
   if (result.success) {
     return result.data;
   }
-  return { ...VIBRANCY_DEFAULTS, material: defaultMaterial(platform), terminal: { ...TERMINAL_DEFAULTS } };
+  return { ...VIBRANCY_DEFAULTS, material: defaultMaterial(platform), terminal: { ...TERMINAL_DEFAULTS }, plugins: PluginLooksSchema.parse(undefined) };
 }
