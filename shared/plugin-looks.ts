@@ -101,15 +101,6 @@ export function partSpecs(plugin: PluginId): readonly PartSpec[] {
   return PLUGIN_LOOKS[plugin].parts;
 }
 
-/** Looks up a part by key; the typed `PartKey` makes a miss a compile error for every caller but a raw string. */
-export function partSpec<P extends PluginId>(plugin: P, key: PartKey<P>): PartSpec {
-  const spec = partSpecs(plugin).find((part) => part.key === key);
-  if (spec === undefined) {
-    throw new Error(`${plugin} has no part ${key}`);
-  }
-  return spec;
-}
-
 /** The attribute `pv.js` sets on `<html>`: `on`/`off` for a plugin, a mode for a part. */
 export function pluginAttribute(plugin: PluginId): string {
   return `data-pv-${plugin}`;

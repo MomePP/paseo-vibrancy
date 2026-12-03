@@ -29,7 +29,6 @@ import {
 
 import { BUILD_STEPS } from "../shared/build-progress.ts";
 import { PLUGIN_IDS, withPluginLook } from "../shared/plugin-looks.ts";
-import type { LookMode, PluginId } from "../shared/plugin-looks.ts";
 import { LIQUID_GLASS, VIBRANCY_DEFAULTS, TERMINAL_DEFAULTS, materialsFor } from "../shared/vibrancy.ts";
 import type { Material } from "../shared/vibrancy.ts";
 import type { VibrancySettings } from "../shared/vibrancy.ts";
@@ -585,8 +584,8 @@ export default function VibrancyScreen({ theme, layout }: PluginSurfaceProps) {
       report={pageLooks.report}
       reportIsForHost={pageLooks.reportIsForHost}
       onReload={pageLooks.reload}
-      onEnabledChange={(id: PluginId, enabled: boolean) => updateSettings({ ...settings, plugins: withPluginLook(settings.plugins, id, { enabled }) })}
-      onModeChange={(id: PluginId, part: string, mode: LookMode) =>
+      onEnabledChange={(id, enabled) => updateSettings({ ...settings, plugins: withPluginLook(settings.plugins, id, { enabled }) })}
+      onModeChange={(id, part, mode) =>
         updateSettings({ ...settings, plugins: withPluginLook(settings.plugins, id, { part, mode }) })
       }
     />

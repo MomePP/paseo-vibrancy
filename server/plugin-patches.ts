@@ -20,7 +20,6 @@ import type { PluginPatch, PluginPatchTables } from "./plugin-source.ts";
 const bp = (key: PartKey<"better-paseo">): number => partId("better-paseo", key);
 const gu = (key: PartKey<"genui">): number => partId("genui", key);
 
-
 // --- better-paseo ------------------------------------------------------------
 //
 // One function, `timelineCardSurface(tokens)`, is the fill of every card better-paseo
