@@ -2,23 +2,39 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import vm from "node:vm";
 
-import { pageIsOnHostDevice, partStatusHint, readPatchReport } from "../client/plugin-looks-status.ts";
+import { pageRelation, partStatusHint, readPageLooks, readPatchReport } from "../client/plugin-looks-status.ts";
 import { PLUGIN_PATCHES_GLOBAL } from "../shared/plugin-looks.ts";
 import { PLUGIN_PATCHES } from "../server/plugin-patches.ts";
 import { pluginSourcePrefix } from "../server/plugin-source.ts";
 
-const hint = (plugin: "better-paseo" | "genui", part: string, report: Parameters<typeof partStatusHint>[0]["report"], enabled = true) =>
-  partStatusHint({ plugin, part, enabled, report });
+const hint = (
+  plugin: "better-paseo" | "genui",
+  part: string,
+  report: Parameters<typeof partStatusHint>[0]["report"],
+  enabled = true,
+  page: Parameters<typeof partStatusHint>[0]["page"] = "host",
+  rebuildNeeded = false,
+) => partStatusHint({ plugin, part, enabled, report, page, rebuildNeeded });
 
 test("a part that is a style rule has no status line, whatever the page loaded", () => {
   assert.equal(hint("better-paseo", "menus", null), null);
   assert.equal(hint("better-paseo", "menus", {}), null);
 });
 
-test("a page without the transform says to rebuild, and a transform that has not seen the plugin says it is not loaded", () => {
-  assert.equal(hint("genui", "code", null), "Rebuild to apply");
+test("a host page with no report says the build's plugin hook missed, and a transform that has not seen the plugin says it is not loaded", () => {
+  assert.match(hint("genui", "code", null)!, /^Not applied: this build's plugin hook missed/);
   assert.equal(hint("genui", "code", { "better-paseo": { tools: "applied" } }), "Plugin not loaded");
   assert.equal(hint("genui", "code", { genui: {} }), "Rebuild to apply", "a plugin recorded by a build that did not know this part");
+});
+
+test("a page with no device token says to rebuild when the build is behind, and says nothing otherwise", () => {
+  assert.equal(hint("genui", "code", null, true, "unmarked", true), "Rebuild to apply");
+  assert.equal(hint("genui", "code", null, true, "unmarked", false), null);
+  assert.equal(hint("better-paseo", "menus", null, true, "unmarked", true), null, "a style rule has no status");
+});
+
+test("another device's page says nothing about this host's patches", () => {
+  assert.equal(hint("genui", "code", { genui: { code: "applied" } }, true, "other", true), null);
 });
 
 test("each recorded status reads as what it means for the row", () => {
@@ -53,11 +69,22 @@ test("what the real transform records is what the screen reads", () => {
   assert.equal(hint("better-paseo", "tools", readPatchReport(page)), "Plugin not loaded");
 });
 
-test("the statuses show only on the device the host's token names", () => {
+test("a page relates to the host by the device token its pv.js stamped", () => {
   const root = (device: string | null) => ({ getAttribute: (name: string) => (name === "data-pv-device" ? device : null) });
-  assert.equal(pageIsOnHostDevice(root("abc123"), "abc123"), true);
-  assert.equal(pageIsOnHostDevice(root("abc123"), "other"), false);
-  assert.equal(pageIsOnHostDevice(root(null), "abc123"), false, "a page whose pv.js never ran");
-  assert.equal(pageIsOnHostDevice(root("abc123"), ""), false, "a server that sends no token");
-  assert.equal(pageIsOnHostDevice(null, "abc123"), false, "a client with no page");
+  assert.equal(pageRelation(root("abc123"), "abc123"), "host");
+  assert.equal(pageRelation(root("abc123"), "other"), "other");
+  assert.equal(pageRelation(root(null), "abc123"), "unmarked", "a page whose pv.js never stamped it");
+  assert.equal(pageRelation(root("abc123"), ""), "other", "a server that sends no token");
+  assert.equal(pageRelation(null, "abc123"), "other", "a client with no page");
+});
+
+test("Reload is offered only on the host's own page", () => {
+  const page = (device: string | null) => ({
+    document: { documentElement: { getAttribute: (name: string) => (name === "data-pv-device" ? device : null) } },
+    location: { reload: () => undefined },
+  });
+  assert.notEqual(readPageLooks("abc123", page("abc123")).reload, null);
+  assert.equal(readPageLooks("abc123", page("zzz")).reload, null);
+  assert.equal(readPageLooks("abc123", page(null)).reload, null);
+  assert.equal(readPageLooks("abc123", {}).reload, null);
 });

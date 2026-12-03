@@ -15,8 +15,24 @@ export function readPatchReport(page: unknown): PluginPatchReport | null {
   return parsed.success ? parsed.data : null;
 }
 
-export function pageIsOnHostDevice(root: { getAttribute(name: string): string | null } | null, hostDevice: string): boolean {
-  return root !== null && hostDevice !== "" && root.getAttribute(DEVICE_ATTRIBUTE) === hostDevice;
+/** How the page this screen runs in relates to the host whose settings it edits. */
+export type PageRelation =
+  /** pv.js on the host stamped this page with the host's token. */
+  | "host"
+  /** No token at all: a page of a build older than the token, or a device with no pv.js. */
+  | "unmarked"
+  /** Another device's token, or no way to compare. */
+  | "other";
+
+export function pageRelation(root: { getAttribute(name: string): string | null } | null, hostDevice: string): PageRelation {
+  if (root === null || hostDevice === "") {
+    return "other";
+  }
+  const device = root.getAttribute(DEVICE_ATTRIBUTE);
+  if (device === null) {
+    return "unmarked";
+  }
+  return device === hostDevice ? "host" : "other";
 }
 
 export function partStatusHint(input: {
@@ -24,13 +40,27 @@ export function partStatusHint(input: {
   part: string;
   enabled: boolean;
   report: PluginPatchReport | null;
+  page: PageRelation;
+  rebuildNeeded: boolean;
 }): string | null {
   const spec = PLUGIN_LOOKS[input.plugin].parts.find((part) => part.key === input.part);
   if (spec === undefined || spec.kind === "floating") {
     return null;
   }
+  switch (input.page) {
+    case "other":
+      return null;
+    case "unmarked":
+      return input.rebuildNeeded ? "Rebuild to apply" : null;
+    case "host":
+      break;
+    default: {
+      const _exhaustive: never = input.page;
+      return _exhaustive;
+    }
+  }
   if (input.report === null) {
-    return "Rebuild to apply";
+    return "Not applied: this build's plugin hook missed, and a rebuild will not fix that";
   }
   const plugin = input.report[input.plugin];
   if (plugin === undefined) {
@@ -59,16 +89,17 @@ const currentPage = (): Page & Record<string, unknown> => globalThis as Page & R
 
 export type PageLooks = {
   report: PluginPatchReport | null;
-  reportIsForHost: boolean;
+  page: PageRelation;
+  /** Only on a page that is the host's own: reloading any other page would not apply the host's settings. */
   reload: (() => void) | null;
 };
 
-export function readPageLooks(hostDevice: string): PageLooks {
-  const page = currentPage();
+export function readPageLooks(hostDevice: string, page: Page & Record<string, unknown> = currentPage()): PageLooks {
+  const relation = pageRelation(page.document?.documentElement ?? null, hostDevice);
   const reload = page.location;
   return {
     report: readPatchReport(page),
-    reportIsForHost: pageIsOnHostDevice(page.document?.documentElement ?? null, hostDevice),
-    reload: reload === undefined ? null : () => reload.reload(),
+    page: relation,
+    reload: relation === "host" && reload !== undefined ? () => reload.reload() : null,
   };
 }

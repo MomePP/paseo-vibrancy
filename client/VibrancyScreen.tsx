@@ -582,7 +582,8 @@ export default function VibrancyScreen({ theme, layout }: PluginSurfaceProps) {
       look={settings.plugins[plugin]}
       disabled={appearanceDisabled}
       report={pageLooks.report}
-      reportIsForHost={pageLooks.reportIsForHost}
+      page={pageLooks.page}
+      rebuildNeeded={needsRebuild}
       onReload={pageLooks.reload}
       onEnabledChange={(id, enabled) => updateSettings({ ...settings, plugins: withPluginLook(settings.plugins, id, { enabled }) })}
       onModeChange={(id, part, mode) =>

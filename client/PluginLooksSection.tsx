@@ -3,7 +3,7 @@ import { SettingsAction, SettingsCard, SettingsSection, SettingsSelect, Settings
 import { PLUGIN_LOOKS } from "../shared/plugin-looks.ts";
 import type { LookMode, PluginId } from "../shared/plugin-looks.ts";
 import { partStatusHint } from "./plugin-looks-status.ts";
-import type { PluginPatchReport } from "./plugin-looks-status.ts";
+import type { PageRelation, PluginPatchReport } from "./plugin-looks-status.ts";
 
 const MODE_LABELS: Readonly<Record<Exclude<LookMode, "stock">, string>> = {
   glass: "Glass",
@@ -16,14 +16,15 @@ type PluginLooksSectionProps = {
   look: { readonly enabled: boolean; readonly parts: Readonly<Record<string, LookMode>> };
   disabled: boolean;
   report: PluginPatchReport | null;
-  reportIsForHost: boolean;
+  page: PageRelation;
+  rebuildNeeded: boolean;
   onEnabledChange(plugin: PluginId, enabled: boolean): void;
   onModeChange(plugin: PluginId, part: string, mode: LookMode): void;
   onReload: (() => void) | null;
 };
 
 export default function PluginLooksSection(props: PluginLooksSectionProps) {
-  const { plugin, look, disabled, report, reportIsForHost, onReload } = props;
+  const { plugin, look, disabled, report, page, rebuildNeeded, onReload } = props;
   const spec = PLUGIN_LOOKS[plugin];
   return (
     <SettingsSection title={spec.label}>
@@ -37,7 +38,7 @@ export default function PluginLooksSection(props: PluginLooksSectionProps) {
         />
         {spec.parts.map((part) => {
           const mode = look.parts[part.key] ?? part.default;
-          const status = reportIsForHost ? partStatusHint({ plugin, part: part.key, enabled: look.enabled, report }) : null;
+          const status = partStatusHint({ plugin, part: part.key, enabled: look.enabled, report, page, rebuildNeeded });
           return (
             <SettingsSelect<LookMode>
               key={part.key}
