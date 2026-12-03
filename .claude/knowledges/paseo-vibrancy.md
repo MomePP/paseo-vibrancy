@@ -583,7 +583,7 @@ update completing).
 - **The client's SDK imports must exist on the oldest supported host.** The
   plugin client runs against the host Paseo's own SDK modules, so the
   devDependency is pinned to the SDK of the `requirements.paseo` floor
-  (0.18.0 today; the floor is now 0.19.0, whose SDK is on npm). Import UI from `@getpaseo/plugin/client/ui`; the deprecated
+  (0.19.0 today). Import UI from `@getpaseo/plugin/client/ui`; the deprecated
   `client/react-native` entry re-exports it and goes after 2027-04-20.
 - **Plugins get the transparent `surface0` too.** A plugin's theme is
   Paseo's, so a plugin panel filled with `surface0` goes clear under
