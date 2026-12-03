@@ -62,7 +62,7 @@ Rebuilding restarts Paseo's daemon, which interrupts any running agents.
 
 Settings are per device: each device's look follows its own settings file, and the Vibrancy screen edits the host picked in its header. If your app is connected to more than one host, changing another host's settings changes that device, not this one.
 
-The screen is split into tabs: **Appearance**, **Better Paseo**, **Generative UI**, **Terminal**, **General** and **Build**. Build shows a dot when a rebuild or an update is waiting, and the sidebar's update notice opens straight on it. The screen reopens on the tab you left.
+The screen is split into tabs: **Appearance**, **Better Paseo**, **Generative UI**, **Terminal**, **General** and **Build**. Build shows a dot when a rebuild or an update is waiting, or when Paseo isn't running the Vibrancy build yet, and the sidebar's update notice opens straight on it. The screen reopens on the tab you left.
 
 On a wide desktop or web window, a **Preview** card sits beside the settings of the first four tabs and stays in view as you scroll. It draws the sample that matches the tab: a Paseo window with your material, blur, tint and main pane glass over a sample wallpaper; a chat with each better-paseo part in the look you picked, and a menu standing for the floating part you last changed; a Generative UI card with its panels, code, table, inputs, badges, callout, app block and queue pill; or a terminal with your font, size, line height, weights, cursor, padding and colours, including the values your Ghostty config sets, before you rebuild. A system material is drawn as an approximate blur.
 

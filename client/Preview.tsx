@@ -417,7 +417,6 @@ function GenuiPane({ theme, look }: { theme: PluginTheme; look: PartLooks }) {
 }
 
 function ChatPane({ theme }: { theme: PluginTheme }) {
-  const line = (width: string) => skeletonLine(theme, width);
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10, height: "100%", boxSizing: "border-box", padding: 12, fontSize: 11 }}>
       <div
@@ -432,10 +431,10 @@ function ChatPane({ theme }: { theme: PluginTheme }) {
         Make the settings page show a live preview.
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-        <div style={line("88%")} />
-        <div style={line("72%")} />
-        <div style={line("80%")} />
-        <div style={line("46%")} />
+        <div style={skeletonLine(theme, "88%")} />
+        <div style={skeletonLine(theme, "72%")} />
+        <div style={skeletonLine(theme, "80%")} />
+        <div style={skeletonLine(theme, "46%")} />
       </div>
       <div
         style={{

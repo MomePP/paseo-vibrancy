@@ -627,7 +627,7 @@ export default function VibrancyScreen({ theme, layout, initialTab }: PluginSurf
       {notBuilt && tab !== "build" && (
         <View style={{ marginBottom: COLUMN_GAP }}>
           <SettingsCard>
-            <SettingsRow label="Not running the Vibrancy build" hint="Build it on the Build tab to enable live appearance and look controls." />
+            <SettingsRow label="Not running the Vibrancy build" hint="Build it on the Build tab to enable the live controls." />
           </SettingsCard>
         </View>
       )}
