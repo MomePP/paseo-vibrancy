@@ -760,7 +760,10 @@ and the two settings sections on the Vibrancy screen. Two mechanisms:
 
 - **Style rules.** better-paseo's six floating groups (menus, hover cards, selection bar, details panel, board tips,
   buttons over content) are the old FLOATING_SURFACES_CSS hooks split by part. The default mode's gate matches
-  "no other mode", so the look holds before `pv.js` has set anything. In-flow parts define `--pv-<plugin>-<part>`
+  "no other mode", so the look holds before `pv.js` has set anything. This build clears `surface0`, the colour
+  better-paseo fills those surfaces from, so a floating part that is not glass (Solid) and every one with the
+  plugin's switch off get `var(--paseo-wash-base)` with no blur (`--bg` / `--bc-bar-bg` on the two shadow hosts);
+  `solidFloatingGates` names those two gates. In-flow parts define `--pv-<plugin>-<part>`
   (`var(--paseo-frost-fill)` for glass, `transparent` plus `-border` for genui's borderless card).
 - **Folded text.** better-paseo folds a long thought and a rendered markdown fence (`FoldedText`) under six bands of
   the card's own colour, `surfaceCode`, which is opaque, and its "Show all" button takes that colour for its hover.
@@ -788,8 +791,13 @@ and the two settings sections on the Vibrancy screen. Two mechanisms:
   default flat look; `!timelineCard&&{backgroundColor:…}`), and clears the fade `AgentMarkdown` draws over a folded
   subagent body in the same colour (`__paseoPluginClear`: transparent in glass, the colour otherwise). The body shows
   in glass on screen; the fade was not seen, since no subagent body was in the test timeline.
-- **The screen's statuses** come from this page's global, so they show only when `data-pv-device` equals the token
-  `vibrancy.status` reports for its host (`server/device.ts`); otherwise they would describe another device.
+- **The screen's statuses** come from this page's global, so they depend on how `data-pv-device` relates to the
+  token `vibrancy.status` reports for its host (`pageRelation`). `pv.js` makes that token once, random, in
+  `paseo-vibrancy-device` beside the settings file (`server/device.ts`); the daemon reads the same file, so a
+  hostname change does not break the match. Equal: the page is the host's, statuses show, and Reload is offered. No
+  attribute (a build older than the token): "Rebuild to apply" while the host's build needs a rebuild. Another
+  token: nothing, since the global would describe another device. A host page with no global at all means the
+  build's plugin hook missed, which a rebuild does not fix.
 - **Plugins are trusted per device.** A plugin whose "app code is blocked here" (Settings > Plugins > the plugin >
   Allow on this device) is never evaluated, so the transform never sees it. better-paseo hands `ui`/`app` fences to
   genui only with its own "Let genui render interactive replies" on.
