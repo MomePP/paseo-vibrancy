@@ -770,8 +770,8 @@ and the two settings sections on the Vibrancy screen. Two mechanisms:
   `--paseo-glass-fill`. The rules find the fold by the test ids its id gets (`-text` holding `-measure` then
   `-fade`, then `-more`) and the card by `[style*="var(--pv-better-paseo-<part>,"]` on its inline fill, so they
   match only a card drawn through that part's variable, and `:has()` keeps the mask off an unfolded block. The
-  lever checks the four test ids (`STYLE_HOOKS`). Two other fades are not covered and were not seen on screen:
-  codex writing cards (`surface0` bands) and `AgentMarkdown` in subagent prompt/result bodies (`row.outputBg`).
+  lever checks the four test ids (`STYLE_HOOKS`). Codex writing cards (`surface0` bands) are not covered and were not
+  seen on screen.
 - **Source patches.** `PLUGIN_BUNDLE_HOOK` rewrites Paseo 0.19's `runPluginClientBundle` to run
   `__paseoPluginSource(pluginId, source)` first. The prefix (`server/plugin-source.ts`, prepended last) holds the
   tables from `server/plugin-patches.ts` and the helpers the replacements call with numeric part ids. An entry that
@@ -784,6 +784,10 @@ and the two settings sections on the Vibrancy screen. Two mechanisms:
   `surface2` resolve through its part's variable (`__paseoPluginRuntime`); one that takes `theme` as a parameter
   rebinds it (`__paseoPluginTheme`). Stock on purpose: ErrorLine, LoadingPlaceholder (status lines), the Gallery
   screen. genui has no pop-up of its own: its diagram pop-out is Paseo's `Modal` (already glass).
+  Tool output also covers a flat tool call's body, which stock fills with `row.outputBg` (the shell output of the
+  default flat look; `!timelineCard&&{backgroundColor:…}`), and clears the fade `AgentMarkdown` draws over a folded
+  subagent body in the same colour (`__paseoPluginClear`: transparent in glass, the colour otherwise). The body shows
+  in glass on screen; the fade was not seen, since no subagent body was in the test timeline.
 - **The screen's statuses** come from this page's global, so they show only when `data-pv-device` equals the token
   `vibrancy.status` reports for its host (`server/device.ts`); otherwise they would describe another device.
 - **Plugins are trusted per device.** A plugin whose "app code is blocked here" (Settings > Plugins > the plugin >

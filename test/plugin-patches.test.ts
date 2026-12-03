@@ -73,12 +73,12 @@ test("a plugin switched off at load is left as it was, so its look is the plugin
 
 test("a plugin version whose code has changed shape is left alone where the shape is gone, and the part reads missed", () => {
   const { transform, statuses } = page();
-  const changed = EXCERPTS["better-paseo"].replaceAll("surfaceCode", "surfaceFill");
+  const changed = EXCERPTS["better-paseo"].replaceAll("surfaceCode", "surfaceFill").replaceAll("outputBg", "outputFill");
   const patched = transform("better-paseo", changed);
   assert.ok(patched.includes("timelineCard:__paseoPluginCard("), "entries whose anchors survive still apply");
   assert.equal(statuses()["better-paseo"]!["user-message"], "applied");
   assert.equal(statuses()["better-paseo"]!.tools, "partial");
-  assert.equal(statuses()["better-paseo"]!["tool-output"], "missed", "all three of its anchors were on surfaceCode");
+  assert.equal(statuses()["better-paseo"]!["tool-output"], "missed", "all five of its anchors were on surfaceCode or outputBg");
 });
 
 const TOKENS = '{v2:{surfaceCode:"#123456"}}';
@@ -117,6 +117,23 @@ test("better-paseo: a frame passes its card value on, so a flat frame draws noth
   const fill = (t: { v2: { surfaceCode: string } }, part?: number) => `${t.v2.surfaceCode}/${part}`;
   assert.deepEqual(evaluate(false, fill, { v2: { surfaceCode: "#123456" } }), {});
   assert.deepEqual(evaluate(3, fill, { v2: { surfaceCode: "#123456" } }), { style: "#123456/3" });
+});
+
+test("better-paseo: a flat tool call's output body reads the tool output part's fill, and the fade on a folded agent body is clear in glass only", () => {
+  const patched = page().transform("better-paseo", EXCERPTS["better-paseo"]);
+  const body = patched.match(/!\w+&&\{backgroundColor:__paseoPluginFill\((\d+),r\.row\.outputBg\)\}/)![0];
+  const fade = patched.match(/m=__paseoPluginClear\((\d+),t\.row\.outputBg\)/)![0];
+  const id = partId("better-paseo", "tool-output");
+  const evaluate = (attributes: Record<string, string>) => {
+    const { run } = page(attributes);
+    run('var r={row:{outputBg:"#1c1f1e"}},t=r,e=false');
+    return { body: JSON.parse(JSON.stringify(run(`(${body.replace(/^!\w+&&/, "")})`))), fade: run(`var m;${fade};m`) };
+  };
+  assert.deepEqual(evaluate({}).body, { backgroundColor: "var(--pv-better-paseo-tool-output, #1c1f1e)" });
+  assert.equal(evaluate({}).fade, "rgba(0, 0, 0, 0)", "glass is the default");
+  assert.equal(evaluate({ "data-pv-better-paseo-tool-output": "stock" }).fade, "#1c1f1e");
+  assert.equal(evaluate({ "data-pv-better-paseo-tool-output": "glass", "data-pv-better-paseo": "off" }).fade, "#1c1f1e");
+  assert.ok(patched.includes(`__paseoPluginFill(${id},r.row.outputBg)`));
 });
 
 test("genui: a component that reads its theme from the runtime gets that part's variable for both surface colours", () => {

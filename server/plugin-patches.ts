@@ -161,6 +161,20 @@ export const BETTER_PASEO_PATCHES: readonly PluginPatch<"better-paseo">[] = [
     expect: 1,
   },
   {
+    parts: ["tool-output"],
+    label: "flat tool body",
+    pattern: /(\.body,[\w$]+&&![\w$]+&&\{marginLeft:[\w$]+\.width\},![\w$]+&&\{backgroundColor:)([\w$]+)\.row\.outputBg(?=\},[\w$]+\.tone===)/g,
+    replacement: `$1__paseoPluginFill(${bp("tool-output")},$2.row.outputBg)`,
+    expect: 1,
+  },
+  {
+    parts: ["tool-output"],
+    label: "folded agent body fade",
+    pattern: /(,[\w$]+=)([\w$]+)\.row\.outputBg(?=,[\w$]+=)/g,
+    replacement: `$1__paseoPluginClear(${bp("tool-output")},$2.row.outputBg)`,
+    expect: 1,
+  },
+  {
     parts: ["user-message"],
     label: "your message bubble",
     pattern: /(borderTopRightRadius:[\w$.]+,backgroundColor:)([\w$]+)\.userSurface/g,

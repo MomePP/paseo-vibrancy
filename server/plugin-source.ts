@@ -68,6 +68,7 @@ return part.modes.indexOf(mode)===-1?part.default:mode};
 var __paseoPluginFill=function(id,colour){var part=__paseoPluginParts[id];return part?"var("+part.variable+", "+colour+")":colour};
 var __paseoPluginBorder=function(id,colour){var part=__paseoPluginParts[id];return part?"var("+part.variable+"-border, "+colour+")":colour};
 var __paseoPluginCard=function(id){return __paseoPluginMode(id)==="flat"?false:id};
+var __paseoPluginClear=function(id,colour){return __paseoPluginMode(id)==="glass"?"rgba(0, 0, 0, 0)":colour};
 var __paseoPluginApp=function(id,colour){return __paseoPluginMode(id)==="glass"?"color-mix(in srgb, "+colour+" 35%, transparent)":colour};
 var __paseoPluginDerived=new WeakMap();
 var __paseoPluginTheme=function(id,theme){
