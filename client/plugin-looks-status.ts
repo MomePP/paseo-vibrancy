@@ -7,10 +7,6 @@ export type PluginPatchReport = Readonly<Record<string, Readonly<Record<string, 
 
 const ReportSchema = z.record(z.string(), z.record(z.string(), z.enum(PLUGIN_PATCH_STATUSES)));
 
-/**
- * What the build's plugin transform recorded in this page, or null when the page has none: a build made
- * before the transform existed, or no page at all (a native client).
- */
 export function readPatchReport(page: unknown): PluginPatchReport | null {
   if (typeof page !== "object" || page === null) {
     return null;
@@ -19,19 +15,13 @@ export function readPatchReport(page: unknown): PluginPatchReport | null {
   return parsed.success ? parsed.data : null;
 }
 
-/**
- * Whether this page belongs to the device the screen edits. The statuses describe what this page loaded,
- * so for another host they would be wrong, not just stale; with no way to tell, they stay hidden.
- */
 export function pageIsOnHostDevice(root: { getAttribute(name: string): string | null } | null, hostDevice: string): boolean {
   return root !== null && hostDevice !== "" && root.getAttribute(DEVICE_ATTRIBUTE) === hostDevice;
 }
 
-/** The line under a part's row: whether its source patch took, or null where there is nothing to say. */
 export function partStatusHint(input: {
   plugin: PluginId;
   part: string;
-  /** The saved master switch; the page's own attribute may still say otherwise until pv.js applies it. */
   enabled: boolean;
   report: PluginPatchReport | null;
 }): string | null {
@@ -65,12 +55,10 @@ type Page = {
   readonly location?: { reload(): void };
 };
 
-/** This page's globals as the screen reads them; the plugin's types carry no DOM, and a native client has none. */
 const currentPage = (): Page & Record<string, unknown> => globalThis as Page & Record<string, unknown>;
 
 export type PageLooks = {
   report: PluginPatchReport | null;
-  /** False hides the statuses: they describe this page, not the host the screen edits. */
   reportIsForHost: boolean;
   reload: (() => void) | null;
 };

@@ -35,7 +35,6 @@ function newestPaseoEsbuild() {
   return app && path.join(cache, app, "Contents", "Resources", "app.asar.unpacked", "node_modules", "esbuild");
 }
 
-/** The directory holding `index.client.ts(x)`: the plugin itself, its `checkout`, or the package installed in it. */
 function installedPluginDir(id) {
   const root = path.join(homedir(), ".paseo", "plugins", id);
   if (!existsSync(root)) return undefined;
@@ -49,7 +48,6 @@ function installedPluginDir(id) {
   return undefined;
 }
 
-/** Paseo 0.19's `compileTarget` + `minifyClientBundle` for a plugin's client entry (identifiers are kept, whitespace is not). */
 async function compileClient(esbuildDir, pluginDir) {
   const esbuild = createRequire(path.join(esbuildDir, "package.json"))(esbuildDir);
   const dir = realpathSync.native(pluginDir);
@@ -69,7 +67,6 @@ async function compileClient(esbuildDir, pluginDir) {
   return min.code;
 }
 
-/** The compiled source reduced to the stretches around every match of every entry and style hook, overlapping ones merged. */
 function excerpts(id, source, window) {
   const spans = [...PLUGIN_PATCHES[id], ...STYLE_HOOKS[id]].flatMap((entry) => {
     const re = new RegExp(entry.pattern.source, entry.pattern.flags.includes("g") ? entry.pattern.flags : `${entry.pattern.flags}g`);
@@ -85,7 +82,6 @@ function excerpts(id, source, window) {
   return merged.map(([from, to]) => source.slice(from, to)).join("\n/* … */\n");
 }
 
-/** Per-entry hit counts, applying entries in order exactly as the transform does. */
 function entryReport(id, source) {
   let text = source;
   return PLUGIN_PATCHES[id].map((entry) => {
@@ -96,25 +92,20 @@ function entryReport(id, source) {
   });
 }
 
-/**
- * Whether the patched source still parses, including code the plugin keeps in a string and builds with
- * `new Function` (better-paseo): that constructor is swapped for one that compiles its code and stops.
- */
 function syntaxProblem(patched) {
-  const compile = function (...parts) {
+  const compileWithoutRunning = function (...parts) {
     new Function(...parts);
     return () => {};
   };
   try {
     const module = { exports: {} };
-    new Function("require", "module", "exports", "Function", patched)(() => ({}), module, module.exports, compile);
+    new Function("require", "module", "exports", "Function", patched)(() => ({}), module, module.exports, compileWithoutRunning);
   } catch (error) {
     if (error instanceof SyntaxError) return error.message;
   }
   return undefined;
 }
 
-/** Names of the top-level components whose body uses `colors.surface1` or `surface2`. */
 function componentsWithSurfaces(source) {
   const starts = [...source.matchAll(/(?:^|[;}\n])\s*function ([A-Z][\w$]*)\s*\(/g)].map((m) => ({ name: m[1], at: m.index }));
   const names = new Set();

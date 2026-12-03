@@ -5,7 +5,6 @@ import { PLUGIN_IDS, PLUGIN_LOOKS, partAttribute, partSpecs, partVariable, plugi
 import type { LookMode, PluginId } from "../shared/plugin-looks.ts";
 import { FLOATING_GROUPS, FOLDED_PARTS, modeGate, pluginLooksCss } from "../server/plugin-looks-css.ts";
 
-/** Whether a gate made of `:root`, `:not([a="v"])` and `[a="v"]` matches a page whose `<html>` has `attributes`. */
 function gateMatches(gate: string, attributes: Record<string, string>): boolean {
   assert.ok(gate.startsWith(":root"), gate);
   const rest = gate.slice(":root".length);
@@ -68,7 +67,7 @@ test("floating parts are all better-paseo's, and the genui parts are all in-flow
 
 test("a folded part's fade rules hold in glass only, reach text folded inside that part's own card, and size the mask by the lines the clip shows", () => {
   const css = pluginLooksCss({ fill: "FILL", blur: "BLUR" });
-  for (const { key, lines } of FOLDED_PARTS) {
+  for (const { key, clippedLines } of FOLDED_PARTS) {
     const spec = partSpecs("better-paseo").find((part) => part.key === key)!;
     assert.notEqual(spec.kind, "floating", key);
     assert.ok(spec.modes.includes("glass"), key);
@@ -82,7 +81,7 @@ test("a folded part's fade rules hold in glass only, reach text folded inside th
     assert.equal(gateMatches(gate, {}), spec.default === "glass", `${key}: from the first paint only when glass is the default`);
     assert.ok(!gateMatches(gate, { [partAttribute("better-paseo", key)]: "stock", [pluginAttribute("better-paseo")]: "on" }), `${key}: stock keeps the plugin's fade`);
     assert.ok(!gateMatches(gate, { [partAttribute("better-paseo", key)]: "glass", [pluginAttribute("better-paseo")]: "off" }), `${key}: the plugin off keeps its fade`);
-    const clipShare = 100 - 100 / lines;
+    const clipShare = 100 - 100 / clippedLines;
     assert.ok(css.includes(`${card} [data-testid$="-text"]:has(> [data-testid$="-measure"] + [data-testid$="-fade"]) {\n        mask-image: linear-gradient(to bottom, #000 ${clipShare}%, transparent);`), key);
   }
 });

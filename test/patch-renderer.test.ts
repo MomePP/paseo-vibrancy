@@ -406,7 +406,6 @@ const DAEMON_HEX_COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
 const TERMINAL_THEMES =
   "function L(t){return{colors:{terminal:{background:t.surface0,foreground:t.foreground,cursor:t.foreground}}}}" +
   "function D(t){return{colors:{terminal:{background:t.surface0,foreground:t.foreground,cursor:t.foreground}}}}";
-// Paseo's `terminalDefaultColorsFromTheme`.
 const DAEMON_COLORS =
   "e.terminalDefaultColorsFromTheme=n;" +
   "function n(o){return{foreground:o.foreground,background:o.background,cursor:o.cursor}}";
@@ -519,7 +518,6 @@ function stylesheetRules(id: string): Array<[string, string]> {
 const floatingSurfaceRules = () => stylesheetRules("paseo-vibrancy-floating-surfaces");
 const pluginLooksRules = () => stylesheetRules("paseo-vibrancy-plugin-looks");
 
-/** The selectors inside a rule's `:is(…)`. */
 function isList(selector: string): string[] {
   return selector.slice(selector.indexOf(":is(") + 4, -1).split(",\n").map((part) => part.trim());
 }

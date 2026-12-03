@@ -12,7 +12,7 @@ import type { HostPlatform } from "../shared/platform.ts";
 import type { TermMetrics } from "./ghostty.ts";
 import { resourcesDir } from "./layout.ts";
 import { Patcher } from "./patch-engine.ts";
-import { PLUGIN_BUNDLE_HOOK } from "./plugin-source.ts";
+import { PLUGIN_BUNDLE_HOOK, PLUGIN_SOURCE_CALL } from "./plugin-source.ts";
 import {
   ALPHA_HELPER,
   ARCHIVE_HIDES_STAT,
@@ -196,8 +196,7 @@ export function patchRenderer(src: string, term: TermMetrics): { src: string; no
     PLUGIN_BUNDLE_HOOK.replacement,
     PLUGIN_BUNDLE_HOOK.expect,
   );
-  // Only a bundle the hook went into gets the functions it calls, and last, so no other patch matches inside them.
-  if (patcher.src.includes("=__paseoPluginSource(")) {
+  if (patcher.src.includes(`=${PLUGIN_SOURCE_CALL}(`)) {
     patcher.src = PLUGIN_SOURCE_PREFIX + patcher.src;
   }
 
@@ -229,7 +228,6 @@ export function patchIndexHtml(html: string, padding: string): { html: string; n
     const css = FLOATING_SURFACES_CSS.replace("__PADDING__", padding);
     src = src.replace("</head>", `${css}  </head>`);
     notes.push("ok      glass floating surfaces (1x)");
-    // After the floating surfaces, whose `:root` variables the plugin rules resolve through.
     src = src.replace("</head>", `${PLUGIN_LOOKS_CSS}  </head>`);
     notes.push("ok      plugin looks (1x)");
   }

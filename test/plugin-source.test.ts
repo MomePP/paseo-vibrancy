@@ -46,7 +46,6 @@ type Engine = {
   call: (name: string, ...args: unknown[]) => unknown;
 };
 
-/** Runs the real prefix text in a fresh context whose `<html>` carries `attributes`. */
 function loadEngine(tables: PluginPatchTables, attributes: Record<string, string> = {}): Engine {
   const context = vm.createContext({
     document: { documentElement: { getAttribute: (name: string) => attributes[name] ?? null } },

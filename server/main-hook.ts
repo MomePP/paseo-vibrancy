@@ -1,7 +1,6 @@
 import { DEVICE_ATTRIBUTE, PLUGIN_IDS, partSpecs } from "../shared/plugin-looks.ts";
 import { GLASS_MATERIALS, MAC_MATERIALS, OPEN_FILES_IN_NEW_TAB_GLOBAL, WINDOWS_MATERIALS } from "../shared/vibrancy.ts";
 
-/** The part table `pv.js` needs to read a plugin's choices out of the settings file: keys, allowed modes and defaults only. */
 const PLUGIN_LOOKS_JSON = JSON.stringify(
   PLUGIN_IDS.map((id) => ({
     id,

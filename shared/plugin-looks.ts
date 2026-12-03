@@ -1,46 +1,24 @@
 import { z } from "zod";
 
-/**
- * The parts of other plugins this plugin can restyle, one table for everything
- * that needs to know them: the settings schema, the attributes `pv.js` sets on
- * `<html>`, the stylesheet rules and source patches that read those attributes,
- * and the Vibrancy screen's rows.
- *
- * A part's mode is one word from `LOOK_MODES`. "stock" is always the plugin's
- * own look; each part says in `stockLabel` what that is.
- */
 export const LOOK_MODES = ["stock", "glass", "flat", "borderless"] as const;
 export type LookMode = (typeof LOOK_MODES)[number];
 
 export const PLUGIN_IDS = ["better-paseo", "genui"] as const;
 export type PluginId = (typeof PLUGIN_IDS)[number];
 
-/** What the build's plugin transform records per part once a plugin's code has gone through it. */
 export const PLUGIN_PATCH_STATUSES = ["applied", "partial", "missed", "skipped"] as const;
 export type PluginPatchStatus = (typeof PLUGIN_PATCH_STATUSES)[number];
 
-/** The page global holding `{ [plugin]: { [part]: PluginPatchStatus } }`; absent in a page whose build lacks the transform. */
 export const PLUGIN_PATCHES_GLOBAL = "__paseoPluginPatches";
 
-/**
- * - `fill`: an in-flow surface whose colour comes through a CSS variable the
- *   stylesheet defines (`--pv-<plugin>-<part>`); the plugin's source is patched
- *   to read it.
- * - `card`: like `fill`, and also the plugin draws the surface only when a
- *   prop says so (`flat` turns it off).
- * - `floating`: a surface already glass under stock Paseo's rules, found by
- *   selector; the stylesheet gates each group on its attribute.
- */
 export type PartKind = "fill" | "card" | "floating";
 
 type PartSpec = {
-  /** Kebab case: it is also the settings key, the attribute name and the variable name. */
   readonly key: string;
   readonly label: string;
   readonly kind: PartKind;
   readonly modes: readonly [LookMode, ...LookMode[]];
   readonly default: LookMode;
-  /** What "stock" is called on the screen, where "Stock" alone would be vague. */
   readonly stockLabel: string;
 };
 
@@ -90,7 +68,6 @@ export const PLUGIN_LOOKS = {
 export type PartKey<P extends PluginId> = (typeof PLUGIN_LOOKS)[P]["parts"][number]["key"];
 
 export type PluginLook<P extends PluginId> = {
-  /** The plugin's master switch: off leaves every part of it stock. */
   enabled: boolean;
   parts: { [K in PartKey<P>]: LookMode };
 };
@@ -101,29 +78,24 @@ export function partSpecs(plugin: PluginId): readonly PartSpec[] {
   return PLUGIN_LOOKS[plugin].parts;
 }
 
-/** The attribute `pv.js` sets on `<html>`: `on`/`off` for a plugin, a mode for a part. */
 export function pluginAttribute(plugin: PluginId): string {
   return `data-pv-${plugin}`;
 }
 
-/** `data-pv-device` on `<html>`: which device's `pv.js` set the attributes; `vibrancy.status` reports the same token for its host. */
 export const DEVICE_ATTRIBUTE = "data-pv-device";
 
 export function partAttribute(plugin: PluginId, key: string): string {
   return `data-pv-${plugin}-${key}`;
 }
 
-/** The CSS variable holding a `fill` or `card` part's surface colour. */
 export function partVariable(plugin: PluginId, key: string): string {
   return `--pv-${plugin}-${key}`;
 }
 
-/** Every part across plugins in table order; its 1-based position is the id source patches pass around. */
 export const PART_IDS: readonly { readonly id: number; readonly plugin: PluginId; readonly key: string }[] = PLUGIN_IDS.flatMap(
   (plugin) => partSpecs(plugin).map((part) => ({ plugin, key: part.key })),
 ).map((part, index) => ({ ...part, id: index + 1 }));
 
-/** The id of a part; entry tables wrap it with their own plugin's `PartKey` so a typo is a compile error there. */
 export function partId(plugin: PluginId, key: string): number {
   const found = PART_IDS.find((part) => part.plugin === plugin && part.key === key);
   if (found === undefined) {
@@ -133,7 +105,6 @@ export function partId(plugin: PluginId, key: string): number {
 }
 
 function defaultLook<P extends PluginId>(plugin: P): PluginLook<P> {
-  // The table is the only source of both the keys and the values, so every key is present.
   const parts = Object.fromEntries(partSpecs(plugin).map((part) => [part.key, part.default])) as PluginLook<P>["parts"];
   return { enabled: true, parts };
 }
@@ -143,7 +114,6 @@ export const PLUGIN_LOOK_DEFAULTS: PluginLooks = {
   genui: defaultLook("genui"),
 };
 
-/** Each field falls back on its own, so a hand-edited file or a part this version has dropped never loses the rest. */
 function pluginLookSchema<P extends PluginId>(plugin: P): z.ZodType<PluginLook<P>> {
   const shape = Object.fromEntries(partSpecs(plugin).map((part) => [part.key, z.enum(part.modes).catch(part.default)]));
   const schema = z
@@ -152,7 +122,6 @@ function pluginLookSchema<P extends PluginId>(plugin: P): z.ZodType<PluginLook<P
       parts: z.object(shape).catch(() => defaultLook(plugin).parts),
     })
     .catch(() => defaultLook(plugin));
-  // `shape` has exactly the table's keys, each parsed to a mode its part allows.
   return schema as unknown as z.ZodType<PluginLook<P>>;
 }
 
@@ -163,7 +132,6 @@ export const PluginLooksSchema = z
   })
   .catch(() => structuredClone(PLUGIN_LOOK_DEFAULTS)) satisfies z.ZodType<PluginLooks>;
 
-/** `plugins` with one plugin's switch or one of its parts' modes changed. */
 export function withPluginLook(
   plugins: PluginLooks,
   plugin: PluginId,

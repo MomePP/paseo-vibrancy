@@ -357,8 +357,6 @@ export const ALPHA_HELPER =
   "var __paseoSolidHex=function(h){" +
   "return/^#[0-9a-f]{6}00$/i.test(h)?String(h).slice(0,7):h};\n";
 
-// The functions the plugin bundle hook calls, and every source patch it applies,
-// prepended after the other patches so none of them can match inside this text.
 export const PLUGIN_SOURCE_PREFIX = pluginSourcePrefix(PLUGIN_PATCHES);
 
 // The four large-area surface tokens (surface0, background, sidebar,
@@ -673,8 +671,6 @@ export const FLOATING_SURFACES_CSS = `
     </style>
 `;
 
-// better-paseo's floating surfaces, which Paseo's own rules above never reached, and the
-// variables its in-flow parts and genui's resolve through; one rule per part and mode.
 export const PLUGIN_LOOKS_CSS = pluginLooksCss({ fill: OVERLAY_FILL, blur: FLOATING_BLUR });
 
 // The filter FLOATING_BLUR ends on; it must live in the same document as the

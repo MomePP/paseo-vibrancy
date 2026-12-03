@@ -2,32 +2,8 @@ import { partId } from "../shared/plugin-looks.ts";
 import type { PartKey } from "../shared/plugin-looks.ts";
 import type { PluginPatch, PluginPatchTables } from "./plugin-source.ts";
 
-/**
- * Source patches for other plugins, applied by `__paseoPluginSource` while Paseo
- * evaluates each plugin's client code (see `plugin-source.ts`). Each part's
- * entries are checked against the plugin's compiled client by
- * `scripts/check-plugin-patches.mjs`, and by the tests against excerpts cut from
- * that compile (`test/fixtures/`).
- *
- * Minified names change with every release, so an anchor is the code's shape and
- * its property names (`timelineCard`, `.v2.surfaceCode`), with names captured
- * rather than written out. better-paseo ships its code inside a string literal
- * that Paseo re-quotes: a replacement has no quote or backslash characters (a
- * test enforces it), and an anchor that must cross a quote uses `.` for it.
- * Replacements call the prefix's helpers with numeric part ids.
- */
-
 const bp = (key: PartKey<"better-paseo">): number => partId("better-paseo", key);
 const gu = (key: PartKey<"genui">): number => partId("genui", key);
-
-// --- better-paseo ------------------------------------------------------------
-//
-// One function, `timelineCardSurface(tokens)`, is the fill of every card better-paseo
-// draws: tool calls, thoughts and notices, but also code blocks, Codex cards and the
-// work summary. It takes a second argument, the part id, and fills through that
-// part's variable. Each call site passes its own part, or the `timelineCard` value
-// it was given: `__paseoPluginCard` makes that value the part id (a card) or false
-// (flat), so the frame sites need no part of their own.
 
 const CARD_SURFACE: PluginPatch<"better-paseo"> = {
   parts: ["tools", "thoughts", "notices", "code-blocks", "codex-cards", "work-summary"],
@@ -182,16 +158,6 @@ export const BETTER_PASEO_PATCHES: readonly PluginPatch<"better-paseo">[] = [
   },
 ];
 
-// --- genui -------------------------------------------------------------------
-//
-// genui keeps its identifiers through minification, and nearly every surface it paints
-// is `theme.colors.surface1` or `surface2` as a `backgroundColor` (148 uses in 0.3.3,
-// 145 of them a background). A component that reads `theme` from `useUiRuntime()` is
-// handed a runtime whose two surface colours resolve through its part's variable;
-// one that takes `theme` as a parameter rebinds it on entry. Either way the fill
-// falls back to the original colour while the part is stock.
-
-/** Components that read `theme` from `useUiRuntime()`, by the part their surfaces belong to. */
 const GENUI_RUNTIME_COMPONENTS = {
   card: [],
   panels: [
@@ -213,7 +179,6 @@ const GENUI_RUNTIME_COMPONENTS = {
   callouts: ["Callout"],
 } as const satisfies Record<PartKey<"genui">, readonly string[]>;
 
-/** Components that take `theme` as a parameter, so it is rebound on entry. */
 const GENUI_THEME_PARAM_COMPONENTS = {
   card: [],
   panels: ["NodeView", "EdgeView", "SequenceView"],
@@ -226,15 +191,8 @@ const GENUI_THEME_PARAM_COMPONENTS = {
   callouts: [],
 } as const satisfies Record<PartKey<"genui">, readonly string[]>;
 
-/**
- * Components with a surface fill that stay stock on purpose: error and loading lines
- * are status messages, and the gallery is a Paseo screen, not a reply in the chat.
- * `scripts/check-plugin-patches.mjs` reports any component that paints a surface and
- * is in neither list.
- */
 export const GENUI_STOCK_COMPONENTS = ["ErrorLine", "LoadingPlaceholder", "GalleryBody", "GalleryExampleCard"] as const;
 
-/** Every component whose surfaces this table moves to a part, with that part; Card also reaches `panels` at depth 1 and below. */
 export const GENUI_COMPONENT_PARTS: ReadonlyMap<string, PartKey<"genui">> = new Map([
   ...[GENUI_RUNTIME_COMPONENTS, GENUI_THEME_PARAM_COMPONENTS].flatMap((byPart) =>
     (Object.entries(byPart) as Array<[PartKey<"genui">, readonly string[]]>).flatMap(([part, names]) =>
@@ -246,7 +204,6 @@ export const GENUI_COMPONENT_PARTS: ReadonlyMap<string, PartKey<"genui">> = new 
   ["AppBlockView", "app-blocks"],
 ]);
 
-/** Matches up to the next component's declaration, so a scoped anchor cannot run into another component. */
 const WITHIN_COMPONENT = "(?:(?!function [A-Z])[^])*?";
 
 const genuiRuntimePatches = (Object.entries(GENUI_RUNTIME_COMPONENTS) as Array<[PartKey<"genui">, readonly string[]]>).flatMap(

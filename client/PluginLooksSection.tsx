@@ -15,20 +15,13 @@ type PluginLooksSectionProps = {
   plugin: PluginId;
   look: { readonly enabled: boolean; readonly parts: Readonly<Record<string, LookMode>> };
   disabled: boolean;
-  /** Null while this page's statuses are not known: another device's, or none loaded yet. */
   report: PluginPatchReport | null;
-  /** Whether the statuses describe the host this screen edits; false hides them. */
   reportIsForHost: boolean;
   onEnabledChange(plugin: PluginId, enabled: boolean): void;
   onModeChange(plugin: PluginId, part: string, mode: LookMode): void;
-  /** Null where the client has no page to reload. */
   onReload: (() => void) | null;
 };
 
-/**
- * One plugin's settings: a switch for the whole plugin, then a row per part. Most parts follow a change at once;
- * a flat look, and a plugin that was off when it loaded, apply on the next load, so the section offers a reload.
- */
 export default function PluginLooksSection(props: PluginLooksSectionProps) {
   const { plugin, look, disabled, report, reportIsForHost, onReload } = props;
   const spec = PLUGIN_LOOKS[plugin];

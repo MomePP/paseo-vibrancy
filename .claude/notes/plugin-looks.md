@@ -39,23 +39,12 @@ the 2026-11-17 "turned down: patching better-paseo, which is not ours"
 - **Off means stock.** With a plugin's switch off at load, its source is not
   transformed and its rules do not match.
 
-## Settings (defaults in bold)
-
-better-paseo: tools, thoughts, notices: card / glass / **flat**; tool output,
-code blocks, codex cards, work summary, your message bubble: solid / **glass**;
-menus and tooltips, hover cards, selection bar, details panel, tasks board tips,
-buttons over content: **glass** / stock.
-
-genui: outer card: solid / **glass** / borderless; inner cards and panels, code
-and logs, tables, inputs and buttons, badges and chips, pop-ups, app blocks,
-queue pill: solid / **glass**; callouts: **tinted** / glass.
-
 ## Evidence
 
 - Paseo 0.19.0-beta.1 bundle: `_e.runPluginClientBundle=function(e,s,p,b=()=>{}){const y=e.pluginId,`;
   the only evaluator, called from `installCatalog`.
 - Client compile: `compiler-build.js` `compileTarget` + `minifyClientBundle`
-  (`minifyIdentifiers: false`), reproduced by `.claude/test/compile-plugin-bundle.mjs`.
+  (`minifyIdentifiers: false`), reproduced by `scripts/check-plugin-patches.mjs`.
 - better-paseo 1.8.1: three `timelineCard:!0` sites (tool `_m`, thought `pme`,
   notice `aU`); card fill `function Xo(e){return{borderRadius:le.block,backgroundColor:e.v2.surfaceCode}}`.
 - genui 0.3.3: identifiers kept; 26 `backgroundColor:theme.colors.surface1`,

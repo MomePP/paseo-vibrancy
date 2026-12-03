@@ -169,7 +169,6 @@ function vibrancySettingsSchema(platform: HostPlatform) {
     // Missing or non-object `terminal` fails the object parse and lands on the
     // defaults; each field inside falls back on its own.
     terminal: TerminalSettingsSchema.catch({ ...TERMINAL_DEFAULTS }),
-    // Same for `plugins`: a missing or malformed object lands on the defaults, and each plugin and part falls back on its own.
     plugins: PluginLooksSchema,
   });
 }

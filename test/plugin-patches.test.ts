@@ -16,7 +16,6 @@ const EXCERPTS = {
   genui: fixture("genui-0.3.3.excerpts.js"),
 };
 
-/** A page whose `<html>` carries `attributes`, with the real prefix loaded and `globals` defined for patched snippets. */
 function page(attributes: Record<string, string> = {}, globals: Record<string, unknown> = {}) {
   const context = vm.createContext({
     document: { documentElement: { getAttribute: (name: string) => attributes[name] ?? null } },

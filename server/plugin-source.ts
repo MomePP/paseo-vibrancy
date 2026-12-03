@@ -1,18 +1,8 @@
 import { PLUGIN_IDS, PLUGIN_PATCHES_GLOBAL, partId, partSpecs, partVariable } from "../shared/plugin-looks.ts";
 import type { PartKey, PluginId } from "../shared/plugin-looks.ts";
 
-/**
- * Paseo 0.19 evaluates every plugin's client code from a string, in
- * `runPluginClientBundle(entry, source, …)`. One build patch (`PLUGIN_BUNDLE_HOOK`)
- * passes that string through `__paseoPluginSource(pluginId, source)`, defined by
- * `PLUGIN_SOURCE_PREFIX` at the top of the renderer bundle. The vibrancy client
- * plugin could not do this itself: plugins load in catalog order, so
- * better-paseo and genui have already run by the time it does.
- */
-
 /** One source patch of a plugin's own code. The replacement runs inside that code, so it has no quotes and no backslashes. */
 export type PluginPatch<P extends PluginId = PluginId> = {
-  /** Every part this entry serves; a part is "applied" once all its entries are. */
   readonly parts: readonly [PartKey<P>, ...PartKey<P>[]];
   readonly label: string;
   readonly pattern: RegExp;
@@ -22,29 +12,27 @@ export type PluginPatch<P extends PluginId = PluginId> = {
 
 export type PluginPatchTables = { readonly [P in PluginId]: readonly PluginPatch<P>[] };
 
+export const PLUGIN_SOURCE_CALL = "__paseoPluginSource";
+
 export const PLUGIN_BUNDLE_HOOK = {
   label: "plugin bundle hook",
   pattern: /runPluginClientBundle=function\(([A-Za-z_$][\w$]*),([A-Za-z_$][\w$]*),[A-Za-z_$][\w$]*,[A-Za-z_$][\w$]*=\(\)=>\{\}\)\{/g,
-  replacement: "$&$2=__paseoPluginSource($1.pluginId,$2);",
+  replacement: `$&$2=${PLUGIN_SOURCE_CALL}($1.pluginId,$2);`,
   expect: 1,
 } as const;
 
 type SerialisedEntry = { parts: number[]; source: string; flags: string; replacement: string; expect: number };
 
-/** The prefix for `tables`: tests drive it with their own, the build uses `PLUGIN_PATCHES`. */
 export function pluginSourcePrefix(tables: PluginPatchTables): string {
-  // Index = part id, so slot 0 stays empty.
   const parts: Array<{ plugin: PluginId; key: string; modes: readonly string[]; default: string; variable: string } | null> = [null];
   const serialised: Record<string, { parts: number[]; entries: SerialisedEntry[] }> = {};
   for (const plugin of PLUGIN_IDS) {
-    // `tables[plugin]` is typed per plugin; its `parts` keys are that plugin's own.
     const entries: readonly PluginPatch[] = tables[plugin];
     const claimed = new Set<string>(entries.flatMap((entry) => entry.parts));
     for (const spec of partSpecs(plugin)) {
       parts.push({ plugin, key: spec.key, modes: spec.modes, default: spec.default, variable: partVariable(plugin, spec.key) });
     }
     serialised[plugin] = {
-      // Only parts with a source patch have a status: the others are style rules and always apply.
       parts: partSpecs(plugin).filter((spec) => claimed.has(spec.key)).map((spec) => partId(plugin, spec.key)),
       entries: entries.map((entry) => ({
         parts: entry.parts.map((key) => partId(plugin, key)),
