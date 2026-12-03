@@ -40,7 +40,7 @@ identifier "sh.paseo.desktop" and anchor apple generic and certificate 1[field.1
 ## Layout
 
 ```text
-paseo-plugin.json          { "id": "paseo-vibrancy", "requirements": { "paseo": ">=0.18.0" } }
+paseo-plugin.json          { "id": "paseo-vibrancy", "requirements": { "paseo": ">=0.19.0" } }
 package.json, tsconfig.json
 index.client.tsx            settings screen contribution (renderer)
 index.server.ts             registers the five RPC handlers (daemon subprocess)
@@ -539,16 +539,12 @@ update completing).
   target's executable ended immediately while stock Paseo was still
   quitting and holding the shared userData lock — see "Swap and restart"
   above for the `runningExe` fix.
-- **The supported floor is 0.18.0, so each anchor has one shape.** Entries
-  match the 0.18.x bundles (0.18.0, 0.18.1, 0.18.2 verified byte-identical
-  against the pre-floor patcher); shapes of 0.11 to 0.17 (`Object.assign(`
-  object forms, the `tabHovered`/`tabActive` trio, the palette-token
-  selection, the pre-0.16 meta row, the autocomplete detail card) are gone
-  from the tables.
-- **A table entry with `requires: "<marker>"` is noted `absent` instead of
-  `MISSED` when the bundle lacks the marker.** Only
-  `TERMINAL_DAEMON_BACKGROUND` uses it: 0.18.0 and 0.18.1 do not send
-  `terminalDefaultColorsFromTheme` to the daemon, 0.18.2 does.
+- **The supported floor is 0.19.0, so each anchor has one shape and a missing
+  one is MISSED.** Entries match the 0.19.0 bundle (every patch applies to it);
+  the shapes of 0.18 and earlier are gone from the tables. There is no
+  "absent" note: the `requires` marker that told a bundle without a patch's
+  subject from one whose anchor had moved went with the 0.18 floor
+  (`terminalDefaultColorsFromTheme`, `runPluginClientBundle`).
 - **Idle frame rate is Paseo's own.** Paseo 0.19 runs the status ring, synced
   loader and tool-call shimmer as Web Animations stepped on a shared 30
   frames/s grid (`INDICATOR_STEP_MS`, upstream #11456, #11474, #11564), and
@@ -587,7 +583,7 @@ update completing).
 - **The client's SDK imports must exist on the oldest supported host.** The
   plugin client runs against the host Paseo's own SDK modules, so the
   devDependency is pinned to the SDK of the `requirements.paseo` floor
-  (0.18.0). Import UI from `@getpaseo/plugin/client/ui`; the deprecated
+  (0.18.0 today; the floor is now 0.19.0, whose SDK is on npm). Import UI from `@getpaseo/plugin/client/ui`; the deprecated
   `client/react-native` entry re-exports it and goes after 2027-04-20.
 - **Plugins get the transparent `surface0` too.** A plugin's theme is
   Paseo's, so a plugin panel filled with `surface0` goes clear under

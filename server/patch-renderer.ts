@@ -96,7 +96,6 @@ export function patchRenderer(src: string, term: TermMetrics): { src: string; no
     TERMINAL_DAEMON_BACKGROUND.pattern,
     TERMINAL_DAEMON_BACKGROUND.replacement,
     TERMINAL_DAEMON_BACKGROUND.expect,
-    TERMINAL_DAEMON_BACKGROUND.requires,
   );
   patcher.replaceRe(
     OVERLAY_PANEL_FILL.label,
@@ -196,9 +195,8 @@ export function patchRenderer(src: string, term: TermMetrics): { src: string; no
     PLUGIN_BUNDLE_HOOK.pattern,
     PLUGIN_BUNDLE_HOOK.replacement,
     PLUGIN_BUNDLE_HOOK.expect,
-    PLUGIN_BUNDLE_HOOK.requires,
   );
-  // Only a Paseo that has the hook gets the functions it calls, and last, so no other patch matches inside them.
+  // Only a bundle the hook went into gets the functions it calls, and last, so no other patch matches inside them.
   if (patcher.src.includes("=__paseoPluginSource(")) {
     patcher.src = PLUGIN_SOURCE_PREFIX + patcher.src;
   }

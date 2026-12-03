@@ -22,8 +22,6 @@ export type RendererPatch = { label: string; old: string; replacement: string; e
 export type ReTableEntry = { label: string; pattern: RegExp; replacement: TableReplacer };
 export type ExpectedReTableEntry = ReTableEntry & {
   expect: number;
-  /** Text present only in some supported Paseo builds; without it the patch is noted `absent`, not MISSED. */
-  requires?: string;
 };
 
 // --- the look (fixed) -------------------------------------------------------
@@ -403,10 +401,10 @@ export const SURFACE_PATCHES: ExpectedReTableEntry[] = [
   },
 ];
 
-// Paseo 0.18.2 and later send `colors.terminal` to the daemon as the terminal's
-// default colours; the daemon derives OSC 10/11 and COLORFGBG from them. The
-// cleared `#rrggbb00` background would read as translucent there, so the daemon
-// gets the opaque colour instead. 0.18.0 and 0.18.1 do not send them.
+// Paseo sends `colors.terminal` to the daemon as the terminal's default colours;
+// the daemon derives OSC 10/11 and COLORFGBG from them. The cleared `#rrggbb00`
+// background would read as translucent there, so the daemon gets the opaque
+// colour instead.
 export const TERMINAL_DAEMON_BACKGROUND: ExpectedReTableEntry = {
   label: "terminal default colours for the daemon",
   pattern:
@@ -414,7 +412,6 @@ export const TERMINAL_DAEMON_BACKGROUND: ExpectedReTableEntry = {
   replacement:
     "function $1($2){return{foreground:$2.foreground,background:__paseoSolidHex($2.background),cursor:$2.cursor}}",
   expect: 1,
-  requires: "terminalDefaultColorsFromTheme",
 };
 
 // `MobilePanelOverlay` panels in the "overlay" presentation (compact window,

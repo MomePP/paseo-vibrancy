@@ -34,9 +34,9 @@ test("the plugin bundle hook rewrites Paseo 0.19.0-beta.1's own runPluginClientB
   assert.equal(src.split("__paseoPluginSource(e.pluginId,s)").length - 1, 1);
 });
 
-test("a Paseo without runPluginClientBundle gets no hook and no prefix, and the build notes it absent", () => {
+test("a bundle without runPluginClientBundle gets no hook and no prefix, and the build reports the hook MISSED", () => {
   const { src, notes } = patchRenderer("allowTransparency:!1", TERM);
-  assert.ok(notes.includes("absent  plugin bundle hook: not in this Paseo"), notes.join("\n"));
+  assert.ok(notes.includes("MISSED  plugin bundle hook: target not found"), notes.join("\n"));
   assert.ok(!src.includes("__paseoPlugin"));
 });
 

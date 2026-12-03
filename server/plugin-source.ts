@@ -27,7 +27,6 @@ export const PLUGIN_BUNDLE_HOOK = {
   pattern: /runPluginClientBundle=function\(([A-Za-z_$][\w$]*),([A-Za-z_$][\w$]*),[A-Za-z_$][\w$]*,[A-Za-z_$][\w$]*=\(\)=>\{\}\)\{/g,
   replacement: "$&$2=__paseoPluginSource($1.pluginId,$2);",
   expect: 1,
-  requires: "runPluginClientBundle",
 } as const;
 
 /** What `__paseoPluginPatches[plugin][part]` holds once a plugin's code has gone through the hook. */

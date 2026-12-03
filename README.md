@@ -5,7 +5,7 @@
 **A frosted-glass Paseo for macOS and Windows, rebuilt and kept up to date from inside the app.**
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-161616?style=flat-square&labelColor=262626)](LICENSE)
-[![Paseo](https://img.shields.io/badge/paseo-%E2%89%A50.18.0-161616?style=flat-square&labelColor=262626)](https://paseo.sh)
+[![Paseo](https://img.shields.io/badge/paseo-%E2%89%A50.19.0-161616?style=flat-square&labelColor=262626)](https://paseo.sh)
 [![macOS](https://img.shields.io/badge/macOS-Apple%20silicon-161616?style=flat-square&labelColor=262626)](#requirements)
 [![Windows](https://img.shields.io/badge/Windows-11%2022H2%2B-161616?style=flat-square&labelColor=262626)](#requirements)
 
@@ -30,7 +30,7 @@ Paseo's window is opaque, and Electron gives plugins no way to change that. Pase
 ## Requirements
 
 - macOS on Apple silicon, or Windows 11 22H2 or later
-- [Paseo](https://paseo.sh) 0.18.0 or later, with **Settings > Plugins > Enable plugins** on
+- [Paseo](https://paseo.sh) 0.19.0 or later, with **Settings > Plugins > Enable plugins** on
 - macOS: Xcode Command Line Tools (`xcode-select --install`) for the blur radius and the Liquid Glass materials; without them, the Apple vibrancy materials still work
 
 On Windows 10, or Windows 11 before 22H2, the build refuses to run: those versions lack the blur materials.
@@ -126,7 +126,7 @@ A sidebar notice appears when a newer Paseo release exists, or when the plugin h
 - The plugin's server half downloads the matching Paseo release and verifies it. On macOS that is twice: by checksum, and by Paseo's Developer ID signature. Paseo's Windows builds are unsigned, so on Windows the only check is the SHA-256 checksum GitHub records for the release file.
 - It then patches a copy and adds a small main-process hook. On macOS it also adds a native blur module and signs the copy ad-hoc; on Windows the hook sets a Windows 11 backdrop material, and the build first checks that Paseo still loads a modified `app.asar`.
 - macOS refuses to launch a modified bundle that still carries Paseo's original signature, and on Windows the installed Paseo would undo the patches the next time it updates itself, so the copy lives separately and updates through the plugin. Paseo's own updater is switched off inside the copy.
-- Every patch is matched by content. If a Paseo release moves one, the build report lists it as `MISSED` and the rest still apply. A patch for something that release doesn't have, such as a surface it removed, is listed as `absent` instead.
+- Every patch is matched by content. If a Paseo release moves one, the build report lists it as `MISSED` and the rest still apply. 
 
 ## Files
 

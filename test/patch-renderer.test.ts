@@ -406,7 +406,7 @@ const DAEMON_HEX_COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
 const TERMINAL_THEMES =
   "function L(t){return{colors:{terminal:{background:t.surface0,foreground:t.foreground,cursor:t.foreground}}}}" +
   "function D(t){return{colors:{terminal:{background:t.surface0,foreground:t.foreground,cursor:t.foreground}}}}";
-// Paseo 0.18.2's `terminalDefaultColorsFromTheme`.
+// Paseo's `terminalDefaultColorsFromTheme`.
 const DAEMON_COLORS =
   "e.terminalDefaultColorsFromTheme=n;" +
   "function n(o){return{foreground:o.foreground,background:o.background,cursor:o.cursor}}";
@@ -451,9 +451,9 @@ test("patchRenderer leaves a translucent terminal background the theme itself ch
   assert.equal(colors.background, "#16161680");
 });
 
-test("patchRenderer notes the daemon's terminal colours as absent on a Paseo that never sends them", () => {
+test("patchRenderer records MISSED when the bundle has no daemon terminal colours to patch", () => {
   const { notes } = patchedTerminal(TERMINAL_THEMES);
-  assert.ok(notes.includes("absent  terminal default colours for the daemon: not in this Paseo"));
+  assert.ok(notes.includes("MISSED  terminal default colours for the daemon: target not found"));
 });
 
 test("patchRenderer records MISSED when the daemon's terminal colours change shape", () => {
