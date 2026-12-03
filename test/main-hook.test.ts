@@ -8,6 +8,7 @@ import { join, dirname, basename } from "node:path";
 import vm from "node:vm";
 
 import { PV_JS } from "../server/main-hook.ts";
+import { PLUGIN_IDS, partAttribute, partSpecs, pluginAttribute } from "../shared/plugin-looks.ts";
 import type { HostPlatform } from "../shared/platform.ts";
 
 type Listener = (...args: unknown[]) => void;
@@ -349,13 +350,24 @@ test("macOS: switching from a Liquid Glass material to a vibrancy one removes th
   assert.equal(sandbox.blurCalls.at(-1)?.radius, 0);
 });
 
-function rendererState(win: FakeWindow, fromScript = 0): { tint?: string; paneBg?: string; openFilesInNewTab?: unknown } {
+function pageAfter(win: FakeWindow, fromScript = 0): { style: Record<string, string>; attributes: Record<string, string>; pageGlobal: Record<string, unknown> } {
   const style: Record<string, string> = {};
-  const document = { documentElement: { style: { setProperty: (name: string, value: string) => (style[name] = value) } } };
+  const attributes: Record<string, string> = {};
+  const document = {
+    documentElement: {
+      style: { setProperty: (name: string, value: string) => (style[name] = value) },
+      setAttribute: (name: string, value: string) => (attributes[name] = value),
+    },
+  };
   const pageGlobal: Record<string, unknown> = {};
   for (const script of win.webContents.scripts.slice(fromScript)) {
     new Function("document", "globalThis", script)(document, pageGlobal);
   }
+  return { style, attributes, pageGlobal };
+}
+
+function rendererState(win: FakeWindow, fromScript = 0): { tint?: string; paneBg?: string; openFilesInNewTab?: unknown } {
+  const { style, pageGlobal } = pageAfter(win, fromScript);
   return { tint: style["--paseo-tint"], paneBg: style["--paseo-pane-bg"], openFilesInNewTab: pageGlobal.__paseoOpenFilesInNewTab };
 }
 
@@ -373,6 +385,67 @@ test("renderer: each page load gets this device's tint, pane glass and new-tab s
   const reloadedFrom = win.webContents.scripts.length;
   win.webContents.emit("dom-ready");
   assert.deepEqual(rendererState(win, reloadedFrom), { tint: "0.4", paneBg: "transparent", openFilesInNewTab: true });
+});
+
+test("renderer: every plugin and part gets an attribute on <html>, defaults for a fresh install", (t) => {
+  const { dir, watchers } = settingsDir(t);
+  const win = makeWindow();
+  loadPvJs(dir, watchers).fireBrowserWindowCreated(win);
+  win.webContents.emit("dom-ready");
+
+  const { attributes } = pageAfter(win);
+  const expected: Record<string, string> = {};
+  for (const plugin of PLUGIN_IDS) {
+    expected[pluginAttribute(plugin)] = "on";
+    for (const part of partSpecs(plugin)) {
+      expected[partAttribute(plugin, part.key)] = part.default;
+    }
+  }
+  assert.deepEqual(attributes, expected);
+  assert.equal(attributes["data-pv-better-paseo-tools"], "flat");
+  assert.equal(attributes["data-pv-genui-card"], "glass");
+  assert.equal(attributes["data-pv-genui-callouts"], "stock");
+});
+
+test("renderer: a plugin switch and part modes from the file reach the page; a bad value falls back on its own", (t) => {
+  const { dir, watchers } = settingsDir(t);
+  writeFileSync(
+    join(dir, "paseo-vibrancy.json"),
+    JSON.stringify({
+      plugins: {
+        "better-paseo": { enabled: false, parts: { tools: "stock", thoughts: "borderless", menus: "stock" } },
+        genui: { enabled: "yes", parts: { card: "borderless", panels: 4 } },
+      },
+    }),
+  );
+  const win = makeWindow();
+  loadPvJs(dir, watchers).fireBrowserWindowCreated(win);
+  win.webContents.emit("dom-ready");
+
+  const { attributes } = pageAfter(win);
+  assert.equal(attributes["data-pv-better-paseo"], "off");
+  assert.equal(attributes["data-pv-better-paseo-tools"], "stock");
+  assert.equal(attributes["data-pv-better-paseo-thoughts"], "flat", "borderless is not a mode for thoughts");
+  assert.equal(attributes["data-pv-better-paseo-menus"], "stock");
+  assert.equal(attributes["data-pv-genui"], "on", "a non-boolean switch is on");
+  assert.equal(attributes["data-pv-genui-card"], "borderless");
+  assert.equal(attributes["data-pv-genui-panels"], "glass");
+});
+
+test("renderer: changing a part in the file re-applies its attribute to open windows", async (t) => {
+  const { dir, watchers } = settingsDir(t);
+  const sandbox = loadPvJs(dir, watchers);
+  const win = makeWindow();
+  sandbox.fireBrowserWindowCreated(win);
+  win.webContents.emit("dom-ready");
+  assert.equal(pageAfter(win).attributes["data-pv-genui-tables"], "glass");
+
+  await writeUntil(
+    join(dir, "paseo-vibrancy.json"),
+    JSON.stringify({ plugins: { genui: { enabled: true, parts: { tables: "stock" } } } }),
+    () => pageAfter(win).attributes["data-pv-genui-tables"] === "stock",
+  );
+  assert.equal(pageAfter(win).attributes["data-pv-genui-tables"], "stock", "timed out after 2s waiting for the settings watcher");
 });
 
 test("renderer: pane glass off uses the surface1 token; no settings file gives the defaults", (t) => {
