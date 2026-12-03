@@ -12,13 +12,13 @@ import type { HostPlatform } from "../shared/platform.ts";
 import type { TermMetrics } from "./ghostty.ts";
 import { resourcesDir } from "./layout.ts";
 import { Patcher } from "./patch-engine.ts";
+import { PLUGIN_BUNDLE_HOOK, PLUGIN_SOURCE_CALL } from "./plugin-source.ts";
 import {
   ALPHA_HELPER,
   ARCHIVE_HIDES_STAT,
   BACKDROP_MASKS,
   DIFF_PALETTE,
   DIFF_SCROLL_CLEAR,
-  FRAME_RATE,
   FILE_TAB_REUSE,
   FLOATING_SURFACES_CSS,
   GLASS_SURFACES,
@@ -33,7 +33,8 @@ import {
   NAVIGATOR_BACKDROP,
   OVERLAY_PANEL_FILL,
   PANE,
-  PASEO_STEPPED_INDICATORS,
+  PLUGIN_LOOKS_CSS,
+  PLUGIN_SOURCE_PREFIX,
   RENDERER_PATCHES,
   SCRIM_COLOURS,
   SELECTION_FILLS,
@@ -95,7 +96,6 @@ export function patchRenderer(src: string, term: TermMetrics): { src: string; no
     TERMINAL_DAEMON_BACKGROUND.pattern,
     TERMINAL_DAEMON_BACKGROUND.replacement,
     TERMINAL_DAEMON_BACKGROUND.expect,
-    TERMINAL_DAEMON_BACKGROUND.requires,
   );
   patcher.replaceRe(
     OVERLAY_PANEL_FILL.label,
@@ -165,14 +165,6 @@ export function patchRenderer(src: string, term: TermMetrics): { src: string; no
   for (const { label, pattern, replacement, expect } of GLASS_SURFACES) {
     patcher.replaceRe(label, pattern, replacement, expect);
   }
-  if (patcher.src.includes(PASEO_STEPPED_INDICATORS)) {
-    patcher.notes.push("absent  idle frame rate: Paseo steps its own indicators");
-  } else {
-    for (const { label, pattern, replacement } of FRAME_RATE) {
-      patcher.replaceRe(label, pattern, replacement, 1);
-    }
-  }
-
   patcher.replaceRe(INK_SURFACE0.label, INK_SURFACE0.pattern, INK_SURFACE0.replacement, INK_SURFACE0.expect);
   patcher.sweepRe(HOVER_HIGHLIGHT.label, HOVER_HIGHLIGHT.pattern, HOVER_HIGHLIGHT.replacement);
   patcher.sweepRe(BACKDROP_MASKS.label, BACKDROP_MASKS.pattern, BACKDROP_MASKS.replacement);
@@ -197,6 +189,16 @@ export function patchRenderer(src: string, term: TermMetrics): { src: string; no
     HANDLE_HIGHLIGHT.expect,
   );
   patcher.replaceRe(FILE_TAB_REUSE.label, FILE_TAB_REUSE.pattern, FILE_TAB_REUSE.replacement, FILE_TAB_REUSE.expect);
+
+  patcher.replaceRe(
+    PLUGIN_BUNDLE_HOOK.label,
+    PLUGIN_BUNDLE_HOOK.pattern,
+    PLUGIN_BUNDLE_HOOK.replacement,
+    PLUGIN_BUNDLE_HOOK.expect,
+  );
+  if (patcher.src.includes(`=${PLUGIN_SOURCE_CALL}(`)) {
+    patcher.src = PLUGIN_SOURCE_PREFIX + patcher.src;
+  }
 
   return { src: patcher.src, notes: patcher.notes };
 }
@@ -226,6 +228,8 @@ export function patchIndexHtml(html: string, padding: string): { html: string; n
     const css = FLOATING_SURFACES_CSS.replace("__PADDING__", padding);
     src = src.replace("</head>", `${css}  </head>`);
     notes.push("ok      glass floating surfaces (1x)");
+    src = src.replace("</head>", `${PLUGIN_LOOKS_CSS}  </head>`);
+    notes.push("ok      plugin looks (1x)");
   }
 
   const body = /<body\b[^>]*>/;

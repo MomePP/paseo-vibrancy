@@ -5,7 +5,7 @@
 **A frosted-glass Paseo for macOS and Windows, rebuilt and kept up to date from inside the app.**
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-161616?style=flat-square&labelColor=262626)](LICENSE)
-[![Paseo](https://img.shields.io/badge/paseo-%E2%89%A50.18.0-161616?style=flat-square&labelColor=262626)](https://paseo.sh)
+[![Paseo](https://img.shields.io/badge/paseo-%E2%89%A50.19.0-161616?style=flat-square&labelColor=262626)](https://paseo.sh)
 [![macOS](https://img.shields.io/badge/macOS-Apple%20silicon-161616?style=flat-square&labelColor=262626)](#requirements)
 [![Windows](https://img.shields.io/badge/Windows-11%2022H2%2B-161616?style=flat-square&labelColor=262626)](#requirements)
 
@@ -25,13 +25,13 @@ Paseo's window is opaque, and Electron gives plugins no way to change that. Pase
 - **Glass all the way through**: selected rows and tabs, hover states, menus, dialogs, tooltips, toasts and the diff view are translucent and blurred instead of opaque slabs. Your messages, the composer, its autocomplete and chips, and expanded tool calls share one frosted fill.
 - **Workspace labels on their own line**: label chips sit under the branch in the sidebar instead of squeezing it.
 - **Readable workspace title**: the workspace header title uses Medium weight instead of stock Paseo's thin Light weight.
-- **Calmer while agents run** (Paseo 0.18): spinners and shimmers are stepped instead of animating every frame, which cuts WindowServer load. Paseo 0.19 steps them itself, so builds for it keep Paseo's timing.
-- **WebHID in browser tabs**: when a page in a Paseo browser tab calls `navigator.hid.requestDevice()`, a native dialog lists the matching devices and only the one you pick is granted. Stock Paseo shows no chooser, so the request finds nothing. On by default; switch it off under **Browser**.
+- **Looks for better-paseo and Generative UI**: each plugin gets its own tab with a switch and a row per part. Choose card, glass or flat for better-paseo's tool calls, thoughts and notices, and glass or solid for its code blocks, menus and message bubbles and for Generative UI's cards, code, tables and controls.
+- **WebHID in browser tabs**: when a page in a Paseo browser tab calls `navigator.hid.requestDevice()`, a native dialog lists the matching devices and only the one you pick is granted. Stock Paseo shows no chooser, so the request finds nothing. On by default; switch it off on the **General** tab.
 
 ## Requirements
 
 - macOS on Apple silicon, or Windows 11 22H2 or later
-- [Paseo](https://paseo.sh) 0.18.0 or later, with **Settings > Plugins > Enable plugins** on
+- [Paseo](https://paseo.sh) 0.19.0 or later, with **Settings > Plugins > Enable plugins** on
 - macOS: Xcode Command Line Tools (`xcode-select --install`) for the blur radius and the Liquid Glass materials; without them, the Apple vibrancy materials still work
 
 On Windows 10, or Windows 11 before 22H2, the build refuses to run: those versions lack the blur materials.
@@ -62,7 +62,9 @@ Rebuilding restarts Paseo's daemon, which interrupts any running agents.
 
 Settings are per device: each device's look follows its own settings file, and the Vibrancy screen edits the host picked in its header. If your app is connected to more than one host, changing another host's settings changes that device, not this one.
 
-On a wide desktop or web window, a **Preview** card sits beside the settings and stays in view as you scroll. **Window** draws a sample Paseo window with your material, blur, tint and main pane glass over a sample wallpaper. **Terminal** draws a sample terminal with your font, size, line height, weights, cursor, padding and colours, including the values your Ghostty config sets. It shows terminal changes before you rebuild. The card switches to whichever one the setting you last changed affects. A system material is drawn as an approximate blur.
+The screen is split into tabs: **Appearance**, **Better Paseo**, **Generative UI**, **Terminal**, **General** and **Build**. Build shows a dot when a rebuild or an update is waiting, or when Paseo isn't running the Vibrancy build yet, and the sidebar's update notice opens straight on it. The screen reopens on the tab you left.
+
+On a wide desktop or web window, a **Preview** card sits beside the settings of the first four tabs and stays in view as you scroll. It draws the sample that matches the tab: a Paseo window with your material, blur, tint and main pane glass over a sample wallpaper; a chat with each better-paseo part in the look you picked, and a menu standing for the floating part you last changed; a Generative UI card with its panels, code, table, inputs, badges, callout, app block and queue pill; or a terminal with your font, size, line height, weights, cursor, padding and colours, including the values your Ghostty config sets, before you rebuild. A system material is drawn as an approximate blur.
 
 ### Appearance
 
@@ -75,21 +77,44 @@ Applied live on that host's device, without a restart. The first build after upd
 | Tint | 0 - 100% | 85% | How much of the theme colour washes over the blur. Off with `none` on Windows, where nothing shows through. |
 | Main pane glass | on / off | on | Extends the glass behind chats and editors; off keeps the main pane solid. |
 
-### Tabs
+### Better Paseo
 
-Applied live on that host's device, without a restart. The first build after updating the plugin is needed to carry the patch this toggle relies on.
+Choose how [better-paseo](https://github.com/RoundRedDot/better-paseo)'s parts look. Most rows change as soon as you pick them. A **Flat** look, and the **Restyle Better Paseo** switch when it was off as the plugin loaded, apply when the plugin next loads: press **Reload** at the bottom of the section. A line under each row says whether the change reached that version of better-paseo. The first build after updating this plugin is needed to carry it, and a better-paseo update that changes the code a row looks for shows that row as not applied; the rest still work.
 
-| Control | Range | Default | Effect |
+| Control | Choices | Default | Effect |
 | --- | --- | --- | --- |
-| Open files in a new tab | on / off | off | Clicking a file in Files, or opening one from Changes, always opens a new tab instead of replacing the focused unmodified file tab. Off keeps stock Paseo behaviour. |
+| Restyle Better Paseo | on / off | on | Off leaves every row below as better-paseo draws it, except that its menus, hover cards, selection bar, details panel, tasks board tips and floating buttons stay opaque, as with Solid: this build clears the colour better-paseo fills them from, so drawn as it draws them they would be see-through. |
+| Tool calls | Card, Glass, Flat | Flat | Card is better-paseo's filled card. Glass keeps the card with a frosted fill. Flat draws the call as a plain row, with no card. |
+| Thoughts | Card, Glass, Flat | Flat | The same three looks for the agent's reasoning. |
+| Agent notices | Card, Glass, Flat | Flat | The same three looks for the notices an agent posts. |
+| Tool output | Solid, Glass | Glass | The code, file previews and command output inside an opened tool call. |
+| Code blocks | Solid, Glass | Glass | Code blocks in replies. |
+| Codex cards | Solid, Glass | Glass | Codex's file groups, plan cards and result blocks. |
+| Work summary | Solid, Glass | Glass | The Work card and its files list at the end of a turn. |
+| Your message | Solid, Glass | Glass | The bubble around what you typed. |
+| Menus and tooltips | Solid, Glass | Glass | better-paseo's menus, the name tooltips on its buttons, and its pickers. Solid gives them the window's opaque base colour with no blur. |
+| Hover cards | Solid, Glass | Glass | The preview that opens over a link, a file or a tool call. |
+| Selection bar | Solid, Glass | Glass | The bar that appears when you select text, and the copy button for a selected block. |
+| Details panel | Solid, Glass | Glass | The panel that shows a turn's details, docked, floating or as a drawer. |
+| Tasks board tips | Solid, Glass | Glass | The tips and notes on the tasks board. |
+| Buttons over content | Solid, Glass | Glass | The small buttons that float over the chat, such as the jump to the latest message and the image expand button. |
 
-### Browser
+### Generative UI
 
-Applied live on that host's device, without a restart. The first build after updating the plugin is needed to carry the chooser this toggle switches.
+Choose how [Generative UI](https://github.com/anh-chu/paseo-plugin-genui)'s cards and controls look. These rows work like Better Paseo's: a line under each says whether it reached the loaded version, and **Reload** applies the switch after it was off.
 
-| Control | Range | Default | Effect |
+| Control | Choices | Default | Effect |
 | --- | --- | --- | --- |
-| WebHID device chooser | on / off | on | When a page in a browser tab asks for a HID device, a dialog lists the devices it asked for and grants only the one you pick, until Paseo quits. Off keeps stock Paseo behaviour: the request finds no device. |
+| Restyle Generative UI | on / off | on | Off leaves every row below as the plugin draws it. |
+| Outer card | Solid, Glass, Borderless | Glass | The card around a whole block. Borderless drops its fill and its border, so the content sits on the chat. |
+| Inner cards and panels | Solid, Glass | Glass | Cards inside a card, and the panels most components draw: charts, plans, boards, calendars, diagrams and the rest. |
+| Code and logs | Solid, Glass | Glass | Code, diffs, logs, stack traces and JSON. |
+| Tables | Solid, Glass | Glass | Tables and editable tables. |
+| Inputs and buttons | Solid, Glass | Glass | Text boxes, sliders, toggles, choices, buttons and forms. |
+| Badges and chips | Solid, Glass | Glass | Badges and file chips. |
+| App blocks | Solid, Glass | Glass | The frame around a mini-app and the colours it gets for its own cards. |
+| Queue pill | Solid, Glass | Glass | The buttons in the queued-reply pop-over above the composer. |
+| Callouts | Tinted, Glass | Tinted | Tinted is the plugin's own fill. Glass uses the frosted fill instead. |
 
 ### Terminal
 
@@ -110,6 +135,15 @@ With **Follow Ghostty config** on, a key set in `~/.config/ghostty/config` wins 
 
 Oxocarbon terminal colours pair with [paseo-oxocarbon](https://github.com/MomePP/paseo-oxocarbon), which matches the rest of the app.
 
+### General
+
+Applied live on that host's device, without a restart. The first build after updating the plugin is needed to carry the patches these toggles rely on.
+
+| Control | Range | Default | Effect |
+| --- | --- | --- | --- |
+| Open files in a new tab | on / off | off | Clicking a file in Files, or opening one from Changes, always opens a new tab instead of replacing the focused unmodified file tab. Off keeps stock Paseo behaviour. |
+| WebHID device chooser | on / off | on | When a page in a browser tab asks for a HID device, a dialog lists the devices it asked for and grants only the one you pick, until Paseo quits. Off keeps stock Paseo behaviour: the request finds no device. |
+
 ### Build
 
 The **Build** card shows the running and latest Paseo versions, plus the report from the last build:
@@ -127,7 +161,7 @@ A sidebar notice appears when a newer Paseo release exists, or when the plugin h
 - The plugin's server half downloads the matching Paseo release and verifies it. On macOS that is twice: by checksum, and by Paseo's Developer ID signature. Paseo's Windows builds are unsigned, so on Windows the only check is the SHA-256 checksum GitHub records for the release file.
 - It then patches a copy and adds a small main-process hook. On macOS it also adds a native blur module and signs the copy ad-hoc; on Windows the hook sets a Windows 11 backdrop material, and the build first checks that Paseo still loads a modified `app.asar`.
 - macOS refuses to launch a modified bundle that still carries Paseo's original signature, and on Windows the installed Paseo would undo the patches the next time it updates itself, so the copy lives separately and updates through the plugin. Paseo's own updater is switched off inside the copy.
-- Every patch is matched by content. If a Paseo release moves one, the build report lists it as `MISSED` and the rest still apply. A patch for something that release doesn't have, such as a surface it removed, is listed as `absent` instead.
+- Every patch is matched by content. If a Paseo release moves one, the build report lists it as `MISSED` and the rest still apply.
 
 ## Files
 

@@ -3,7 +3,7 @@
 Paseo runs from a patched copy at `~/Applications/Paseo-Vibrancy.app`. The
 patches — transparency/vibrancy, oxocarbon ANSI colours (optional), terminal
 metrics from the Terminal settings (optionally overridden by the Ghostty
-config), lower idle frame rates (Paseo 0.18 only) — are applied by this Paseo
+config) — are applied by this Paseo
 plugin (manifest id `paseo-vibrancy`), installed with
 `paseo plugin install github:MomePP/paseo-vibrancy` (or a local clone path)
 and rebuilt from Settings > Plugins > paseo-vibrancy > `…` > Vibrancy inside
@@ -40,7 +40,7 @@ identifier "sh.paseo.desktop" and anchor apple generic and certificate 1[field.1
 ## Layout
 
 ```text
-paseo-plugin.json          { "id": "paseo-vibrancy", "requirements": { "paseo": ">=0.18.0" } }
+paseo-plugin.json          { "id": "paseo-vibrancy", "requirements": { "paseo": ">=0.19.0" } }
 package.json, tsconfig.json
 index.client.tsx            settings screen contribution (renderer)
 index.server.ts             registers the five RPC handlers (daemon subprocess)
@@ -280,8 +280,8 @@ version being built (`cachedPristine`).
    the page instead of docking them; stock fills them from `surfaceSidebar`,
    cleared here, so the chat showed through; they get `var(--paseo-wash-base)`
    after their own `panelStyle`), window chrome payload, terminal metrics + sync, diff
-   palette, diff scroll clear, overlay surfaces (annotate card, toast pill), frame-rate
-   stepping (0.18 only), readable surface0 foregrounds, hover fills, backdrop masks,
+   palette, diff scroll clear, overlay surfaces (annotate card, toast pill), readable
+   surface0 foregrounds, hover fills, backdrop masks,
    trailing scrim, kebab chip/gutter, resize handle, file tab reuse guard
    (`"file"===…nextTarget.kind&&!globalThis.__paseoOpenFilesInNewTab&&…`),
    navigator backdrop
@@ -335,10 +335,7 @@ not just a version bump.
 ## Build is asynchronous (`index.server.ts`)
 
 Paseo's daemon rejects a plugin RPC that runs past its 30 s timeout. A
-rebuild from the cached pristine app takes ~4.5 s (it was ~21.5 s until the
-two synced-loader frame-rate patterns were anchored with `(?<![\w$])`;
-unanchored, each scan retried from every character of the bundle's long
-word runs); an Update (~186 MB download + `ditto` + `codesign --deep`
+rebuild from the cached pristine app takes ~4.5 s; an Update (~186 MB download + `ditto` + `codesign --deep`
 verify + build) routinely blows past 30 s. So `vibrancy.build` never awaits
 the build: it returns `{ok:true}` the instant the job is queued (or
 `{ok:false, error:"build already running"}` if one is already in flight)
@@ -542,40 +539,20 @@ update completing).
   target's executable ended immediately while stock Paseo was still
   quitting and holding the shared userData lock — see "Swap and restart"
   above for the `runningExe` fix.
-- **The supported floor is 0.18.0, so each anchor has one shape.** Entries
-  match the 0.18.x bundles (0.18.0, 0.18.1, 0.18.2 verified byte-identical
-  against the pre-floor patcher); shapes of 0.11 to 0.17 (`Object.assign(`
-  object forms, the `tabHovered`/`tabActive` trio, the palette-token
-  selection, the pre-0.16 meta row, the autocomplete detail card) are gone
-  from the tables.
-- **A table entry with `requires: "<marker>"` is noted `absent` instead of
-  `MISSED` when the bundle lacks the marker.** Only
-  `TERMINAL_DAEMON_BACKGROUND` uses it: 0.18.0 and 0.18.1 do not send
-  `terminalDefaultColorsFromTheme` to the daemon, 0.18.2 does.
-- **The frame-rate patch is Paseo 0.18 only.** Paseo 0.19 runs the status
-  ring, synced loader and tool-call shimmer as Web Animations
-  (`useIndicatorLoop`), stepped on a shared 30 frames/s grid
-  (`INDICATOR_STEP_MS`, upstream #11456, #11474, #11564), and holds them
-  while the panel is hidden or the app is in the background. None of
-  `FRAME_RATE`'s five anchors exist there. The owner chose upstream's 30
-  frames/s over lowering `INDICATOR_STEP_MS` to the 0.18 ring's 75 ms
-  (13.3 frames/s, which upstream calls "ticking"). A bundle containing
-  `INDICATOR_STEP_MS` (`PASEO_STEPPED_INDICATORS`) skips `FRAME_RATE` and
-  notes `absent`. The marker is not in `BUILD_TABLES`: on every supported
-  bundle the skip produces the same output as before (0.18 has no marker;
-  on 0.19 the five patterns match nothing), so it must not mark builds
-  stale.
-  Measured 2026-12-03 on the M5 Mac: two hidden isolated Paseo-Vibrancy
-  0.19.0-beta.1 instances on one isolated daemon, one agent running (rings,
-  six-dot loader, elapsed counter; no tool-call shimmer), the idle instance
-  under emulated reduced motion, five alternating rounds of a 20 s CPU
-  window (`ps` cputime deltas) then a 10 s CDP trace (`DrawFrame` count):
-  stock 33.3 ms step 37.5–37.8 frames/s and 16.3–17.6% CPU across the
-  instance's processes (GPU process 12.0–12.4%); 75 ms step 20.8–20.9
-  frames/s and 11.8–12.8% (GPU 8.0–8.2%); reduced motion 3 frames/s and
-  ~2%. Frames add up as ring + loader 6.3 + counter 1. WindowServer was not
-  measured: reading it needs root, and a hidden window is not composited on
-  screen.
+- **The supported floor is 0.19.0, so each anchor has one shape and a missing
+  one is MISSED.** Entries match the 0.19.0 bundle (every patch applies to it);
+  the shapes of 0.18 and earlier are gone from the tables. There is no
+  "absent" note: the `requires` marker that told a bundle without a patch's
+  subject from one whose anchor had moved went with the 0.18 floor
+  (`terminalDefaultColorsFromTheme`, `runPluginClientBundle`).
+- **Idle frame rate is Paseo's own.** Paseo 0.19 runs the status ring, synced
+  loader and tool-call shimmer as Web Animations stepped on a shared 30
+  frames/s grid (`INDICATOR_STEP_MS`, upstream #11456, #11474, #11564), and
+  holds them while the panel is hidden or the app is in the background. This
+  plugin patched them on 0.18 and no longer does. Measured 2026-12-03 on the
+  M5 Mac (two hidden isolated 0.19.0-beta.1 instances, one agent running): a
+  75 ms step instead of the stock 33.3 ms took 16.3-17.6% CPU per instance to
+  11.8-12.8% and 37.5 frames/s to 20.8; the owner kept upstream's step.
 - **A hovered sidebar row's archive button sits left of the kebab, over the
   diff stat** (upstream #8904). Stock fades the stat under the trailing
   scrim, which is transparent here, so `ARCHIVE_HIDES_STAT` turns
@@ -606,7 +583,7 @@ update completing).
 - **The client's SDK imports must exist on the oldest supported host.** The
   plugin client runs against the host Paseo's own SDK modules, so the
   devDependency is pinned to the SDK of the `requirements.paseo` floor
-  (0.18.0). Import UI from `@getpaseo/plugin/client/ui`; the deprecated
+  (0.19.0 today). Import UI from `@getpaseo/plugin/client/ui`; the deprecated
   `client/react-native` entry re-exports it and goes after 2027-04-20.
 - **Plugins get the transparent `surface0` too.** A plugin's theme is
   Paseo's, so a plugin panel filled with `surface0` goes clear under
@@ -773,6 +750,61 @@ update completing).
   `tccutil reset ScreenCapture sh.paseo.desktop`) and granted once more.
   Whether TCC then honours the grant across rebuilds is not yet confirmed
   on a real reset and regrant.
+
+## Plugin looks (better-paseo, genui)
+
+One table, `shared/plugin-looks.ts` (plugin, part key, label, kind, modes, default), drives the settings schema,
+the attributes `pv.js` sets on `<html>` (`data-pv-<plugin>` on/off, `data-pv-<plugin>-<part>` the mode, and
+`data-pv-device`), the generated stylesheet (`server/plugin-looks-css.ts`, `<style id="paseo-vibrancy-plugin-looks">`)
+and the two settings sections on the Vibrancy screen. Two mechanisms:
+
+- **Style rules.** better-paseo's six floating groups (menus, hover cards, selection bar, details panel, board tips,
+  buttons over content) are the old FLOATING_SURFACES_CSS hooks split by part. The default mode's gate matches
+  "no other mode", so the look holds before `pv.js` has set anything. This build clears `surface0`, the colour
+  better-paseo fills those surfaces from, so a floating part that is not glass (Solid) and every one with the
+  plugin's switch off get `var(--paseo-wash-base)` with no blur (`--bg` / `--bc-bar-bg` on the two shadow hosts);
+  `solidFloatingGates` names those two gates. In-flow parts define `--pv-<plugin>-<part>`
+  (`var(--paseo-frost-fill)` for glass, `transparent` plus `-border` for genui's borderless card).
+- **Folded text.** better-paseo folds a long thought and a rendered markdown fence (`FoldedText`) under six bands of
+  the card's own colour, `surfaceCode`, which is opaque, and its "Show all" button takes that colour for its hover.
+  On a glass card the bands read as a dark stripe. In glass (`FOLDED_PARTS` in `server/plugin-looks-css.ts`: code
+  blocks, thoughts) the bands are hidden and the clipped text fades through `mask-image`, the last `1/lines` of the
+  clip (the fade is one line tall, the clip `lines` lines: 10 for a fence, 4 for a thought); the button's hover takes
+  `--paseo-glass-fill`. The rules find the fold by the test ids its id gets (`-text` holding `-measure` then
+  `-fade`, then `-more`) and the card by `[style*="var(--pv-better-paseo-<part>,"]` on its inline fill, so they
+  match only a card drawn through that part's variable, and `:has()` keeps the mask off an unfolded block. The
+  lever checks the four test ids (`STYLE_HOOKS`). Codex writing cards (`surface0` bands) are not covered and were not
+  seen on screen.
+- **Source patches.** `PLUGIN_BUNDLE_HOOK` rewrites Paseo 0.19's `runPluginClientBundle` to run
+  `__paseoPluginSource(pluginId, source)` first. The prefix (`server/plugin-source.ts`, prepended last) holds the
+  tables from `server/plugin-patches.ts` and the helpers the replacements call with numeric part ids. An entry that
+  misses or miscounts is skipped; a throw returns the source untouched. Results land in
+  `globalThis.__paseoPluginPatches[plugin][part]`: `applied`, `partial`, `missed`, or `skipped` (plugin off at load).
+  Replacements have no quotes or backslashes: better-paseo's code sits inside a string literal that Paseo re-quotes.
+  better-paseo: `timelineCard:!0` at three sites becomes `__paseoPluginCard(id)` (false when flat, else the part id),
+  and the shared `timelineCardSurface(tokens)` takes the part id as a second argument and fills through the part's
+  variable. genui keeps identifiers, so a component that reads `useUiRuntime()` gets a runtime whose `surface1` and
+  `surface2` resolve through its part's variable (`__paseoPluginRuntime`); one that takes `theme` as a parameter
+  rebinds it (`__paseoPluginTheme`). Stock on purpose: ErrorLine, LoadingPlaceholder (status lines), the Gallery
+  screen. genui has no pop-up of its own: its diagram pop-out is Paseo's `Modal` (already glass).
+  Tool output also covers a flat tool call's body, which stock fills with `row.outputBg` (the shell output of the
+  default flat look; `!timelineCard&&{backgroundColor:…}`), and clears the fade `AgentMarkdown` draws over a folded
+  subagent body in the same colour (`__paseoPluginClear`: transparent in glass, the colour otherwise). The body shows
+  in glass on screen; the fade was not seen, since no subagent body was in the test timeline.
+- **The screen's statuses** come from this page's global, so they depend on how `data-pv-device` relates to the
+  token `vibrancy.status` reports for its host (`pageRelation`). `pv.js` makes that token once, random, in
+  `paseo-vibrancy-device` beside the settings file (`server/device.ts`); the daemon reads the same file, so a
+  hostname change does not break the match. Equal: the page is the host's, statuses show, and Reload is offered. No
+  attribute (a build older than the token): "Rebuild to apply" while the host's build needs a rebuild. Another
+  token: nothing, since the global would describe another device. A host page with no global at all means the
+  build's plugin hook missed, which a rebuild does not fix.
+- **Plugins are trusted per device.** A plugin whose "app code is blocked here" (Settings > Plugins > the plugin >
+  Allow on this device) is never evaluated, so the transform never sees it. better-paseo hands `ui`/`app` fences to
+  genui only with its own "Let genui render interactive replies" on.
+- **Checking a plugin release:** `node scripts/check-plugin-patches.mjs` compiles the installed plugin as Paseo 0.19
+  does, applies the real transform, and prints every part and patch with hit counts (and whether the patched source
+  still parses, and which genui components paint a surface but are in no part). `--cut <file>` writes the excerpts
+  `test/fixtures/plugins/` holds.
 
 ## Verifying a build outside the GUI
 

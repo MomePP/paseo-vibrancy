@@ -6,6 +6,7 @@ import { join } from "node:path";
 
 import { patchIndexHtml, patchRenderer, rendererPath } from "../server/patch-renderer.ts";
 import { PatchCountError } from "../server/patch-engine.ts";
+import { FLOATING_GROUPS } from "../server/plugin-looks-css.ts";
 import { BUILD_TABLES, PANE, SCRIM_COLOURS } from "../server/renderer-patches.ts";
 import type { TermMetrics } from "../server/ghostty.ts";
 import { resourcesDir } from "../server/layout.ts";
@@ -114,8 +115,10 @@ test("patchIndexHtml rewrites the flash guard into the live color-mix wash and i
   assert.deepEqual(notes, [
     "ok      window wash (1x)",
     "ok      glass floating surfaces (1x)",
+    "ok      plugin looks (1x)",
     "ok      solid floating backdrop (1x)",
   ]);
+  assert.ok(patched.indexOf('<style id="paseo-vibrancy-plugin-looks">') > patched.indexOf('<style id="paseo-vibrancy-floating-surfaces">'));
 });
 
 test("every filter the floating surfaces reference is defined in the patched document's body", () => {
@@ -130,7 +133,8 @@ test("patchIndexHtml reports a MISSED note when the flash guard is absent, witho
   const { notes } = patchIndexHtml("<head></head>", "0 0 0 10px");
   assert.ok(notes[0]!.startsWith("MISSED  window wash"));
   assert.ok(notes[1]!.startsWith("ok      glass floating surfaces"));
-  assert.ok(notes[2]!.startsWith("MISSED  solid floating backdrop"));
+  assert.ok(notes[2]!.startsWith("ok      plugin looks"));
+  assert.ok(notes[3]!.startsWith("MISSED  solid floating backdrop"));
 });
 
 test("patchRenderer swaps the resize handle's accent to the subtle token in both occurrences", () => {
@@ -141,20 +145,6 @@ test("patchRenderer swaps the resize handle's accent to the subtle token in both
   assert.ok(patched.includes("{backgroundColor:t.colors.surface4}],[v,t.colors.surface4]"));
   assert.ok(!patched.includes("t.colors.accent"));
   assert.ok(notes.some((n) => n.startsWith("ok      subtle resize handle")));
-});
-
-test("patchRenderer patches the synced loader tick and kick behind a long word run in well under a second", () => {
-  // 80k chars took the unanchored patterns ~6 s each; anchored they take < 1 ms.
-  const src =
-    "x".repeat(80_000) +
-    ";a.value!==b&&(a.value=b),requestAnimationFrame(c);d.value=e.value,requestAnimationFrame(f)";
-  const started = performance.now();
-  const { src: patched, notes } = patchRenderer(src, DEFAULT_TERM);
-  const elapsed = performance.now() - started;
-  assert.ok(patched.endsWith(";a.value!==b&&(a.value=b),setTimeout(c,80);d.value=e.value,setTimeout(f,80)"));
-  assert.ok(notes.includes("ok      idle frame rate: synced loader tick (1x)"));
-  assert.ok(notes.includes("ok      idle frame rate: synced loader kick (1x)"));
-  assert.ok(elapsed < 1000, `took ${elapsed.toFixed(0)} ms`);
 });
 
 function fileTabReuseFn(o: string): string {
@@ -416,7 +406,6 @@ const DAEMON_HEX_COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
 const TERMINAL_THEMES =
   "function L(t){return{colors:{terminal:{background:t.surface0,foreground:t.foreground,cursor:t.foreground}}}}" +
   "function D(t){return{colors:{terminal:{background:t.surface0,foreground:t.foreground,cursor:t.foreground}}}}";
-// Paseo 0.18.2's `terminalDefaultColorsFromTheme`.
 const DAEMON_COLORS =
   "e.terminalDefaultColorsFromTheme=n;" +
   "function n(o){return{foreground:o.foreground,background:o.background,cursor:o.cursor}}";
@@ -461,9 +450,9 @@ test("patchRenderer leaves a translucent terminal background the theme itself ch
   assert.equal(colors.background, "#16161680");
 });
 
-test("patchRenderer notes the daemon's terminal colours as absent on a Paseo that never sends them", () => {
+test("patchRenderer records MISSED when the bundle has no daemon terminal colours to patch", () => {
   const { notes } = patchedTerminal(TERMINAL_THEMES);
-  assert.ok(notes.includes("absent  terminal default colours for the daemon: not in this Paseo"));
+  assert.ok(notes.includes("MISSED  terminal default colours for the daemon: target not found"));
 });
 
 test("patchRenderer records MISSED when the daemon's terminal colours change shape", () => {
@@ -520,53 +509,67 @@ test("patchRenderer records MISSED when MobilePanelOverlay's style array changes
   assert.ok(!src.includes("paseo-wash-base"));
 });
 
-function floatingSurfaceRules(): Array<[string, string]> {
+function stylesheetRules(id: string): Array<[string, string]> {
   const { html } = patchIndexHtml("<head></head><body></body>", "0");
-  const css = html.match(/<style id="paseo-vibrancy-floating-surfaces">([\s\S]*?)<\/style>/)![1]!.replace(/\/\*[\s\S]*?\*\//g, "");
+  const css = html.match(new RegExp(`<style id="${id}">([\\s\\S]*?)</style>`))![1]!.replace(/\/\*[\s\S]*?\*\//g, "");
   return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m): [string, string] => [m[1]!.trim(), m[2]!]);
 }
 
-for (const testId of ["details-drawer", "details-floating", "details-side"]) {
-  test(`the floating surfaces stylesheet gives better-paseo's ${testId} panel the overlay fill over a solid blurred backdrop`, () => {
-    const rule = floatingSurfaceRules().find(([selector]) => selector.includes(`[data-testid="${testId}"]`));
+const floatingSurfaceRules = () => stylesheetRules("paseo-vibrancy-floating-surfaces");
+const pluginLooksRules = () => stylesheetRules("paseo-vibrancy-plugin-looks");
+
+function isList(selector: string): string[] {
+  return selector.slice(selector.indexOf(":is(") + 4, -1).split(",\n").map((part) => part.trim());
+}
+
+const FLOATING_GATE = ':root:not([data-pv-better-paseo="off"])';
+
+for (const [testId, part] of [
+  ["details-drawer", "details-panel"],
+  ["details-floating", "details-panel"],
+  ["details-side", "details-panel"],
+] as const) {
+  test(`the plugin looks stylesheet gives better-paseo's ${testId} panel the overlay fill over a solid blurred backdrop, under ${part}`, () => {
+    const rule = pluginLooksRules().find(([selector]) => selector.includes(`[data-testid="${testId}"]`));
     assert.ok(rule, `${testId} is in a rule`);
+    assert.ok(rule[0].startsWith(`${FLOATING_GATE}:not([data-pv-better-paseo-${part}="stock"]) :is(`), rule[0]);
     assert.match(rule[1], /background-color:\s*var\(--paseo-overlay-fill\)\s*!important/);
     assert.match(rule[1], /backdrop-filter:[^;]*url\(#paseo-vibrancy-solid-backdrop\)\s*!important/);
   });
 }
 
-test("the floating surfaces stylesheet gives better-paseo's link card the overlay fill through --bg and a solid blurred backdrop", () => {
-  const rule = floatingSurfaceRules().find(([selector]) => selector.includes("[data-bclinkcard]"));
+test("the plugin looks stylesheet gives better-paseo's link card the overlay fill through --bg and a solid blurred backdrop, under hover cards", () => {
+  const rule = pluginLooksRules().find(([selector]) => selector.endsWith("[data-bclinkcard]"));
   assert.ok(rule, "[data-bclinkcard] is in a rule");
+  assert.ok(rule[0].startsWith(`${FLOATING_GATE}:not([data-pv-better-paseo-hover-cards="stock"]) `), rule[0]);
   assert.match(rule[1], /--bg:\s*var\(--paseo-overlay-fill\)\s*!important/);
   assert.match(rule[1], /backdrop-filter:[^;]*url\(#paseo-vibrancy-solid-backdrop\)\s*!important/);
 });
 
-for (const hook of [
-  '[data-testid="work-step-sticky-fill"]',
-  '[data-testid="timeline-image-expand"]:not(:active)',
-  '[data-testid="preview-line-numbers"][style*="position: sticky"]',
-  '[popover]:not([data-testid]) > div:has(> div > div > [role="radiogroup"])',
-  '[popover]:not([data-testid]):has(> div > div > input)',
-]) {
-  test(`the floating surfaces stylesheet gives better-paseo's ${hook} the overlay fill over a solid blurred backdrop`, () => {
-    const rule = floatingSurfaceRules().find(([selector]) => selector.split(",\n").some((s) => s.trim() === hook));
+for (const [hook, part] of [
+  ['[data-testid="work-step-sticky-fill"]', "details-panel"],
+  ['[data-testid="timeline-image-expand"]:not(:active)', "floating-buttons"],
+  ['[data-testid="preview-line-numbers"][style*="position: sticky"]', "floating-buttons"],
+  ['[popover]:not([data-testid]) > div:has(> div > div > [role="radiogroup"])', "menus"],
+  ['[popover]:not([data-testid]):has(> div > div > input)', "menus"],
+  ['[data-bcroot] :is([role="button"], [role="img"]) + div > div[style*="box-shadow"]:has(> div[dir="auto"]:only-child)', "menus"],
+] as const) {
+  test(`the plugin looks stylesheet gives better-paseo's ${hook} the overlay fill over a solid blurred backdrop, under ${part}`, () => {
+    const rule = pluginLooksRules().find(([selector]) => isList(selector).includes(hook));
     assert.ok(rule, `${hook} is in a rule`);
+    assert.ok(rule[0].startsWith(`${FLOATING_GATE}:not([data-pv-better-paseo-${part}="stock"]) :is(`), rule[0]);
     assert.match(rule[1], /background-color:\s*var\(--paseo-overlay-fill\)\s*!important/);
     assert.match(rule[1], /backdrop-filter:[^;]*url\(#paseo-vibrancy-solid-backdrop\)\s*!important/);
   });
 }
 
-const PASEO_0_19_0_BETA_1_INDICATOR_MODULE =
-  '__d(function(g,r,i,a,m,e,d){"use strict";Object.defineProperty(e,\'__esModule\',{value:!0}),' +
-  'Object.defineProperty(e,"INDICATOR_STEP_MS",{enumerable:!0,get:function(){return t}}),' +
-  "e.getIndicatorSteps=function(n){return Math.max(1,Math.round(n/t))};const t=33.333333333333336},4705,[]);";
-
-test("patchRenderer leaves Paseo 0.19's own indicator stepping alone and notes the frame rate as absent, not MISSED", () => {
-  const { src, notes } = patchRenderer(PASEO_0_19_0_BETA_1_INDICATOR_MODULE, DEFAULT_TERM);
-  assert.ok(src.endsWith(`\n${PASEO_0_19_0_BETA_1_INDICATOR_MODULE}`));
-  assert.deepEqual(
-    notes.filter((n) => n.includes("idle frame rate")),
-    ["absent  idle frame rate: Paseo steps its own indicators"],
-  );
+test("Paseo's own floating surfaces stay in the floating-surfaces stylesheet, and none of better-paseo's are left in it", () => {
+  const selectors = floatingSurfaceRules().map(([selector]) => selector).join("\n");
+  assert.ok(selectors.includes('[role="dialog"]'));
+  for (const group of Object.values(FLOATING_GROUPS)) {
+    for (const selector of group.selectors) {
+      assert.ok(!selectors.includes(selector), `${selector} moved to the gated rules`);
+    }
+  }
+  assert.ok(!selectors.includes("data-bc"));
 });

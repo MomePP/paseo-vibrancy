@@ -1,4 +1,13 @@
+import { DEVICE_ATTRIBUTE, PLUGIN_IDS, partSpecs } from "../shared/plugin-looks.ts";
+import { DEVICE_FILE } from "./device.ts";
 import { GLASS_MATERIALS, MAC_MATERIALS, OPEN_FILES_IN_NEW_TAB_GLOBAL, WINDOWS_MATERIALS } from "../shared/vibrancy.ts";
+
+const PLUGIN_LOOKS_JSON = JSON.stringify(
+  PLUGIN_IDS.map((id) => ({
+    id,
+    parts: partSpecs(id).map((part) => ({ key: part.key, modes: part.modes, default: part.default })),
+  })),
+);
 
 /**
  * `PV_JS` is the CommonJS source written to the patched copy's resources
@@ -37,6 +46,29 @@ function clampNumber(value, fallback, min, max) {
   return Math.min(max, Math.max(min, value));
 }
 
+var PLUGIN_LOOKS = ${PLUGIN_LOOKS_JSON};
+
+function isObject(value) {
+  return value !== null && typeof value === "object";
+}
+
+// Each plugin and part falls back on its own, as the settings schema does.
+function parsePluginLooks(raw) {
+  var input = isObject(raw) ? raw : {};
+  return PLUGIN_LOOKS.map(function (plugin) {
+    var given = isObject(input[plugin.id]) ? input[plugin.id] : {};
+    var givenParts = isObject(given.parts) ? given.parts : {};
+    return {
+      id: plugin.id,
+      enabled: typeof given.enabled === "boolean" ? given.enabled : true,
+      parts: plugin.parts.map(function (part) {
+        var mode = givenParts[part.key];
+        return { key: part.key, mode: part.modes.indexOf(mode) !== -1 ? mode : part.default };
+      }),
+    };
+  });
+}
+
 function parseVibrancy(raw) {
   var input = raw && typeof raw === "object" ? raw : {};
   return {
@@ -46,6 +78,7 @@ function parseVibrancy(raw) {
     paneGlass: typeof input.paneGlass === "boolean" ? input.paneGlass : DEFAULTS.paneGlass,
     openFilesInNewTab: typeof input.openFilesInNewTab === "boolean" ? input.openFilesInNewTab : DEFAULTS.openFilesInNewTab,
     webHidChooser: typeof input.webHidChooser === "boolean" ? input.webHidChooser : DEFAULTS.webHidChooser,
+    plugins: parsePluginLooks(input.plugins),
   };
 }
 
@@ -100,6 +133,27 @@ try {
 
   var settingsPath = path.join(app.getPath("userData"), "paseo-vibrancy.json");
 
+  // Names this device, so the Vibrancy screen can tell its host from another one (see server/device.ts).
+  // Made once, so it survives a change of hostname.
+  var deviceFile = path.join(path.dirname(settingsPath), ${JSON.stringify(DEVICE_FILE)});
+  var deviceToken = (function () {
+    try {
+      var saved = fs.readFileSync(deviceFile, "utf8").trim();
+      if (saved) {
+        return saved;
+      }
+    } catch (deviceReadErr) {
+      /* no file yet */
+    }
+    var made = require("crypto").randomBytes(8).toString("hex");
+    try {
+      fs.writeFileSync(deviceFile, made, "utf8");
+    } catch (deviceWriteErr) {
+      /* the screen then cannot match this page to its host, which it treats as another device */
+    }
+    return made;
+  })();
+
   function readSettings() {
     try {
       var raw = fs.readFileSync(settingsPath, "utf8");
@@ -142,11 +196,31 @@ try {
   }
 
   var NEW_TAB_GLOBAL = ${JSON.stringify(OPEN_FILES_IN_NEW_TAB_GLOBAL)};
+  var DEVICE_ATTRIBUTE = ${JSON.stringify(DEVICE_ATTRIBUTE)};
+
+  // One attribute per plugin ("on"/"off") and one per part (its mode) on <html>;
+  // the stylesheet and the patched plugins' own code read them, so a change shows without a rebuild.
+  function pluginAttributes(plugins) {
+    var attributes = [];
+    plugins.forEach(function (plugin) {
+      attributes.push(["data-pv-" + plugin.id, plugin.enabled ? "on" : "off"]);
+      plugin.parts.forEach(function (part) {
+        attributes.push(["data-pv-" + plugin.id + "-" + part.key, part.mode]);
+      });
+    });
+    return attributes;
+  }
 
   function rendererScript(settings) {
     return (
       "(function () {" +
       "var style = document.documentElement.style;" +
+      "document.documentElement.setAttribute(" + JSON.stringify(DEVICE_ATTRIBUTE) + ", " + JSON.stringify(deviceToken) + ");" +
+      pluginAttributes(settings.plugins)
+        .map(function (attribute) {
+          return "document.documentElement.setAttribute(" + JSON.stringify(attribute[0]) + ", " + JSON.stringify(attribute[1]) + ");";
+        })
+        .join("") +
       "style.setProperty('--paseo-tint', " + JSON.stringify(String(IS_WINDOWS && settings.material === "none" ? 1 : settings.tint)) + ");" +
       "style.setProperty('--paseo-pane-bg', " +
       JSON.stringify(settings.paneGlass ? "transparent" : "var(--colors-surface1)") +

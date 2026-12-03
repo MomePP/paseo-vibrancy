@@ -12,6 +12,9 @@
 
 import { ANSI_COLOURS, PALETTE_COLOURS } from "../shared/ansi.ts";
 import { OPEN_FILES_IN_NEW_TAB_GLOBAL } from "../shared/vibrancy.ts";
+import { PLUGIN_PATCHES } from "./plugin-patches.ts";
+import { pluginLooksCss } from "./plugin-looks-css.ts";
+import { PLUGIN_BUNDLE_HOOK, pluginSourcePrefix } from "./plugin-source.ts";
 
 type TableReplacer = string | ((...match: string[]) => string);
 
@@ -19,8 +22,6 @@ export type RendererPatch = { label: string; old: string; replacement: string; e
 export type ReTableEntry = { label: string; pattern: RegExp; replacement: TableReplacer };
 export type ExpectedReTableEntry = ReTableEntry & {
   expect: number;
-  /** Text present only in some supported Paseo builds; without it the patch is noted `absent`, not MISSED. */
-  requires?: string;
 };
 
 // --- the look (fixed) -------------------------------------------------------
@@ -356,6 +357,8 @@ export const ALPHA_HELPER =
   "var __paseoSolidHex=function(h){" +
   "return/^#[0-9a-f]{6}00$/i.test(h)?String(h).slice(0,7):h};\n";
 
+export const PLUGIN_SOURCE_PREFIX = pluginSourcePrefix(PLUGIN_PATCHES);
+
 // The four large-area surface tokens (surface0, background, sidebar,
 // workspace), alpha 0 always.
 // Patches the theme factories' *outputs*, not the palettes feeding them:
@@ -396,10 +399,10 @@ export const SURFACE_PATCHES: ExpectedReTableEntry[] = [
   },
 ];
 
-// Paseo 0.18.2 and later send `colors.terminal` to the daemon as the terminal's
-// default colours; the daemon derives OSC 10/11 and COLORFGBG from them. The
-// cleared `#rrggbb00` background would read as translucent there, so the daemon
-// gets the opaque colour instead. 0.18.0 and 0.18.1 do not send them.
+// Paseo sends `colors.terminal` to the daemon as the terminal's default colours;
+// the daemon derives OSC 10/11 and COLORFGBG from them. The cleared `#rrggbb00`
+// background would read as translucent there, so the daemon gets the opaque
+// colour instead.
 export const TERMINAL_DAEMON_BACKGROUND: ExpectedReTableEntry = {
   label: "terminal default colours for the daemon",
   pattern:
@@ -407,7 +410,6 @@ export const TERMINAL_DAEMON_BACKGROUND: ExpectedReTableEntry = {
   replacement:
     "function $1($2){return{foreground:$2.foreground,background:__paseoSolidHex($2.background),cursor:$2.cursor}}",
   expect: 1,
-  requires: "terminalDefaultColorsFromTheme",
 };
 
 // `MobilePanelOverlay` panels in the "overlay" presentation (compact window,
@@ -576,63 +578,6 @@ export const GLASS_SURFACES: ExpectedReTableEntry[] = [
   },
 ];
 
-// A transparent window cannot be occlusion-culled, so every frame Paseo
-// presents costs WindowServer real CPU — measured ~48% WindowServer / ~85%
-// GPU idle with an agent running, dropping to 2%/… once the renderer's
-// frames stopped. Three animations keep the pipeline busy on unrelated
-// periods that rarely coalesce; each is stepped/slowed independently so a
-// spinner still looks like a spinner, just at a lower frame rate. Values are
-// the first (gentler) of two measured rounds. Upstream: getpaseo/paseo #4634
-// (loader), #3692 (rings).
-//
-// Paseo 0.18 only: 0.19 steps all three itself (upstream #11456, #11474,
-// #11564), so patchRenderer skips this table for a bundle containing
-// PASEO_STEPPED_INDICATORS.
-export const RING_STEPS = 12;
-export const RING_SLOWDOWN = 1; // 900ms per turn, 12 positions: 13.3 frames/s
-export const LOADER_SLOWDOWN = 1; // 950ms per cycle, six dots: 6.3 writes/s
-export const LOADER_POLL_MS = 80; // ~half of the 158ms step
-export const SHIMMER_STEPS = 16;
-export const SHIMMER_SLOWDOWN = 1; // 1.024s per sweep, 16 steps: 15.6 frames/s
-
-export const FRAME_RATE: ReTableEntry[] = [
-  {
-    label: "idle frame rate: status ring",
-    pattern:
-      /duration:([A-Za-z_$][\w$]*)\.STATUS_RING_PERIOD_MS,easing:"linear",iterations:Number\.POSITIVE_INFINITY/g,
-    replacement: `duration:${RING_SLOWDOWN}*$1.STATUS_RING_PERIOD_MS,easing:"steps(${RING_STEPS})",iterations:Number.POSITIVE_INFINITY`,
-  },
-  {
-    label: "idle frame rate: synced loader cycle",
-    pattern: /SYNCED_LOADER_DURATION_MS:950,/g,
-    replacement: `SYNCED_LOADER_DURATION_MS:${950 * LOADER_SLOWDOWN},`,
-  },
-  // The lookbehind keeps the unanchored identifier from being retried at every
-  // character inside long word runs: without it these two scans alone took
-  // ~5 s each on the 22 MB bundle, blocking the plugin server.
-  {
-    label: "idle frame rate: synced loader tick",
-    pattern:
-      /(?<![\w$])([A-Za-z_$][\w$]*)\.value!==([A-Za-z_$][\w$]*)&&\(\1\.value=\2\),requestAnimationFrame\(([A-Za-z_$][\w$]*)\)/g,
-    replacement: `$1.value!==$2&&($1.value=$2),setTimeout($3,${LOADER_POLL_MS})`,
-  },
-  {
-    label: "idle frame rate: synced loader kick",
-    pattern: /(?<![\w$])([A-Za-z_$][\w$]*)\.value=([A-Za-z_$][\w$]*)\.value,requestAnimationFrame\(([A-Za-z_$][\w$]*)\)/g,
-    replacement: `$1.value=$2.value,setTimeout($3,${LOADER_POLL_MS})`,
-  },
-  {
-    label: "idle frame rate: tool-call shimmer",
-    pattern: /\$\{([A-Za-z_$][\w$]*)\.shimmerDuration\}s linear infinite/g,
-    // Built with concatenation, not a template literal: the replacement text
-    // must contain a literal `${` for String.replace to leave untouched —
-    // `${` inside a backtick template would instead open JS interpolation.
-    replacement: "$${$1.shimmerDuration*" + SHIMMER_SLOWDOWN + "}s steps(" + SHIMMER_STEPS + ") infinite",
-  },
-];
-
-export const PASEO_STEPPED_INDICATORS = "INDICATOR_STEP_MS";
-
 // --- terminal metrics --------------------------------------------------------
 
 // The constructor keys from cursorStyle to lineHeight as one anchor, unique
@@ -713,62 +658,6 @@ export const FLOATING_SURFACES_CSS = `
       [data-menu-surface="true"] {
         -webkit-app-region: initial !important;
       }
-      /* better-paseo's name tooltip has no test id or name: it is the
-         lone-text bubble in a top-layer [popover] (which Paseo itself never
-         opens), or, where nothing clips it, in the slot right after its
-         button inside better-paseo's own root. In that slot only the
-         bubble's inline box-shadow (its tooltipLook) tells it from in-pane
-         content of the same shape, such as an opened system card's body */
-      :is(
-        [data-testid="menu-panel"],
-        [data-testid="menu-submenu-panel"],
-        [data-testid="hover-preview"],
-        [data-testid="toolbar-details-frame"],
-        [data-testid="preview-line-selection-menu"],
-        [data-testid="details-zoom-badge"],
-        [data-testid="details-back-to-latest"]:not(:active),
-        [data-testid="details-drawer"],
-        [data-testid="details-floating"],
-        [data-testid="details-side"],
-        [data-testid="sidebar-floating"],
-        [data-testid="board-tip"],
-        [data-testid="task-card-hint"],
-        [data-testid="task-card-context-details"],
-        [data-testid="detail-context-tip"],
-        [data-testid="detail-tokens-tip"],
-        [data-testid="phone-board-notice"],
-        [data-testid="phone-scroll-bottom"],
-        [data-testid="work-step-sticky-fill"],
-        [data-testid="timeline-image-expand"]:not(:active),
-        [data-testid="preview-line-numbers"][style*="position: sticky"],
-        [popover]:not([data-testid]) > div:has(> div > div > [role="radiogroup"]),
-        [popover]:not([data-testid]):has(> div > div > input),
-        [aria-label="Copy selected block"]:not(:active),
-        div:has(> div > :is([aria-label="Copy as Markdown"], [aria-label="Copy as image"])),
-        [popover]:not([data-testid]) > div:has(> div[dir="auto"]:only-child),
-        [data-bcroot] :is([role="button"], [role="img"]) + div > div[style*="box-shadow"]:has(> div[dir="auto"]:only-child)
-      ) {
-        background-color: ${OVERLAY_FILL} !important;
-        backdrop-filter: ${FLOATING_BLUR} !important;
-        border-color: transparent !important;
-        -webkit-app-region: initial !important;
-      }
-      /* the selection bar draws in a shadow root that reads its fill from a
-         variable on the host; 12px is better-paseo's FLOAT.radius */
-      [data-bcselectionbar] {
-        --bc-bar-bg: ${OVERLAY_FILL} !important;
-        backdrop-filter: ${FLOATING_BLUR} !important;
-        border-radius: 12px !important;
-      }
-      /* better-paseo's link and file hover card: a top-layer shadow-root card
-         whose .card reads its fill from --bg on the host (set inline from
-         surface0). Its host is the card's box, so the blur goes on the host;
-         the 12px radius is the card's own */
-      [data-bclinkcard] {
-        --bg: ${OVERLAY_FILL} !important;
-        backdrop-filter: ${FLOATING_BLUR} !important;
-        border-radius: 12px !important;
-      }
       /* xterm sits flush against the pane edge; FitAddon subtracts this */
       .xterm {
         padding: __PADDING__;
@@ -781,6 +670,8 @@ export const FLOATING_SURFACES_CSS = `
       }
     </style>
 `;
+
+export const PLUGIN_LOOKS_CSS = pluginLooksCss({ fill: OVERLAY_FILL, blur: FLOATING_BLUR });
 
 // The filter FLOATING_BLUR ends on; it must live in the same document as the
 // surfaces, ahead of React's root. `flood-color` is set through `style` so
@@ -819,6 +710,9 @@ export const BUILD_TABLES = {
   FILE_TAB_REUSE,
   WINDOW_CHROME_PAYLOAD,
   ALPHA_HELPER,
+  PLUGIN_BUNDLE_HOOK,
+  PLUGIN_PATCHES,
+  PLUGIN_SOURCE_PREFIX,
   SURFACE_PATCHES,
   TERMINAL_DAEMON_BACKGROUND,
   OVERLAY_PANEL_FILL,
@@ -828,17 +722,11 @@ export const BUILD_TABLES = {
   DIFF_PALETTE,
   DIFF_SCROLL_CLEAR,
   GLASS_SURFACES,
-  RING_STEPS,
-  RING_SLOWDOWN,
-  LOADER_SLOWDOWN,
-  LOADER_POLL_MS,
-  SHIMMER_STEPS,
-  SHIMMER_SLOWDOWN,
-  FRAME_RATE,
   TERMINAL_METRICS,
   TERMINAL_METRICS_SYNC,
   HTML_FLASH_GUARD,
   HTML_WASH_REPLACEMENT,
   FLOATING_SURFACES_CSS,
+  PLUGIN_LOOKS_CSS,
   SOLID_BACKDROP_SVG,
 } as const;

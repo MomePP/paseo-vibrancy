@@ -7,7 +7,9 @@ import { join } from "node:path";
 import { BuildQueue, createHandlers } from "../index.server.ts";
 import { resourcesDir } from "../server/layout.ts";
 import { readSettings, writeSettings } from "../server/settings-file.ts";
+import { DEVICE_FILE, readDeviceToken } from "../server/device.ts";
 import { isVibrancyBuild, runningBundle } from "../server/status.ts";
+import { PLUGIN_LOOK_DEFAULTS } from "../shared/plugin-looks.ts";
 import { TERMINAL_DEFAULTS, VIBRANCY_DEFAULTS, materialsFor } from "../shared/vibrancy.ts";
 import { HOST_PLATFORM } from "../shared/platform.ts";
 import { BUILD_STEPS, buildPlan } from "../shared/build-progress.ts";
@@ -45,6 +47,10 @@ test("writeSettings then readSettings round-trips", () => {
       openFilesInNewTab: false,
       webHidChooser: false,
       terminal: { ...TERMINAL_DEFAULTS, cursorStyle: "block" as const, paddingLeft: 3 },
+      plugins: {
+        ...PLUGIN_LOOK_DEFAULTS,
+        "better-paseo": { enabled: false, parts: { ...PLUGIN_LOOK_DEFAULTS["better-paseo"].parts, tools: "stock" as const } },
+      },
     };
     writeSettings(settings, file);
     assert.deepEqual(readSettings(file), settings);
@@ -446,6 +452,10 @@ test("getSettings/setSettings round-trip through the handlers", async () => {
       openFilesInNewTab: false,
       webHidChooser: false,
       terminal: { ...TERMINAL_DEFAULTS, ansi: "paseo" as const, fontSize: null },
+      plugins: {
+        ...PLUGIN_LOOK_DEFAULTS,
+        genui: { enabled: true, parts: { ...PLUGIN_LOOK_DEFAULTS.genui.parts, card: "borderless" as const } },
+      },
     };
     const written = await handlers.setSettings(settings);
     assert.deepEqual(written, settings);
@@ -468,6 +478,10 @@ test("setSettings narrows a material from the other OS to this host's default, a
     assert.equal(written.tint, 0.4);
     assert.deepEqual(readSettings(join(dir, "paseo-vibrancy.json")), written);
     assert.equal((await handlers.status()).platform, HOST_PLATFORM);
+    assert.equal((await handlers.status()).device, "", "no token until pv.js has made one");
+    writeFileSync(join(dir, DEVICE_FILE), "abc123\n");
+    assert.equal((await handlers.status()).device, "abc123", "the page's data-pv-device is what pv.js saved beside the settings file");
+    assert.equal(readDeviceToken(dir), "abc123");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

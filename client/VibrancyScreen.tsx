@@ -8,16 +8,17 @@
  *
  * Also mounted (via `index.client.tsx`'s conditional `addScreen`) as the
  * launch-time "update available" / "rebuild needed" sidebar surface — same
- * component, same `PluginSurfaceProps` shape, so both call sites render the
- * full screen rather than a trimmed-down notice.
+ * component, opened on the Build tab.
  */
 
 import { useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { Text, View } from "react-native";
 
 import type { PluginSurfaceProps } from "@getpaseo/plugin/client";
 import { useRpc } from "@getpaseo/plugin/client";
 import {
+  ScrollView,
   SettingsAction,
   SettingsCard,
   SettingsRow,
@@ -28,15 +29,21 @@ import {
 } from "@getpaseo/plugin/client/ui";
 
 import { BUILD_STEPS } from "../shared/build-progress.ts";
+import { PLUGIN_IDS, PLUGIN_LOOKS, PluginLooksSchema, withPluginLook } from "../shared/plugin-looks.ts";
+import type { PluginId } from "../shared/plugin-looks.ts";
 import { LIQUID_GLASS, VIBRANCY_DEFAULTS, TERMINAL_DEFAULTS, materialsFor } from "../shared/vibrancy.ts";
 import type { Material } from "../shared/vibrancy.ts";
 import type { VibrancySettings } from "../shared/vibrancy.ts";
 import { buildRpc, checkUpdateRpc, getSettingsRpc, setSettingsRpc, statusRpc } from "../shared/rpc.ts";
 import type { VibrancyStatus } from "../shared/rpc.ts";
 import { compareVersions } from "../shared/version.ts";
+import PluginLooksSection from "./PluginLooksSection.tsx";
+import { readPageLooks } from "./plugin-looks-status.ts";
 import Preview from "./Preview.tsx";
-import type { PreviewTab } from "./Preview.tsx";
+import type { PreviewKind } from "./Preview.tsx";
 import RangeRow from "./RangeRow.tsx";
+import Segmented from "./Segmented.tsx";
+import type { SegmentedOption } from "./Segmented.tsx";
 import { useWideHostColumn } from "./wide-host-column.ts";
 
 const SET_SETTINGS_DEBOUNCE_MS = 150;
@@ -85,7 +92,12 @@ const ANSI_OPTIONS = [
   { label: "Paseo default", value: "paseo" as const },
 ];
 
-export default function VibrancyScreen({ theme, layout }: PluginSurfaceProps) {
+type PageTab = "window" | PluginId | "terminal" | "general" | "build";
+
+/** Module state, so the page reopens on the tab it was left on. */
+let openTab: PageTab = "window";
+
+export default function VibrancyScreen({ theme, layout, initialTab }: PluginSurfaceProps & { initialTab?: PageTab }) {
   const toast = useToast();
   const getSettings = useRpc(getSettingsRpc);
   const setSettingsRemote = useRpc(setSettingsRpc);
@@ -93,11 +105,16 @@ export default function VibrancyScreen({ theme, layout }: PluginSurfaceProps) {
   const checkUpdate = useRpc(checkUpdateRpc);
   const build = useRpc(buildRpc);
 
-  const [settings, setSettings] = useState<VibrancySettings>({ ...VIBRANCY_DEFAULTS, terminal: { ...TERMINAL_DEFAULTS } });
+  const [settings, setSettings] = useState<VibrancySettings>({
+    ...VIBRANCY_DEFAULTS,
+    terminal: { ...TERMINAL_DEFAULTS },
+    plugins: PluginLooksSchema.parse(undefined),
+  });
   const [settingsLoaded, setSettingsLoaded] = useState(false);
   const [status, setStatus] = useState<VibrancyStatus | null>(null);
   const [busy, setBusy] = useState(false);
-  const [previewTab, setPreviewTab] = useState<PreviewTab>("window");
+  const [tab, setTabState] = useState<PageTab>(initialTab ?? openTab);
+  const [floatingPart, setFloatingPart] = useState("menus");
   /** Set once `vibrancy.build` queues a job, so polling starts before `status.building` has been fetched. */
   const [buildQueued, setBuildQueued] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -263,17 +280,11 @@ export default function VibrancyScreen({ theme, layout }: PluginSurfaceProps) {
   const latest = status?.latest ?? null;
   const updateAvailable =
     latest !== null && status?.runningVersion != null && compareVersions(latest.version, status.runningVersion) > 0;
-  const updateAppearance = (patch: Partial<VibrancySettings>) => {
-    setPreviewTab("window");
-    updateSettings({ ...settings, ...patch });
-  };
+  const updateAppearance = (patch: Partial<VibrancySettings>) => updateSettings({ ...settings, ...patch });
 
   const appearanceSection = (
     <SettingsSection key="appearance" title="Appearance">
       <SettingsCard>
-        {!runningVibrancyBuild && (
-          <SettingsRow label="Not running the Vibrancy build" hint="Build below to enable live appearance controls." />
-        )}
         <SettingsSelect
           label="Material"
           value={settings.material}
@@ -367,10 +378,8 @@ export default function VibrancyScreen({ theme, layout }: PluginSurfaceProps) {
   const overridden = new Set(Object.keys(ghostty));
   const ghosttyHint = (key: string, hint?: string): string | undefined =>
     overridden.has(key) ? "Set by Ghostty config" : hint;
-  const updateTerminal = (patch: Partial<VibrancySettings["terminal"]>) => {
-    setPreviewTab("terminal");
+  const updateTerminal = (patch: Partial<VibrancySettings["terminal"]>) =>
     updateSettings({ ...settings, terminal: { ...terminal, ...patch } });
-  };
 
   const terminalSection = (
     <SettingsSection key="terminal" title="Terminal">
@@ -567,17 +576,64 @@ export default function VibrancyScreen({ theme, layout }: PluginSurfaceProps) {
     </SettingsSection>
   );
 
-  const settingsSections = [appearanceSection, terminalSection, tabsSection, browserSection, buildSection];
+  const pageLooks = readPageLooks(status?.device ?? "");
+  const pluginSection = (plugin: PluginId) => (
+    <PluginLooksSection
+      key={plugin}
+      plugin={plugin}
+      look={settings.plugins[plugin]}
+      disabled={appearanceDisabled}
+      report={pageLooks.report}
+      page={pageLooks.page}
+      rebuildNeeded={needsRebuild}
+      onReload={pageLooks.reload}
+      onEnabledChange={(id, enabled) => updateSettings({ ...settings, plugins: withPluginLook(settings.plugins, id, { enabled }) })}
+      onModeChange={(id, part, mode) => {
+        if (PLUGIN_LOOKS[id].parts.some((spec) => spec.key === part && spec.kind === "floating")) {
+          setFloatingPart(part);
+        }
+        updateSettings({ ...settings, plugins: withPluginLook(settings.plugins, id, { part, mode }) });
+      }}
+    />
+  );
+
+  const tabSections: Readonly<Record<PageTab, ReactNode>> = {
+    window: appearanceSection,
+    "better-paseo": pluginSection("better-paseo"),
+    genui: pluginSection("genui"),
+    terminal: terminalSection,
+    general: [tabsSection, browserSection],
+    build: buildSection,
+  };
+  const notBuilt = status !== null && !runningVibrancyBuild;
+  const tabOptions: readonly SegmentedOption<PageTab>[] = [
+    { value: "window", label: "Appearance" },
+    ...PLUGIN_IDS.map((plugin) => ({ value: plugin, label: PLUGIN_LOOKS[plugin].label })),
+    { value: "terminal", label: "Terminal" },
+    { value: "general", label: "General" },
+    { value: "build", label: "Build", badge: notBuilt || needsRebuild || updateAvailable },
+  ];
+  const previewKind: PreviewKind | null = tab === "general" || tab === "build" ? null : tab;
+  const setTab = (next: PageTab) => {
+    openTab = next;
+    setTabState(next);
+  };
 
   return (
-    <View
-      ref={rootRef}
-      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-      style={twoColumns ? { flexDirection: "row", alignItems: "flex-start", gap: COLUMN_GAP } : undefined}
-    >
-      {twoColumns ? (
-        <>
-          <View style={{ flex: 5, minWidth: 0 }}>{settingsSections}</View>
+    <View ref={rootRef} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: COLUMN_GAP }}>
+        <Segmented theme={theme} value={tab} options={tabOptions} onChange={setTab} />
+      </ScrollView>
+      {notBuilt && tab !== "build" && (
+        <View style={{ marginBottom: COLUMN_GAP }}>
+          <SettingsCard>
+            <SettingsRow label="Not running the Vibrancy build" hint="Build it on the Build tab to enable the live controls." />
+          </SettingsCard>
+        </View>
+      )}
+      {twoColumns && previewKind !== null ? (
+        <View style={{ flexDirection: "row", alignItems: "flex-start", gap: COLUMN_GAP }}>
+          <View style={{ flex: 5, minWidth: 0 }}>{tabSections[tab]}</View>
           {/* A DOM element because React Native's style types have no `position: sticky`. */}
           <div style={{ flex: 4, minWidth: 0, position: "sticky", top: 16 }}>
             <Preview
@@ -586,13 +642,13 @@ export default function VibrancyScreen({ theme, layout }: PluginSurfaceProps) {
               ghostty={ghostty}
               platform={status?.platform ?? "darwin"}
               runningVibrancyBuild={runningVibrancyBuild}
-              tab={previewTab}
-              onTabChange={setPreviewTab}
+              kind={previewKind}
+              floatingPart={floatingPart}
             />
           </div>
-        </>
+        </View>
       ) : (
-        settingsSections
+        tabSections[tab]
       )}
     </View>
   );

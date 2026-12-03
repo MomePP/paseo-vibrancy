@@ -15,11 +15,12 @@
  */
 
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 import type { PluginServerContext } from "@getpaseo/plugin/server";
 import type { PluginCleanup } from "@getpaseo/plugin";
 
+import { readDeviceToken } from "./server/device.ts";
 import { DEFAULT_STAGING, buildFingerprint, buildStaging as buildStagingDefault } from "./server/build.ts";
 import { appExecutable, appVersion, assertWindowsBlurSupported, localAppData } from "./server/layout.ts";
 import { DEFAULT_SETTINGS_FILE, readSettings, writeSettings } from "./server/settings-file.ts";
@@ -140,6 +141,7 @@ export function createHandlers(deps: VibrancyHandlerDeps = {}) {
     const { term, fromGhostty } = resolveTerm(readSettings(settingsFile).terminal, ghosttyPath);
     return {
       platform: HOST_PLATFORM,
+      device: readDeviceToken(dirname(settingsFile)),
       runningVersion,
       runningVibrancyBuild: bundle !== null && isVibrancyBuild(bundle),
       builtFrom: stamp?.version ?? null,
