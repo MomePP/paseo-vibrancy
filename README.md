@@ -25,6 +25,7 @@ Paseo's window is opaque, and Electron gives plugins no way to change that. Pase
 - **Glass all the way through**: selected rows and tabs, hover states, menus, dialogs, tooltips, toasts and the diff view are translucent and blurred instead of opaque slabs. Your messages, the composer, its autocomplete and chips, and expanded tool calls share one frosted fill.
 - **Workspace labels on their own line**: label chips sit under the branch in the sidebar instead of squeezing it.
 - **Readable workspace title**: the workspace header title uses Medium weight instead of stock Paseo's thin Light weight.
+- **Looks for better-paseo and Generative UI**: each plugin gets its own section with a switch and a row per part. Choose card, glass or flat for better-paseo's tool calls, thoughts and notices, and glass or solid for its code blocks, menus and message bubbles and for Generative UI's cards, code, tables and controls.
 - **WebHID in browser tabs**: when a page in a Paseo browser tab calls `navigator.hid.requestDevice()`, a native dialog lists the matching devices and only the one you pick is granted. Stock Paseo shows no chooser, so the request finds nothing. On by default; switch it off under **Browser**.
 
 ## Requirements
@@ -73,6 +74,45 @@ Applied live on that host's device, without a restart. The first build after upd
 | Blur radius | 0 - 60 | 30 | macOS only: background blur behind the window, used when Material is `none`. A Liquid Glass variant on macOS older than 26 falls back to the radius last set here. Windows' materials have a fixed blur. |
 | Tint | 0 - 100% | 85% | How much of the theme colour washes over the blur. Off with `none` on Windows, where nothing shows through. |
 | Main pane glass | on / off | on | Extends the glass behind chats and editors; off keeps the main pane solid. |
+
+### Better Paseo
+
+Choose how [better-paseo](https://github.com/RoundRedDot/better-paseo)'s parts look. Most rows change as soon as you pick them. A **Flat** look, and the **Restyle Better Paseo** switch when it was off as the plugin loaded, apply when the plugin next loads: press **Reload** at the bottom of the section. A line under each row says whether the change reached that version of better-paseo. The first build after updating this plugin is needed to carry it, and a better-paseo update that changes the code a row looks for shows that row as not applied; the rest still work.
+
+| Control | Choices | Default | Effect |
+| --- | --- | --- | --- |
+| Restyle Better Paseo | on / off | on | Off leaves every row below as better-paseo draws it. |
+| Tool calls | Card, Glass, Flat | Flat | Card is better-paseo's filled card. Glass keeps the card with a frosted fill. Flat draws the call as a plain row, with no card. |
+| Thoughts | Card, Glass, Flat | Flat | The same three looks for the agent's reasoning. |
+| Agent notices | Card, Glass, Flat | Flat | The same three looks for the notices an agent posts. |
+| Tool output | Solid, Glass | Glass | The code, file previews and command output inside an opened tool call. |
+| Code blocks | Solid, Glass | Glass | Code blocks in replies. |
+| Codex cards | Solid, Glass | Glass | Codex's file groups, plan cards and result blocks. |
+| Work summary | Solid, Glass | Glass | The Work card and its files list at the end of a turn. |
+| Your message | Solid, Glass | Glass | The bubble around what you typed. |
+| Menus and tooltips | Glass, Stock | Glass | better-paseo's menus, the name tooltips on its buttons, and its pickers. Stock leaves them as better-paseo draws them. |
+| Hover cards | Glass, Stock | Glass | The preview that opens over a link, a file or a tool call. |
+| Selection bar | Glass, Stock | Glass | The bar that appears when you select text, and the copy button for a selected block. |
+| Details panel | Glass, Stock | Glass | The panel that shows a turn's details, docked, floating or as a drawer. |
+| Tasks board tips | Glass, Stock | Glass | The tips and notes on the tasks board. |
+| Buttons over content | Glass, Stock | Glass | The small buttons that float over the chat, such as the jump to the latest message and the image expand button. |
+
+### Generative UI
+
+Choose how [Generative UI](https://github.com/anh-chu/paseo-plugin-genui)'s cards and controls look. These rows work like Better Paseo's: a line under each says whether it reached the loaded version, and **Reload** applies the switch after it was off.
+
+| Control | Choices | Default | Effect |
+| --- | --- | --- | --- |
+| Restyle Generative UI | on / off | on | Off leaves every row below as the plugin draws it. |
+| Outer card | Solid, Glass, Borderless | Glass | The card around a whole block. Borderless drops its fill and its border, so the content sits on the chat. |
+| Inner cards and panels | Solid, Glass | Glass | Cards inside a card, and the panels most components draw: charts, plans, boards, calendars, diagrams and the rest. |
+| Code and logs | Solid, Glass | Glass | Code, diffs, logs, stack traces and JSON. |
+| Tables | Solid, Glass | Glass | Tables and editable tables. |
+| Inputs and buttons | Solid, Glass | Glass | Text boxes, sliders, toggles, choices, buttons and forms. |
+| Badges and chips | Solid, Glass | Glass | Badges and file chips. |
+| App blocks | Solid, Glass | Glass | The frame around a mini-app and the colours it gets for its own cards. |
+| Queue pill | Solid, Glass | Glass | The buttons in the queued-reply pop-over above the composer. |
+| Callouts | Tinted, Glass | Tinted | Tinted is the plugin's own fill. Glass uses the frosted fill instead. |
 
 ### Tabs
 
