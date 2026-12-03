@@ -125,10 +125,10 @@ function previewHint(kind: PreviewKind, settings: VibrancySettings, runningVibra
           ]
         : [
             !settings.plugins[kind].enabled
-              ? `Restyle is off, so every part draws as ${PLUGIN_LOOKS[kind].label} does.`
+              ? `Restyle is off, so every part draws as ${PLUGIN_LOOKS[kind].label} does${kind === "better-paseo" ? ", with its floating parts kept opaque" : ""}.`
               : kind === "better-paseo"
-                ? "Glass and Solid show in Paseo as you pick them; Card and Flat apply after Reload."
-                : "Most changes show in Paseo as you pick them.",
+                ? "Most changes show in Paseo as you pick them; a Flat look, and Restyle after it was off as the plugin loaded, apply after Reload."
+                : "Most changes show in Paseo as you pick them; Restyle after it was off as the plugin loaded applies after Reload.",
           ];
   return lines.filter(Boolean).join(" ");
 }
@@ -224,6 +224,13 @@ function fillFor(theme: PluginTheme, mode: LookMode, solid: string): string {
 
 const MONO = "ui-monospace, SFMono-Regular, Menlo, monospace";
 
+const skeletonLine = (theme: PluginTheme, width: string): CSSProperties => ({
+  height: 7,
+  width,
+  borderRadius: 4,
+  background: mix(theme.colors.foreground, 22),
+});
+
 function TimelineRow({ theme, mode, icon, title, detail }: { theme: PluginTheme; mode: LookMode; icon: string; title: string; detail?: string }) {
   const flat = mode === "flat";
   return (
@@ -287,7 +294,6 @@ function BetterPaseoPane({ theme, look, floatingPart }: { theme: PluginTheme; lo
     background: fillFor(theme, mode(key), theme.colors.surface2),
     ...extra,
   });
-  const line = (width: string): CSSProperties => ({ height: 7, width, borderRadius: 4, background: mix(theme.colors.foreground, 22) });
   const floating = PLUGIN_LOOKS["better-paseo"].parts.find((part) => part.key === floatingPart)!;
   return (
     <div
@@ -309,10 +315,10 @@ function BetterPaseoPane({ theme, look, floatingPart }: { theme: PluginTheme; lo
       <TimelineRow theme={theme} mode={mode("tools")} icon="›" title="Bash" detail="npm test" />
       <div style={block("tool-output", { fontFamily: MONO, color: theme.colors.foregroundMuted })}>✔ pass 42  ✖ fail 0</div>
       <div style={{ display: "flex", flexDirection: "column", gap: 6, padding: "2px 0" }}>
-        <div style={line("86%")} />
-        <div style={line("64%")} />
+        <div style={skeletonLine(theme, "86%")} />
+        <div style={skeletonLine(theme, "64%")} />
       </div>
-      <div style={block("code-blocks", { fontFamily: MONO })}>await upload(file, {"{"} retries: 3 {"}"});</div>
+      <div style={block("code-blocks", { fontFamily: MONO })}>{"await upload(file, { retries: 3 });"}</div>
       <div style={block("codex-cards")}>
         <span style={{ fontWeight: 500 }}>Plan</span>
         <span style={{ color: theme.colors.foregroundMuted }}>  ·  3 steps</span>
@@ -411,12 +417,7 @@ function GenuiPane({ theme, look }: { theme: PluginTheme; look: PartLooks }) {
 }
 
 function ChatPane({ theme }: { theme: PluginTheme }) {
-  const line = (width: string): CSSProperties => ({
-    height: 7,
-    width,
-    borderRadius: 4,
-    background: mix(theme.colors.foreground, 22),
-  });
+  const line = (width: string) => skeletonLine(theme, width);
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10, height: "100%", boxSizing: "border-box", padding: 12, fontSize: 11 }}>
       <div
@@ -477,7 +478,7 @@ function TerminalPane({
         boxSizing: "border-box",
         overflow: "hidden",
         padding: `6px 8px 6px ${look.paddingLeft}px`,
-        fontFamily: `${look.fontFamily ? `${look.fontFamily}, ` : ""}ui-monospace, SFMono-Regular, Menlo, monospace`,
+        fontFamily: `${look.fontFamily ? `${look.fontFamily}, ` : ""}${MONO}`,
         fontSize,
         // Roughly xterm's cell height, which depends on the font, before its line height multiplies it.
         lineHeight: 1.2 * look.lineHeight,

@@ -25,8 +25,8 @@ Paseo's window is opaque, and Electron gives plugins no way to change that. Pase
 - **Glass all the way through**: selected rows and tabs, hover states, menus, dialogs, tooltips, toasts and the diff view are translucent and blurred instead of opaque slabs. Your messages, the composer, its autocomplete and chips, and expanded tool calls share one frosted fill.
 - **Workspace labels on their own line**: label chips sit under the branch in the sidebar instead of squeezing it.
 - **Readable workspace title**: the workspace header title uses Medium weight instead of stock Paseo's thin Light weight.
-- **Looks for better-paseo and Generative UI**: each plugin gets its own section with a switch and a row per part. Choose card, glass or flat for better-paseo's tool calls, thoughts and notices, and glass or solid for its code blocks, menus and message bubbles and for Generative UI's cards, code, tables and controls.
-- **WebHID in browser tabs**: when a page in a Paseo browser tab calls `navigator.hid.requestDevice()`, a native dialog lists the matching devices and only the one you pick is granted. Stock Paseo shows no chooser, so the request finds nothing. On by default; switch it off under **Browser**.
+- **Looks for better-paseo and Generative UI**: each plugin gets its own tab with a switch and a row per part. Choose card, glass or flat for better-paseo's tool calls, thoughts and notices, and glass or solid for its code blocks, menus and message bubbles and for Generative UI's cards, code, tables and controls.
+- **WebHID in browser tabs**: when a page in a Paseo browser tab calls `navigator.hid.requestDevice()`, a native dialog lists the matching devices and only the one you pick is granted. Stock Paseo shows no chooser, so the request finds nothing. On by default; switch it off on the **General** tab.
 
 ## Requirements
 

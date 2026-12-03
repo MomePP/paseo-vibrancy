@@ -285,9 +285,6 @@ export default function VibrancyScreen({ theme, layout, initialTab }: PluginSurf
   const appearanceSection = (
     <SettingsSection key="appearance" title="Appearance">
       <SettingsCard>
-        {!runningVibrancyBuild && (
-          <SettingsRow label="Not running the Vibrancy build" hint="Build below to enable live appearance controls." />
-        )}
         <SettingsSelect
           label="Material"
           value={settings.material}
@@ -608,29 +605,32 @@ export default function VibrancyScreen({ theme, layout, initialTab }: PluginSurf
     general: [tabsSection, browserSection],
     build: buildSection,
   };
+  const notBuilt = status !== null && !runningVibrancyBuild;
   const tabOptions: readonly SegmentedOption<PageTab>[] = [
     { value: "window", label: "Appearance" },
     ...PLUGIN_IDS.map((plugin) => ({ value: plugin, label: PLUGIN_LOOKS[plugin].label })),
     { value: "terminal", label: "Terminal" },
     { value: "general", label: "General" },
-    { value: "build", label: "Build", badge: needsRebuild || updateAvailable },
+    { value: "build", label: "Build", badge: notBuilt || needsRebuild || updateAvailable },
   ];
-  // General and Build have no sample, so they take the full width.
   const previewKind: PreviewKind | null = tab === "general" || tab === "build" ? null : tab;
+  const setTab = (next: PageTab) => {
+    openTab = next;
+    setTabState(next);
+  };
 
   return (
     <View ref={rootRef} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: COLUMN_GAP }}>
-        <Segmented<PageTab>
-          theme={theme}
-          value={tab}
-          options={tabOptions}
-          onChange={(next) => {
-            openTab = next;
-            setTabState(next);
-          }}
-        />
+        <Segmented theme={theme} value={tab} options={tabOptions} onChange={setTab} />
       </ScrollView>
+      {notBuilt && tab !== "build" && (
+        <View style={{ marginBottom: COLUMN_GAP }}>
+          <SettingsCard>
+            <SettingsRow label="Not running the Vibrancy build" hint="Build it on the Build tab to enable live appearance and look controls." />
+          </SettingsCard>
+        </View>
+      )}
       {twoColumns && previewKind !== null ? (
         <View style={{ flexDirection: "row", alignItems: "flex-start", gap: COLUMN_GAP }}>
           <View style={{ flex: 5, minWidth: 0 }}>{tabSections[tab]}</View>
