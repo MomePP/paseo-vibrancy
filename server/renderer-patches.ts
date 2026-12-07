@@ -82,10 +82,10 @@ export const HOVER_HIGHLIGHT: ReTableEntry = {
   replacement: "$1:{backgroundColor:$2.colors.interactionHighlight",
 };
 
-// Opaque masks behind a row's trailing stats, left over from an opaque app; on
-// glass they hang as a near-black slab, and over a hovered or selected row a
-// mask in the row's own translucent fill doubles it. Made transparent — the
-// title already truncates with an ellipsis before it collides.
+// Opaque masks behind a row's trailing stats. On glass they show as a
+// near-black slab, and over a hovered or selected row a mask in the row's
+// own translucent fill doubles it. Made transparent; the title already
+// truncates with an ellipsis before it collides.
 export const BACKDROP_MASKS: ReTableEntry = {
   label: "clear row backdrop masks",
   pattern:
@@ -201,8 +201,8 @@ const FLOATING_BLUR = `${GLASS_BLUR} url(#${SOLID_BACKDROP_ID})`;
 // Workspace tabs and sidebar workspace rows share their states: hover (and
 // the active tab of an unfocused pane) is the floating-surface fill, base01
 // at 60%, so a hovered row matches the hover card it opens; the focused tab
-// and the selected row are the selection (`surfaceSidebarSelected`, see
-// SURFACE_PATCHES), one clear step above it. A tab used to fade its label under
+// and the selected row are the glass selection (see SELECTION_FILLS), one
+// clear step above it. A tab used to fade its label under
 // the close button with an opaque scrim, which shows as a solid block on a
 // glass fill, so the scrim is cleared and a tab that has a close button
 // keeps its label in a constant gutter clear of it (18px, the button's own
@@ -219,7 +219,7 @@ const FLOATING_BLUR = `${GLASS_BLUR} url(#${SOLID_BACKDROP_ID})`;
 // surface token: `surfaceSelected` focused, `surfaceHover` hovered or active
 // in an unfocused pane, and the `surfaceSidebar*` tokens on the Explorer's
 // rail. Hover maps to the overlay fill on both rails; the focused tab keeps
-// its selection token, which PAGE_SELECTION_FILLS makes glass.
+// its selection token, which SELECTION_FILLS makes glass.
 export const TAB_FILLS: ExpectedReTableEntry = {
   label: "glass tab fills",
   pattern: /(tabFill:([A-Za-z_$][\w$]*)=>\(\{backgroundColor:)([A-Za-z_$][\w$]*)\.colors\[\2\]/g,
@@ -435,11 +435,21 @@ const SELECTION_ALPHA = 0.8;
 // against #262626), so dark steps up a token to stay distinct.
 const DARK_SELECTION_TOKEN = "surface3";
 
-// The selected sidebar row (and, through TAB_GLASS, the focused tab) is glass
-// blended with what is behind it rather than an opaque slab. Paseo derives the
-// selection from the sidebar colour (`surfaceSidebarSelected ??
-// derived.selected`); each theme factory names its scheme in its
-// `deriveSurfaceStates` call, which tells dark from light.
+// The selected sidebar row is glass blended with what is behind it rather
+// than an opaque slab. Paseo derives the selection from the sidebar colour
+// (`surfaceSidebarSelected ?? derived.selected`); each theme factory names its
+// scheme in its `deriveSurfaceStates` call, which tells dark from light.
+//
+// surfaceHover and surfaceSelected: Paseo derives both opaque from `surface0`
+// (`derivePageSurfaceStates`). They colour hovered, pressed and selected rows,
+// workspace tabs, the diff's active file header and the scrims and masks that
+// match them. Hover becomes the factory's `interactionHighlight` glass.
+// Selection is glassed like the sidebar's, one step above hover.
+const PAGE_STATES = (scheme: "dark" | "light") =>
+  new RegExp(
+    String.raw`(derivePageSurfaceStates\)\(\{surface:([A-Za-z_$][\w$]*)\.surface0,foreground:[\w$.]+,scheme:"${scheme}"\}\),[^{}]*?return\{[^{}]*?surfaceHover:)\2\.surfaceHover\?\?([\w$]+)\.hover,surfaceSelected:(\2\.surfaceSelected\?\?\3\.selected),(?=[^{}]*?interactionHighlight:("[^"]*"))`,
+    "g",
+  );
 export const SELECTION_FILLS: ExpectedReTableEntry[] = [
   {
     label: "glass selection (dark)",
@@ -455,21 +465,6 @@ export const SELECTION_FILLS: ExpectedReTableEntry[] = [
     replacement: `$1__paseoAlpha($3,${SELECTION_ALPHA}),`,
     expect: 1,
   },
-];
-
-// The page's own hover and selection (`surfaceHover`, `surfaceSelected`),
-// which Paseo derives opaque from `surface0` (`derivePageSurfaceStates`) and
-// uses for hovered, pressed and selected rows, workspace tabs, the diff's
-// active file header and the trailing scrims and masks that match them. Hover
-// becomes the factory's own `interactionHighlight` glass; selection is glassed
-// like the sidebar's, so a selected row still reads one step above a hovered
-// one.
-const PAGE_STATES = (scheme: "dark" | "light") =>
-  new RegExp(
-    String.raw`(derivePageSurfaceStates\)\(\{surface:([A-Za-z_$][\w$]*)\.surface0,foreground:[\w$.]+,scheme:"${scheme}"\}\),[^{}]*?return\{[^{}]*?surfaceHover:)\2\.surfaceHover\?\?([\w$]+)\.hover,surfaceSelected:(\2\.surfaceSelected\?\?\3\.selected),(?=[^{}]*?interactionHighlight:("[^"]*"))`,
-    "g",
-  );
-export const PAGE_SELECTION_FILLS: ExpectedReTableEntry[] = [
   {
     label: "glass page hover and selection (dark)",
     pattern: PAGE_STATES("dark"),
@@ -500,8 +495,8 @@ export const STOCK_ANSI: ExpectedReTableEntry = {
 // filling it, so the canvas can be glass: its `surface`, `headerSurface` and
 // `emptyBackground` all read the already-transparent `surface0`, and need no
 // patch. Added and removed lines keep their own translucent tints. The header
-// of the file under the pointer reads `surfaceHover`, which
-// PAGE_SELECTION_FILLS already makes the hover glass. The sticky file header
+// of the file under the pointer reads `surfaceHover`, which SELECTION_FILLS
+// already makes the hover glass. The sticky file header
 // is a separate canvas over the scrolling one; FLOATING_SURFACES_CSS gives
 // that canvas the floating-surface fill and blur so code scrolling under it
 // stays unreadable.
@@ -604,8 +599,8 @@ export const GLASS_SURFACES: ExpectedReTableEntry[] = [
 
 // --- terminal metrics --------------------------------------------------------
 
-// The terminal pane's chunk reaches the font resolvers as `r(d[7])`, a module
-// lookup rather than a bound name.
+// In the terminal chunk the font resolvers are reached through a module
+// lookup (`r(d[N])`), not a bound name.
 const RESOLVERS = String.raw`[A-Za-z_$][\w$]*\([A-Za-z_$][\w$]*\[\d+\]\)`;
 
 // The constructor keys from cursorStyle to lineHeight as one anchor, unique
@@ -747,7 +742,6 @@ export const BUILD_TABLES = {
   TERMINAL_DAEMON_BACKGROUND,
   OVERLAY_PANEL_FILL,
   SELECTION_FILLS,
-  PAGE_SELECTION_FILLS,
   OXOCARBON_ANSI,
   STOCK_ANSI,
   DIFF_SCROLL_CLEAR,

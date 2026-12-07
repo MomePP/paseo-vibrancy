@@ -31,7 +31,6 @@ import {
   LABELS_LINE,
   NAVIGATOR_BACKDROP,
   OVERLAY_PANEL_FILL,
-  PAGE_SELECTION_FILLS,
   PANE,
   PLUGIN_LOOKS_CSS,
   PLUGIN_SOURCE_PREFIX,
@@ -50,12 +49,11 @@ import {
 } from "./renderer-patches.ts";
 
 /**
- * The Expo bundle the app actually loads, resolved through index.html rather
- * than by globbing the directory: the filename carries a content hash that
- * changes every release, and a stale sibling left behind by an update would
- * otherwise be a silent no-op patch. It comes first, followed by every other
- * chunk beside it: from Paseo 0.20.0 the renderer is split, and the terminal
- * pane, among others, loads from a chunk of its own.
+ * The entry bundle index.html loads, then every sibling `.js` chunk: since
+ * Paseo 0.20.0 the renderer is split, and the terminal pane loads from a chunk
+ * of its own. The entry is named by index.html (its filename carries a
+ * content hash) and comes first, so the helpers `patchRenderer` prepends land
+ * in it.
  */
 export function rendererFiles(app: string, platform: HostPlatform = HOST_PLATFORM): string[] {
   const web = join(resourcesDir(app, platform), "app-dist");
@@ -77,8 +75,9 @@ const CHUNK_SEPARATOR = "\n/*paseo-vibrancy:chunk*/\n";
 
 /**
  * Patches the entry bundle and its chunks as one text, so each patch's
- * expected count holds across the whole renderer wherever Paseo put the code;
- * the helpers `patchRenderer` prepends land in the entry, which runs first.
+ * expected count holds across the whole renderer wherever Paseo put the code.
+ * The helpers land in the entry; every chunk only registers Metro module
+ * factories, which run once the entry, past its helper `var`s, requires them.
  */
 export function patchRendererChunks(sources: string[], term: TermMetrics): { sources: string[]; notes: string[] } {
   const { src, notes } = patchRenderer(sources.join(CHUNK_SEPARATOR), term);
@@ -123,7 +122,7 @@ export function patchRenderer(src: string, term: TermMetrics): { src: string; no
     OVERLAY_PANEL_FILL.replacement,
     OVERLAY_PANEL_FILL.expect,
   );
-  for (const { label, pattern, replacement, expect } of [...SELECTION_FILLS, ...PAGE_SELECTION_FILLS]) {
+  for (const { label, pattern, replacement, expect } of SELECTION_FILLS) {
     patcher.replaceRe(label, pattern, replacement, expect);
   }
 
