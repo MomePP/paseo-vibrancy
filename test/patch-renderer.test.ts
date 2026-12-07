@@ -4,7 +4,7 @@ import { mkdtempSync, writeFileSync, mkdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { patchIndexHtml, patchRenderer, rendererPath } from "../server/patch-renderer.ts";
+import { patchIndexHtml, patchRenderer, patchRendererChunks, rendererFiles } from "../server/patch-renderer.ts";
 import { PatchCountError } from "../server/patch-engine.ts";
 import { FLOATING_GROUPS } from "../server/plugin-looks-css.ts";
 import { BUILD_TABLES, PANE, SCRIM_COLOURS } from "../server/renderer-patches.ts";
@@ -53,53 +53,68 @@ test("patchRenderer applies xterm allowTransparency and records a MISSED note fo
   assert.ok(notes.some((n) => n.startsWith("MISSED")));
 });
 
+const TERMINAL_CTOR =
+  'cursorStyle:"bar",fontFamily:(0,r(d[7]).resolveTerminalFontFamily)(s.fontFamily),fontSize:(0,r(d[7]).resolveTerminalFontSize)(s.fontSize),linkHandler:{activate:o},lineHeight:1,';
+const TERMINAL_SYNC =
+  "s.options.fontFamily=(0,r(d[7]).resolveTerminalFontFamily)(t.fontFamily),s.options.fontSize=(0,r(d[7]).resolveTerminalFontSize)(t.fontSize)";
+
 test("patchRenderer substitutes an explicit font family and size into terminal metrics (both sites)", () => {
-  const src =
-    'cursorStyle:"bar",fontFamily:(0,a.resolveTerminalFontFamily)(b.fontFamily),fontSize:(0,a.resolveTerminalFontSize)(b.fontSize),lineHeight:1,' +
-    "c.options.fontFamily=(0,a.resolveTerminalFontFamily)(b.fontFamily),c.options.fontSize=(0,a.resolveTerminalFontSize)(b.fontSize)";
+  const src = TERMINAL_CTOR + TERMINAL_SYNC;
   const term: TermMetrics = { ...DEFAULT_TERM, fontFamily: "Maple Mono NF", fontSize: 14 };
   const { src: patched, notes } = patchRenderer(src, term);
   assert.ok(patched.includes('fontFamily:"Maple Mono NF"'));
   assert.ok(patched.includes("fontSize:14"));
   assert.ok(patched.includes("fontWeight:400,fontWeightBold:600,"));
-  assert.ok(patched.includes('c.options.fontFamily="Maple Mono NF"'));
-  assert.ok(patched.includes("c.options.fontSize=14"));
+  assert.ok(patched.includes("linkHandler:{activate:o},lineHeight:1.1,"));
+  assert.ok(patched.includes('s.options.fontFamily="Maple Mono NF"'));
+  assert.ok(patched.includes("s.options.fontSize=14"));
   assert.ok(notes.some((n) => n.startsWith("ok      terminal metrics (")));
   assert.ok(notes.some((n) => n.startsWith("ok      terminal metrics (settings sync)")));
 });
 
 test("patchRenderer skips the settings-sync site when fontFamily and fontSize are both null", () => {
-  const src =
-    'cursorStyle:"bar",fontFamily:(0,a.resolveTerminalFontFamily)(b.fontFamily),fontSize:(0,a.resolveTerminalFontSize)(b.fontSize),lineHeight:1,';
+  const src = TERMINAL_CTOR;
   const term: TermMetrics = { ...DEFAULT_TERM, fontFamily: null, fontSize: null };
   const { notes } = patchRenderer(src, term);
   assert.ok(!notes.some((n) => n.includes("settings sync")));
 });
 
-test("rendererPath resolves the single hashed bundle index.html references", () => {
+function fakeRenderer(files: Record<string, string>): string {
   const app = mkdtempSync(join(tmpdir(), "vibrancy-renderer-path-"));
+  const webDist = join(resourcesDir(app), "app-dist");
+  const jsDir = join(webDist, "_expo", "static", "js", "web");
+  mkdirSync(jsDir, { recursive: true });
+  writeFileSync(join(webDist, "index.html"), '<script src="/_expo/static/js/web/index-abc123.js"></script>');
+  for (const [name, text] of Object.entries(files)) writeFileSync(join(jsDir, name), text);
+  return app;
+}
+
+test("rendererFiles puts the bundle index.html references first, then every other chunk", () => {
+  const app = fakeRenderer({ "index-abc123.js": "", "terminal-pane-f00.js": "", "__common-0a1.js": "", "index-abc123.js.br": "" });
   try {
-    const webDist = join(resourcesDir(app), "app-dist");
-    const jsDir = join(webDist, "_expo", "static", "js", "web");
-    mkdirSync(jsDir, { recursive: true });
-    writeFileSync(join(webDist, "index.html"), '<script src="/_expo/static/js/web/index-abc123.js"></script>');
-    writeFileSync(join(jsDir, "index-abc123.js"), "// bundle");
-    assert.equal(rendererPath(app), join(jsDir, "index-abc123.js"));
+    const jsDir = join(resourcesDir(app), "app-dist", "_expo", "static", "js", "web");
+    assert.deepEqual(rendererFiles(app), ["index-abc123.js", "__common-0a1.js", "terminal-pane-f00.js"].map((name) => join(jsDir, name)));
   } finally {
     rmSync(app, { recursive: true, force: true });
   }
 });
 
-test("rendererPath throws when index.html references a bundle missing on disk", () => {
-  const app = mkdtempSync(join(tmpdir(), "vibrancy-renderer-path-"));
+test("rendererFiles throws when index.html references a bundle missing on disk", () => {
+  const app = fakeRenderer({ "terminal-pane-f00.js": "" });
   try {
-    const webDist = join(resourcesDir(app), "app-dist");
-    mkdirSync(webDist, { recursive: true });
-    writeFileSync(join(webDist, "index.html"), '<script src="/_expo/static/js/web/index-abc123.js"></script>');
-    assert.throws(() => rendererPath(app), /missing on disk/);
+    assert.throws(() => rendererFiles(app), /missing on disk/);
   } finally {
     rmSync(app, { recursive: true, force: true });
   }
+});
+
+test("patchRendererChunks patches code in any chunk and keeps the helpers in the entry bundle", () => {
+  const { sources, notes } = patchRendererChunks(["var entry=1;", `var chunk=${TERMINAL_CTOR}allowTransparency:!1;`], DEFAULT_TERM);
+  assert.equal(sources.length, 2);
+  assert.ok(sources[0]!.startsWith("var __paseoAlpha=") && sources[0]!.endsWith("var entry=1;"));
+  assert.ok(sources[1]!.startsWith("var chunk=") && !sources[1]!.includes("__paseoAlpha"));
+  assert.ok(sources[1]!.includes("allowTransparency:!0") && sources[1]!.includes("lineHeight:1.1,"));
+  assert.ok(notes.includes("ok      terminal metrics (1x)"));
 });
 
 test("patchIndexHtml rewrites the flash guard into the live color-mix wash and injects the floating-surfaces style", () => {
@@ -271,21 +286,33 @@ test("patchRenderer clears the diff canvas before drawing its scrolled rows back
 });
 
 const FACTORIES =
-  'function k(t){const c=(0,n.deriveSurfaceStates)(t.surfaceSidebar,t.foreground,"light");return{surface0:t.surface0,surfaceSidebar:t.surfaceSidebar,surfaceSidebarHover:t.surfaceSidebarHover??c.hover,surfaceSidebarSelected:t.surfaceSidebarSelected??c.selected,surfaceWorkspace:t.surface0}}' +
-  'function O(t){const c=t.foreground??"#fafafa",f=(0,n.deriveSurfaceStates)(t.surfaceSidebar,c,"dark");return{surface0:t.surface0,surfaceSidebar:t.surfaceSidebar,surfaceSidebarHover:t.surfaceSidebarHover??f.hover,surfaceSidebarSelected:t.surfaceSidebarSelected??f.selected,surfaceWorkspace:t.surface1}}';
+  'function k(t){const p=(0,n.derivePageSurfaceStates)({surface:t.surface0,foreground:t.foreground,scheme:"light"}),c=(0,n.deriveSurfaceStates)(t.surfaceSidebar,t.foreground,"light");return{surface0:t.surface0,surfaceHover:t.surfaceHover??p.hover,surfaceSelected:t.surfaceSelected??p.selected,surfaceSidebar:t.surfaceSidebar,surfaceSidebarHover:t.surfaceSidebarHover??c.hover,surfaceSidebarSelected:t.surfaceSidebarSelected??c.selected,surfaceWorkspace:t.surface0,surfaceSegmentThumb:t.surface0,interactionHighlight:"rgba(0, 0, 0, 0.06)"}}' +
+  'function O(t){const c=t.foreground??"#fafafa",p=(0,n.derivePageSurfaceStates)({surface:t.surface0,foreground:c,scheme:"dark"}),f=(0,n.deriveSurfaceStates)(t.surfaceSidebar,c,"dark");return{surface0:t.surface0,surfaceHover:t.surfaceHover??p.hover,surfaceSelected:t.surfaceSelected??p.selected,surfaceSidebar:t.surfaceSidebar,surfaceSidebarHover:t.surfaceSidebarHover??f.hover,surfaceSidebarSelected:t.surfaceSidebarSelected??f.selected,surfaceWorkspace:t.surface1,surfaceSegmentThumb:t.surface3,interactionHighlight:"rgba(255, 255, 255, 0.08)"}}';
 
-type Factory = (palette: Record<string, string>) => { surfaceSidebarSelected: string };
+type Factory = (palette: Record<string, string>) => Record<
+  "surfaceHover" | "surfaceSelected" | "surfaceSidebarSelected" | "surfaceWorkspace",
+  string
+>;
 
 function patchedFactories(factories: string): { light: Factory; dark: Factory } {
   const { src, notes } = patchRenderer(factories, DEFAULT_TERM);
   assert.ok(notes.includes("ok      glass selection (dark) (1x)"));
   assert.ok(notes.includes("ok      glass selection (light) (1x)"));
-  const derive = { deriveSurfaceStates: () => ({ hover: "#202020", selected: "#29292a" }) };
+  const derive = {
+    deriveSurfaceStates: () => ({ hover: "#202020", selected: "#29292a" }),
+    derivePageSurfaceStates: () => ({ hover: "#2a2a2a", selected: "#333333" }),
+  };
   const [light, dark] = new Function("n", `${src};return [k,O];`)(derive) as [Factory, Factory];
   return { light, dark };
 }
 
-const SELECTION_PALETTE = { surface2: "#262626", surface3: "#414243", surface4: "#565758", surfaceSidebar: "#161616" };
+const SELECTION_PALETTE = {
+  surface1: "#1e2120",
+  surface2: "#262626",
+  surface3: "#414243",
+  surface4: "#565758",
+  surfaceSidebar: "#161616",
+};
 
 test("patchRenderer glasses the derived selection, stepping dark themes up to surface3", () => {
   const { light, dark } = patchedFactories(FACTORIES);
@@ -294,6 +321,20 @@ test("patchRenderer glasses the derived selection, stepping dark themes up to su
   assert.equal(dark(pluginTheme).surfaceSidebarSelected, "rgba(65, 66, 67, 0.8)");
   assert.equal(light(SELECTION_PALETTE).surfaceSidebarSelected, "rgba(41, 41, 42, 0.8)");
   assert.equal(light(pluginTheme).surfaceSidebarSelected, "rgba(18, 52, 86, 0.8)");
+});
+
+test("patchRenderer makes the page hover the factory's hover glass and glasses the page selection like the sidebar's", () => {
+  const { light, dark } = patchedFactories(FACTORIES);
+  assert.equal(dark(SELECTION_PALETTE).surfaceHover, "rgba(255, 255, 255, 0.08)");
+  assert.equal(dark(SELECTION_PALETTE).surfaceSelected, "rgba(65, 66, 67, 0.8)");
+  assert.equal(light(SELECTION_PALETTE).surfaceHover, "rgba(0, 0, 0, 0.06)");
+  assert.equal(light(SELECTION_PALETTE).surfaceSelected, "rgba(51, 51, 51, 0.8)");
+  assert.equal(light({ ...SELECTION_PALETTE, surfaceSelected: "#123456" }).surfaceSelected, "rgba(18, 52, 86, 0.8)");
+});
+
+test("patchRenderer clears the dark workspace pane", () => {
+  const { dark } = patchedFactories(FACTORIES);
+  assert.equal(dark(SELECTION_PALETTE).surfaceWorkspace, "rgba(30, 33, 32, 0)");
 });
 
 const META_ROW = String.raw`e.WorkspaceMetaRow=function(c){const o=(0,s.c)(11),{currentBranch:u,projectName:h,hostBadge:p,prHint:f,serviceSummary:k,labels:S,workspace:x,backdrop:y}=c,_=void 0===S?D:S,v=void 0===x?null:x,{rowItems:z,checksDisplay:H}=(0,b.useSidebarMetaPreferences)(),P=(0,j.selectMetaRowItems)({currentBranch:u,projectName:h,hasHostBadge:null!==p,prHint:f,serviceSummary:k,labels:_,visible:z,checksDisplay:H}),T=(0,w.usePluginWorkspaceRowBadgeItems)(v?.serverId??null);if(0===P.length&&(!v||0===T.length))return null;const L=t.View,W=Z;let B;o[0]!==y||o[1]!==p?(B=(t,s)=>(0,I.jsxs)(l.Fragment,{children:[s>0?(0,I.jsx)(n.Text,{style:[Z.separator,"surfaceSidebarHover"===y&&Z.separatorHovered,"surfaceSidebarSelected"===y&&Z.separatorSelected],children:"\xb7"}):null,(0,I.jsx)(O,{item:t,hostBadge:p,leading:0===s})]},t.kind),o[0]=y,o[1]=p,o[2]=B):B=o[2];const R=P.map(B);let E,M;o[3]!==T||o[4]!==v?(E=v?(0,I.jsx)(w.PluginWorkspaceRowBadgeItems,{targets:T,workspaceId:v.workspaceId}):null,o[3]=T,o[4]=v,o[5]=E):E=o[5];o[6]!==L||o[7]!==W.row||o[8]!==R||o[9]!==E?(M=(0,I.jsxs)(L,{style:W.row,children:[R,E]}),o[6]=L,o[7]=W.row,o[8]=R,o[9]=E,o[10]=M):M=o[10];return M}`;
@@ -342,8 +383,9 @@ test("patchRenderer moves the workspace labels under the meta line, plugin items
 
 test("patchRenderer maps the tab chip backdrops to the glass fills", () => {
   const colors = {
-    surface1: "s1",
-    surface2: "s2",
+    surface0: "s0",
+    surfaceHover: "sh",
+    surfaceSelected: "ss",
     surfaceSidebar: "sb",
     surfaceSidebarHover: "sbh",
     surfaceSidebarSelected: "sbs",
@@ -357,11 +399,11 @@ test("patchRenderer maps the tab chip backdrops to the glass fills", () => {
     tabFill: (backdrop: string) => { backgroundColor: string };
   };
   const fill = (backdrop: string) => styles.tabFill(backdrop).backgroundColor;
-  assert.equal(fill("surface1"), "var(--paseo-overlay-fill)");
+  assert.equal(fill("surfaceHover"), "var(--paseo-overlay-fill)");
   assert.equal(fill("surfaceSidebarHover"), "var(--paseo-overlay-fill)");
-  assert.equal(fill("surface2"), "sbs");
+  assert.equal(fill("surfaceSelected"), "ss");
   assert.equal(fill("surfaceSidebarSelected"), "sbs");
-  assert.equal(fill("surfaceSidebar"), "sb");
+  assert.equal(fill("surface0"), "s0");
 });
 
 test("SCRIM_COLOURS.replacement is baked from PANE, not a dead placeholder", () => {

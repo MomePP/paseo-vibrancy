@@ -12,7 +12,7 @@ import { pluginSourcePrefix } from "../server/plugin-source.ts";
 const fixture = (name: string) => readFileSync(join(import.meta.dirname, "fixtures", "plugins", name), "utf8");
 
 const EXCERPTS = {
-  "better-paseo": fixture("better-paseo-1.8.1.excerpts.js"),
+  "better-paseo": fixture("better-paseo-1.8.2.excerpts.js"),
   genui: fixture("genui-0.3.3.excerpts.js"),
 };
 
@@ -83,15 +83,16 @@ test("a plugin version whose code has changed shape is left alone where the shap
 const TOKENS = '{v2:{surfaceCode:"#123456"}}';
 
 test("better-paseo: the card surface fills through its part's variable when given one, and is unchanged for any other caller", () => {
-  const { transform, run } = page({}, { le: { block: 6 } });
+  const radii = EXCERPTS["better-paseo"].match(/\{return\{borderRadius:([\w$]+)\.block,backgroundColor:e\.v2\.surfaceCode\}\}/)![1]!;
+  const { transform, run } = page({}, { [radii]: { block: 6 } });
   const patched = transform("better-paseo", EXCERPTS["better-paseo"]);
-  const definition = patched.match(/function Xo\(e,__paseoPluginSlot\)\{[^}]*\}\}/)![0];
+  const [definition, name] = patched.match(/function ([\w$]+)\(e,__paseoPluginSlot\)\{[^}]*\}\}/)!;
   run(definition);
-  assert.deepEqual(JSON.parse(JSON.stringify(run(`Xo(${TOKENS}, ${partId("better-paseo", "tools")})`))), {
+  assert.deepEqual(JSON.parse(JSON.stringify(run(`${name}(${TOKENS}, ${partId("better-paseo", "tools")})`))), {
     borderRadius: 6,
     backgroundColor: "var(--pv-better-paseo-tools, #123456)",
   });
-  assert.equal((run(`Xo(${TOKENS})`) as { backgroundColor: string }).backgroundColor, "#123456");
+  assert.equal((run(`${name}(${TOKENS})`) as { backgroundColor: string }).backgroundColor, "#123456");
 });
 
 test("better-paseo: tool calls, thoughts and notices are flat by default and cards once the part is stock or glass", () => {

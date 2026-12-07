@@ -74,13 +74,6 @@ export const BETTER_PASEO_PATCHES: readonly PluginPatch<"better-paseo">[] = [
   },
   {
     parts: ["codex-cards"],
-    label: "codex file group",
-    pattern: /(testID:[^,]{1,2}codex-file-group[^,]{0,2},style:[\w$]+===void 0\?\{[^{}]*\}:)([\w$]+)\(([\w$]+)\)/g,
-    replacement: `$1$2($3,${bp("codex-cards")})`,
-    expect: 1,
-  },
-  {
-    parts: ["codex-cards"],
     label: "codex block",
     pattern: /([\w$]+\?)([\w$]+)\(([\w$]+)\)(?=:\{borderWidth:1,borderColor:\3\.v2\.border,borderRadius:6,overflow:)/g,
     replacement: `$1$2($3,${bp("codex-cards")})`,
@@ -103,7 +96,7 @@ export const BETTER_PASEO_PATCHES: readonly PluginPatch<"better-paseo">[] = [
   {
     parts: ["work-summary"],
     label: "work summary card",
-    pattern: /(\.View,\{style:)([\w$]+)\(([\w$]+)\)(?=,children:\(0,[\w$]+\.jsx\)\([\w$]+,\{card:!0,expanded:!1,onToggle:)/g,
+    pattern: /(\.View,\{style:\[?)([\w$]+)\(([\w$]+)\)(?=(?:,[\w$]+\.titleLayer\])?,children:\(0,[\w$]+\.jsx\)\([\w$]+,\{card:!0,expanded:!1,onToggle:)/g,
     replacement: `$1$2($3,${bp("work-summary")})`,
     expect: 1,
   },
