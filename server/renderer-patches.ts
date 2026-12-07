@@ -505,7 +505,7 @@ export const STOCK_ANSI: ExpectedReTableEntry = {
 // is a separate canvas over the scrolling one; FLOATING_SURFACES_CSS gives
 // that canvas the floating-surface fill and blur so code scrolling under it
 // stays unreadable.
-
+//
 // On scroll the diff canvas keeps the rows still in view: it copies itself to
 // a scratch canvas and draws the rows back shifted, with the default
 // source-over. Opaque rows hide what was there; transparent ones stack on the
