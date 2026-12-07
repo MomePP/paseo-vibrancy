@@ -21,6 +21,9 @@ Decisions taken 2026-12-07 while porting the patch tables to Paseo 0.20.0.
 - **Not ours: the Agent steps menu's clipped inset.** Reproduced in stock
   0.20.0 with better-paseo 1.8.1: the menu pulls back 12px for a host popover
   inset 0.20.0 no longer has. Upstream RoundRedDot/better-paseo#104, open.
+  Owner, 2026-12-07: wait for upstream. Turned down: a paseo-vibrancy source
+  patch that drops the pull-back.
+  2026-12-10: better-paseo 1.8.3 fixes it; nothing to do here.
 - **Not ours: sent images missing from the user bubble.** better-paseo 1.8.1's
   bubble passes 0.20.0's image objects to `Image` as a URI; 1.8.2 hands
   messages with images to Paseo's own bubble (upstream #88, #93).
