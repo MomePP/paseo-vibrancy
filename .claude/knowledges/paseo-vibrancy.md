@@ -270,7 +270,7 @@ version being built (`cachedPristine`).
 2. `asar.ts`: a single same-length replace in `app.asar` (the window-options
    hook line above). A length change aborts rather than risk corrupting the
    archive's internal offsets.
-3. Renderer bundle + `index.html` (`patch-renderer.ts`,
+3. Renderer bundle, its chunks + `index.html` (`patch-renderer.ts`,
    `renderer-patches.ts`): every renderer patch, with its own anchors,
    occurrence counts, and `ok`/`MISSED`/sweep semantics — alpha helper,
    surface alphas (the terminal background clears as `#rrggbb00`, not rgba():
@@ -279,8 +279,9 @@ version being built (`cachedPristine`).
    the desktop sidebar's overlay, `MobilePanelOverlay` slides the sidebars over
    the page instead of docking them; stock fills them from `surfaceSidebar`,
    cleared here, so the chat showed through; they get `var(--paseo-wash-base)`
-   after their own `panelStyle`), window chrome payload, terminal metrics + sync, diff
-   palette, diff scroll clear, overlay surfaces (annotate card, toast pill), readable
+   after their own `panelStyle`), page hover and selection, window chrome
+   payload, terminal metrics + sync,
+   diff scroll clear, overlay surfaces (annotate card, toast pill), readable
    surface0 foregrounds, hover fills, backdrop masks,
    trailing scrim, kebab chip/gutter, resize handle, file tab reuse guard
    (`"file"===…nextTarget.kind&&!globalThis.__paseoOpenFilesInNewTab&&…`),
@@ -539,12 +540,37 @@ update completing).
   target's executable ended immediately while stock Paseo was still
   quitting and holding the shared userData lock — see "Swap and restart"
   above for the `runningExe` fix.
-- **The supported floor is 0.19.0, so each anchor has one shape and a missing
-  one is MISSED.** Entries match the 0.19.0 bundle (every patch applies to it);
-  the shapes of 0.18 and earlier are gone from the tables. There is no
+- **Each anchor has one shape, the newest release's, and a missing one is
+  MISSED.** Entries match the 0.20.0 bundle (every patch applies to it; a
+  build starts from the newest release unless given a version); the shapes of 0.19 and
+  earlier are gone from the tables. There is no
   "absent" note: the `requires` marker that told a bundle without a patch's
   subject from one whose anchor had moved went with the 0.18 floor
   (`terminalDefaultColorsFromTheme`, `runPluginClientBundle`).
+- **Paseo 0.20.0 splits the renderer and derives the page's own hover and
+  selection.** The bundle index.html loads is one of 70-odd `.js` chunks; the
+  terminal pane (xterm, its constructor options and the font sync) loads
+  from `terminal-pane-*.js`, and its module imports read `r(d[7])` rather
+  than a bound name. `rendererFiles` lists the entry first and every other
+  chunk after it; `patchRendererChunks` patches them as one text (so each
+  expected count spans the whole renderer) and writes back only the chunks
+  that changed. The entry keeps the prepended helpers, and chunks run after
+  it. The `.br`/`.gz` copies beside each chunk are left stock: only the
+  daemon's web UI serves them; the desktop window reads the plain `.js`
+  through `net.fetch` on a file URL. The theme factories add `surfaceHover`
+  and `surfaceSelected` (`derivePageSurfaceStates` on `surface0`, opaque),
+  which hovered, pressed and selected rows, workspace tabs (`tabFill` keys
+  are now `surfaceHover`/`surfaceSelected`), the combobox, the expanded tool
+  call, the diff's active header, scrims and row masks read where 0.19 read
+  `surface1`/`surface2`. `PAGE_SELECTION_FILLS` makes hover the factory's
+  `interactionHighlight` and glasses the selection like the sidebar's.
+  `surfaceWorkspace` is now followed by `surfaceSegmentThumb`, and the
+  window chrome push carries `appearance` before `trafficLightOffsetY`.
+  Missed in the 0.8.0 build of 0.20.0, the content pane stayed opaque
+  (`rgb(30, 33, 32)` behind the chat). Verified in isolated stock, 0.8.0-built
+  and fixed builds of 0.20.0 over CDP: the pane reads `rgba(30, 33, 32, 0)`,
+  the focused tab `rgba(67, 70, 69, 0.8)`, a hovered project row
+  `rgba(255, 255, 255, 0.08)`, and no large opaque surface remains.
 - **Idle frame rate is Paseo's own.** Paseo 0.19 runs the status ring, synced
   loader and tool-call shimmer as Web Animations stepped on a shared 30
   frames/s grid (`INDICATOR_STEP_MS`, upstream #11456, #11474, #11564), and

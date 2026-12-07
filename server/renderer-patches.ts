@@ -82,13 +82,14 @@ export const HOVER_HIGHLIGHT: ReTableEntry = {
   replacement: "$1:{backgroundColor:$2.colors.interactionHighlight",
 };
 
-// Opaque masks behind a sidebar row's trailing stats, left over from an
-// opaque app; on glass they hang as a near-black slab. Made transparent —
-// the title already truncates with an ellipsis before it collides.
+// Opaque masks behind a row's trailing stats, left over from an opaque app; on
+// glass they hang as a near-black slab, and over a hovered or selected row a
+// mask in the row's own translucent fill doubles it. Made transparent — the
+// title already truncates with an ellipsis before it collides.
 export const BACKDROP_MASKS: ReTableEntry = {
   label: "clear row backdrop masks",
   pattern:
-    /(backdrop(?:Surface[0-9]|SurfaceSidebar(?:Hover|Selected)?)):\{backgroundColor:[A-Za-z_$][\w$]*\.colors\.[a-zA-Z0-9]+/g,
+    /(backdrop(?:Surface(?:[0-9]|Hover|Selected)|SurfaceSidebar(?:Hover|Selected)?)):\{backgroundColor:[A-Za-z_$][\w$]*\.colors\.[a-zA-Z0-9]+/g,
   replacement: '$1:{backgroundColor:"transparent"',
 };
 
@@ -99,6 +100,8 @@ function scrimTable(pane: string): string {
     `{surface0:$1=>({color:${pane}}),` +
     "surface1:$1=>({color:$1.colors.surface1})," +
     "surface2:$1=>({color:$1.colors.surface2})," +
+    "surfaceHover:$1=>({color:$1.colors.surfaceHover})," +
+    "surfaceSelected:$1=>({color:$1.colors.surfaceSelected})," +
     'surfaceSidebar:$1=>({color:"transparent"}),' +
     'surfaceSidebarHover:$1=>({color:"transparent"}),' +
     'surfaceSidebarSelected:$1=>({color:"transparent"})}'
@@ -116,7 +119,7 @@ function scrimTable(pane: string): string {
 export const SCRIM_COLOURS: ExpectedReTableEntry = {
   label: "trailing scrim per caller",
   pattern:
-    /\{surface0:([A-Za-z_$][\w$]*)=>\(\{color:[^{}]*\}\),surface1:\1=>\(\{color:[^{}]*\}\),surface2:\1=>\(\{color:[^{}]*\}\),surfaceSidebar:\1=>\(\{color:[^{}]*\}\),surfaceSidebarHover:\1=>\(\{color:[^{}]*\}\),surfaceSidebarSelected:\1=>\(\{color:[^{}]*\}\)\}/g,
+    /\{surface0:([A-Za-z_$][\w$]*)=>\(\{color:[^{}]*\}\),surface1:\1=>\(\{color:[^{}]*\}\),surface2:\1=>\(\{color:[^{}]*\}\),surfaceHover:\1=>\(\{color:[^{}]*\}\),surfaceSelected:\1=>\(\{color:[^{}]*\}\),surfaceSidebar:\1=>\(\{color:[^{}]*\}\),surfaceSidebarHover:\1=>\(\{color:[^{}]*\}\),surfaceSidebarSelected:\1=>\(\{color:[^{}]*\}\)\}/g,
   replacement: scrimTable(PANE),
   expect: 1,
 };
@@ -213,14 +216,14 @@ const FLOATING_BLUR = `${GLASS_BLUR} url(#${SOLID_BACKDROP_ID})`;
 // which has already turned `workspaceRowHovered` into `interactionHighlight`.
 //
 // Paseo styles a tab through one `tabFill(backdrop)` keyed by the chip's
-// surface token: `surface2` focused, `surface1` hovered or active in an
-// unfocused pane, and the `surfaceSidebar*` tokens on the Explorer's rail.
-// Hover maps to the overlay fill on both rails, the focused tab to the
-// selection, matching the sidebar rows.
+// surface token: `surfaceSelected` focused, `surfaceHover` hovered or active
+// in an unfocused pane, and the `surfaceSidebar*` tokens on the Explorer's
+// rail. Hover maps to the overlay fill on both rails; the focused tab keeps
+// its selection token, which PAGE_SELECTION_FILLS makes glass.
 export const TAB_FILLS: ExpectedReTableEntry = {
   label: "glass tab fills",
   pattern: /(tabFill:([A-Za-z_$][\w$]*)=>\(\{backgroundColor:)([A-Za-z_$][\w$]*)\.colors\[\2\]/g,
-  replacement: `$1"surface1"===$2||"surfaceSidebarHover"===$2?"${OVERLAY_FILL}":$3.colors["surface2"===$2?"surfaceSidebarSelected":$2]`,
+  replacement: `$1"surfaceHover"===$2||"surfaceSidebarHover"===$2?"${OVERLAY_FILL}":$3.colors[$2]`,
   expect: 1,
 };
 
@@ -332,11 +335,12 @@ export const FILE_TAB_REUSE: ExpectedReTableEntry = {
 // Two places re-assert an opaque background after the window is constructed;
 // either alone hides `transparent: true` completely. This is the runtime IPC
 // push of the renderer's palette back to the main process — only
-// `backgroundColor` is dropped, `trafficLightOffsetY` stays.
+// `backgroundColor` is dropped; the main process ignores `appearance` and
+// still reads `trafficLightOffsetY`.
 export const WINDOW_CHROME_PAYLOAD: ExpectedReTableEntry = {
   label: "window chrome repaint",
-  pattern: /\{backgroundColor:[A-Za-z_$][\w$]*,trafficLightOffsetY:/g,
-  replacement: "{trafficLightOffsetY:",
+  pattern: /\{backgroundColor:[A-Za-z_$][\w$]*,(appearance:[A-Za-z_$][\w$]*,trafficLightOffsetY:)/g,
+  replacement: "{$1",
   expect: 1,
 };
 
@@ -393,8 +397,8 @@ export const SURFACE_PATCHES: ExpectedReTableEntry[] = [
   },
   {
     label: "workspace pane background",
-    pattern: /surfaceWorkspace:([A-Za-z_$][\w$]*)\.surface1,interactionHighlight:/g,
-    replacement: "surfaceWorkspace:__paseoAlpha($1.surface1,0.0),interactionHighlight:",
+    pattern: /surfaceWorkspace:([A-Za-z_$][\w$]*)\.surface1,surfaceSegmentThumb:/g,
+    replacement: "surfaceWorkspace:__paseoAlpha($1.surface1,0.0),surfaceSegmentThumb:",
     expect: 1,
   },
 ];
@@ -453,6 +457,33 @@ export const SELECTION_FILLS: ExpectedReTableEntry[] = [
   },
 ];
 
+// The page's own hover and selection (`surfaceHover`, `surfaceSelected`),
+// which Paseo derives opaque from `surface0` (`derivePageSurfaceStates`) and
+// uses for hovered, pressed and selected rows, workspace tabs, the diff's
+// active file header and the trailing scrims and masks that match them. Hover
+// becomes the factory's own `interactionHighlight` glass; selection is glassed
+// like the sidebar's, so a selected row still reads one step above a hovered
+// one.
+const PAGE_STATES = (scheme: "dark" | "light") =>
+  new RegExp(
+    String.raw`(derivePageSurfaceStates\)\(\{surface:([A-Za-z_$][\w$]*)\.surface0,foreground:[\w$.]+,scheme:"${scheme}"\}\),[^{}]*?return\{[^{}]*?surfaceHover:)\2\.surfaceHover\?\?([\w$]+)\.hover,surfaceSelected:(\2\.surfaceSelected\?\?\3\.selected),(?=[^{}]*?interactionHighlight:("[^"]*"))`,
+    "g",
+  );
+export const PAGE_SELECTION_FILLS: ExpectedReTableEntry[] = [
+  {
+    label: "glass page hover and selection (dark)",
+    pattern: PAGE_STATES("dark"),
+    replacement: `$1$5,surfaceSelected:__paseoAlpha($2.${DARK_SELECTION_TOKEN},${SELECTION_ALPHA}),`,
+    expect: 1,
+  },
+  {
+    label: "glass page hover and selection (light)",
+    pattern: PAGE_STATES("light"),
+    replacement: `$1$5,surfaceSelected:__paseoAlpha($4,${SELECTION_ALPHA}),`,
+    expect: 1,
+  },
+];
+
 // The 14 ANSI colours, remapped rather than transliterated: lazygit/eza/etc.
 // name ANSI slots rather than hex, so this alone decides how every TUI reads
 // regardless of app-chrome theme. Applied when Terminal colours is Oxocarbon.
@@ -469,18 +500,11 @@ export const STOCK_ANSI: ExpectedReTableEntry = {
 // filling it, so the canvas can be glass: its `surface`, `headerSurface` and
 // `emptyBackground` all read the already-transparent `surface0`, and need no
 // patch. Added and removed lines keep their own translucent tints. The header
-// of the file under the pointer (stock opaque
-// `surface1`) takes the hover glass. The sticky file header is a separate
-// canvas over the scrolling one; FLOATING_SURFACES_CSS gives that canvas the
-// floating-surface fill and blur so code scrolling under it stays unreadable.
-export const DIFF_PALETTE: ExpectedReTableEntry[] = [
-  {
-    label: "glass diff active header",
-    pattern: /headerActiveSurface:([A-Za-z_$][\w$]*)\.colors\.surface1,/g,
-    replacement: "headerActiveSurface:$1.colors.interactionHighlight,",
-    expect: 1,
-  },
-];
+// of the file under the pointer reads `surfaceHover`, which
+// PAGE_SELECTION_FILLS already makes the hover glass. The sticky file header
+// is a separate canvas over the scrolling one; FLOATING_SURFACES_CSS gives
+// that canvas the floating-surface fill and blur so code scrolling under it
+// stays unreadable.
 
 // On scroll the diff canvas keeps the rows still in view: it copies itself to
 // a scratch canvas and draws the rows back shifted, with the default
@@ -500,10 +524,10 @@ export const DIFF_SCROLL_CLEAR: ExpectedReTableEntry = {
 // `surface1`) and its counterpart in the New workspace dialog (`surface2`),
 // the composer pills (`composerPillStyles`, stock `surface1` with an opaque
 // `surface2` hover, now the shared hover fill), the chat's scroll-to-bottom
-// button (stock `surface2`), an expanded tool call in the chat (`surface1`),
-// the composer's autocomplete list (`surface1` with an outline, now glass and
-// borderless) and the active row of menus, the autocomplete and comboboxes
-// (opaque, now the hover glass).
+// button (stock `surface2`), an expanded tool call in the chat
+// (`surfaceHover`), the composer's autocomplete list (`surface1` with an
+// outline, now glass and borderless) and the active row of menus, the
+// autocomplete and comboboxes (opaque, now the hover glass).
 export const GLASS_SURFACES: ExpectedReTableEntry[] = [
   {
     label: "glass annotate card",
@@ -553,7 +577,7 @@ export const GLASS_SURFACES: ExpectedReTableEntry[] = [
   },
   {
     label: "glass expanded tool call",
-    pattern: /(pressableExpanded:\{backgroundColor:)[A-Za-z_$][\w$]*\.colors\.surface1/g,
+    pattern: /(pressableExpanded:\{backgroundColor:)[A-Za-z_$][\w$]*\.colors\.surfaceHover/g,
     replacement: `$1"${FROST_FILL}",backdropFilter:"${FROST_BLUR}"`,
     expect: 1,
   },
@@ -572,7 +596,7 @@ export const GLASS_SURFACES: ExpectedReTableEntry[] = [
   },
   {
     label: "glass combobox active row",
-    pattern: /(comboboxItemActive:\{backgroundColor:)([A-Za-z_$][\w$]*)\.colors\.surface1\b/g,
+    pattern: /(comboboxItemActive:\{backgroundColor:)([A-Za-z_$][\w$]*)\.colors\.surfaceSelected\b/g,
     replacement: "$1$2.colors.interactionHighlight",
     expect: 1,
   },
@@ -580,18 +604,24 @@ export const GLASS_SURFACES: ExpectedReTableEntry[] = [
 
 // --- terminal metrics --------------------------------------------------------
 
+// The terminal pane's chunk reaches the font resolvers as `r(d[7])`, a module
+// lookup rather than a bound name.
+const RESOLVERS = String.raw`[A-Za-z_$][\w$]*\([A-Za-z_$][\w$]*\[\d+\]\)`;
+
 // The constructor keys from cursorStyle to lineHeight as one anchor, unique
 // in the bundle. `$1`/`$2` assert the size pair uses the same resolver
-// bindings as the family pair; whatever keys sit between fontSize and
-// lineHeight are captured as `$3` and carried through as-is.
-export const TERMINAL_METRICS =
-  /cursorStyle:"bar",fontFamily:\(0,([A-Za-z_$][\w$]*)\.resolveTerminalFontFamily\)\(([A-Za-z_$][\w$]*)\.fontFamily\),fontSize:\(0,\1\.resolveTerminalFontSize\)\(\2\.fontSize\),((?:[A-Za-z_$][\w$]*:(?:\{[^{}]*\}|[^,{}()]+),)*?)lineHeight:1,/;
+// module and settings as the family pair; whatever keys sit between fontSize
+// and lineHeight are captured as `$3` and carried through as-is.
+export const TERMINAL_METRICS = new RegExp(
+  String.raw`cursorStyle:"bar",fontFamily:\(0,(${RESOLVERS})\.resolveTerminalFontFamily\)\(([A-Za-z_$][\w$]*)\.fontFamily\),fontSize:\(0,\1\.resolveTerminalFontSize\)\(\2\.fontSize\),((?:[A-Za-z_$][\w$]*:(?:\{[^{}]*\}|[^,{}()]+),)*?)lineHeight:1,`,
+);
 
 // A settings-sync effect reassigns `options.fontFamily`/`options.fontSize`
 // from the same resolvers whenever the font settings change, silently
 // undoing the constructor patch. Both sites have to agree.
-export const TERMINAL_METRICS_SYNC =
-  /\.options\.fontFamily=\(0,([A-Za-z_$][\w$]*)\.resolveTerminalFontFamily\)\(([A-Za-z_$][\w$]*)\.fontFamily\),([A-Za-z_$][\w$]*)\.options\.fontSize=\(0,\1\.resolveTerminalFontSize\)\(\2\.fontSize\)/;
+export const TERMINAL_METRICS_SYNC = new RegExp(
+  String.raw`\.options\.fontFamily=\(0,(${RESOLVERS})\.resolveTerminalFontFamily\)\(([A-Za-z_$][\w$]*)\.fontFamily\),([A-Za-z_$][\w$]*)\.options\.fontSize=\(0,\1\.resolveTerminalFontSize\)\(\2\.fontSize\)`,
+);
 
 // --- index.html ---------------------------------------------------------------
 
@@ -717,9 +747,9 @@ export const BUILD_TABLES = {
   TERMINAL_DAEMON_BACKGROUND,
   OVERLAY_PANEL_FILL,
   SELECTION_FILLS,
+  PAGE_SELECTION_FILLS,
   OXOCARBON_ANSI,
   STOCK_ANSI,
-  DIFF_PALETTE,
   DIFF_SCROLL_CLEAR,
   GLASS_SURFACES,
   TERMINAL_METRICS,

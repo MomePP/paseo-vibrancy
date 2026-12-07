@@ -26,7 +26,7 @@ import { readSettings } from "./settings-file.ts";
 import type { TermMetrics } from "./ghostty.ts";
 import { WINDOWS_EXE, appVersion, bundleIdentifier, localAppData, resourcesDir } from "./layout.ts";
 import { PV_JS } from "./main-hook.ts";
-import { patchIndexHtml, patchRenderer, rendererPath } from "./patch-renderer.ts";
+import { patchIndexHtml, patchRendererChunks, rendererFiles } from "./patch-renderer.ts";
 import { BUILD_TABLES } from "./renderer-patches.ts";
 
 const { closeSync, existsSync, openSync, readSync } = fs;
@@ -233,10 +233,14 @@ export async function buildStaging(opts: {
     // notes land after the html notes to match the report's fixed order.
     const { term, notes: ghosttyNotes } = resolveTerm(readSettings(opts.settingsFile).terminal, opts.ghosttyPath);
 
-    const bundlePath = rendererPath(staging, platform);
-    const rendererSrc = await readFile(bundlePath, "utf8");
-    const { src: patchedSrc, notes: rendererNotes } = patchRenderer(rendererSrc, term);
-    await writeFile(bundlePath, patchedSrc, "utf8");
+    const rendererPaths = rendererFiles(staging, platform);
+    const rendererSrcs = await Promise.all(rendererPaths.map((path) => readFile(path, "utf8")));
+    const { sources: patchedSrcs, notes: rendererNotes } = patchRendererChunks(rendererSrcs, term);
+    await Promise.all(
+      rendererPaths.map((path, i) =>
+        patchedSrcs[i] === rendererSrcs[i] ? undefined : writeFile(path, patchedSrcs[i]!, "utf8"),
+      ),
+    );
     report.push(...rendererNotes);
 
     const htmlPath = join(resources, "app-dist", "index.html");
