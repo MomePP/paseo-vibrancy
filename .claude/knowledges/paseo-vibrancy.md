@@ -40,7 +40,7 @@ identifier "sh.paseo.desktop" and anchor apple generic and certificate 1[field.1
 ## Layout
 
 ```text
-paseo-plugin.json          { "id": "paseo-vibrancy", "requirements": { "paseo": ">=0.19.0" } }
+paseo-plugin.json          { "id": "paseo-vibrancy", "requirements": { "paseo": ">=0.20.0" } }
 package.json, tsconfig.json
 index.client.tsx            settings screen contribution (renderer)
 index.server.ts             registers the five RPC handlers (daemon subprocess)
@@ -540,29 +540,32 @@ update completing).
   target's executable ended immediately while stock Paseo was still
   quitting and holding the shared userData lock — see "Swap and restart"
   above for the `runningExe` fix.
-- **Each anchor has one shape, the newest release's, and a missing one is
-  MISSED.** Entries match the 0.20.0 bundle (every patch applies to it; a
-  build starts from the newest release unless given a version); the shapes of 0.19 and
-  earlier are gone from the tables. There is no
+- **The supported floor is 0.20.0, so each anchor has one shape and a missing
+  one is MISSED.** Entries match the 0.20.0 bundle (every patch applies to
+  it). A build defaults to the running app's version, so the floor follows the
+  tables: the 0.19 shapes are gone, and 0.19.3 misses eight patches, the
+  window chrome repaint among them. There is no
   "absent" note: the `requires` marker that told a bundle without a patch's
   subject from one whose anchor had moved went with the 0.18 floor
   (`terminalDefaultColorsFromTheme`, `runPluginClientBundle`).
 - **Paseo 0.20.0 splits the renderer and derives the page's own hover and
-  selection.** The bundle index.html loads is one of 70-odd `.js` chunks; the
+  selection.** The bundle index.html loads is one of 25 `.js` chunks; the
   terminal pane (xterm, its constructor options and the font sync) loads
-  from `terminal-pane-*.js`, and its module imports read `r(d[7])` rather
+  from `terminal-pane-*.js`, and its module imports read `r(d[N])` rather
   than a bound name. `rendererFiles` lists the entry first and every other
   chunk after it; `patchRendererChunks` patches them as one text (so each
   expected count spans the whole renderer) and writes back only the chunks
-  that changed. The entry keeps the prepended helpers, and chunks run after
-  it. The `.br`/`.gz` copies beside each chunk are left stock: only the
+  that changed. The entry keeps the prepended helpers: the runtime and
+  `__common` chunks load before it, but every chunk only registers Metro
+  module factories, which run once the entry requires them. The `.br`/`.gz`
+  copies beside each chunk are left stock: only the
   daemon's web UI serves them; the desktop window reads the plain `.js`
   through `net.fetch` on a file URL. The theme factories add `surfaceHover`
   and `surfaceSelected` (`derivePageSurfaceStates` on `surface0`, opaque),
   which hovered, pressed and selected rows, workspace tabs (`tabFill` keys
   are now `surfaceHover`/`surfaceSelected`), the combobox, the expanded tool
   call, the diff's active header, scrims and row masks read where 0.19 read
-  `surface1`/`surface2`. `PAGE_SELECTION_FILLS` makes hover the factory's
+  `surface1`/`surface2`. `SELECTION_FILLS` makes hover the factory's
   `interactionHighlight` and glasses the selection like the sidebar's.
   `surfaceWorkspace` is now followed by `surfaceSegmentThumb`, and the
   window chrome push carries `appearance` before `trafficLightOffsetY`.
@@ -609,7 +612,7 @@ update completing).
 - **The client's SDK imports must exist on the oldest supported host.** The
   plugin client runs against the host Paseo's own SDK modules, so the
   devDependency is pinned to the SDK of the `requirements.paseo` floor
-  (0.19.0 today). Import UI from `@getpaseo/plugin/client/ui`; the deprecated
+  (0.20.0 today). Import UI from `@getpaseo/plugin/client/ui`; the deprecated
   `client/react-native` entry re-exports it and goes after 2027-04-20.
 - **Plugins get the transparent `surface0` too.** A plugin's theme is
   Paseo's, so a plugin panel filled with `surface0` goes clear under

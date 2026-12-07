@@ -24,6 +24,9 @@ Decisions taken 2026-12-07 while porting the patch tables to Paseo 0.20.0.
 - **Not ours: sent images missing from the user bubble.** better-paseo 1.8.1's
   bubble passes 0.20.0's image objects to `Image` as a URI; 1.8.2 hands
   messages with images to Paseo's own bubble (upstream #88, #93).
+- **Floor raised to 0.20.0** (review finding): a build defaults to the
+  running app's version, and these tables miss eight patches on 0.19.3, the
+  window chrome repaint among them, which leaves the whole window opaque. The
+  SDK devDependency follows the floor, as it did for 0.19.0.
 - **Left as is:** the light theme's `surfaceWorkspace` (`surface0`, opaque),
-  unpatched in 0.19 too; the manifest floor (`>=0.19.0`), since a build starts
-  from the newest release.
+  unpatched in 0.19 too.
