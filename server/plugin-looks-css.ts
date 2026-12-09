@@ -130,6 +130,11 @@ function rowFadeRules(): string[] {
   ];
 }
 
+// better-paseo's switch knob is surface0 when off, which this build clears down to its outline. Paseo's own switches
+// mark their track, so they keep their knob.
+const OFF_KNOB_RULE =
+  '[role="switch"][aria-checked="false"] div:not([data-switch-track]) > div[style*="translateX"] {\n  background-color: var(--paseo-wash-base) !important;\n}';
+
 export function modeGate(plugin: PluginId, key: string, mode: LookMode): string {
   const spec = partSpecs(plugin).find((part) => part.key === key);
   if (spec === undefined) {
@@ -187,7 +192,7 @@ export function pluginLooksCss(floating: Overlay): string {
   for (const folded of FOLDED_PARTS) {
     rules.push(...foldedTextRules(folded));
   }
-  rules.push(...rowFadeRules());
+  rules.push(...rowFadeRules(), OFF_KNOB_RULE);
   return `
     <style id="paseo-vibrancy-plugin-looks">
       /* added by paseo-vibrancy: how better-paseo's and genui's parts look, per the
