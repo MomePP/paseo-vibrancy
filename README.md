@@ -96,7 +96,7 @@ Choose how [better-paseo](https://github.com/RoundRedDot/better-paseo)'s parts l
 | Hover cards | Solid, Glass | Glass | The preview that opens over a link, a file or a tool call. |
 | Selection bar | Solid, Glass | Glass | The bar that appears when you select text, and the copy button for a selected block. |
 | Details panel | Solid, Glass | Glass | The panel that shows a turn's details, docked, floating or as a drawer. |
-| Tasks board tips | Solid, Glass | Glass | The tips and notes on the tasks board. |
+| Tasks board tips | Solid, Glass | Glass | The tips and notes on the tasks board, and a file you open from a task's messages in its side panel. |
 | Buttons over content | Solid, Glass | Glass | The small buttons that float over the chat, such as the jump to the latest message and the image expand button. |
 
 ### Generative UI
