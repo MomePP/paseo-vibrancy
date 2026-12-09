@@ -118,6 +118,18 @@ function foldedTextRules({ key, clippedLines }: (typeof FOLDED_PARTS)[number]): 
   ];
 }
 
+// better-paseo fades the text under a row's trailing buttons with an opaque fill. On a flat row that fill is this
+// build's cleared surface0, so the text ran on under the buttons. It takes the colour the row sits on: the base colour,
+// or in a glass details panel that colour under the panel's overlay fill. A fade on a card keeps the card's own fill.
+function rowFadeRules(): string[] {
+  const cleared = '[data-testid="row-action-fade"][style*="background-color: rgba("]';
+  const panels = FLOATING_GROUPS["details-panel"]!.selectors.join(", ");
+  return [
+    `${cleared} {\n  background-color: var(--paseo-wash-base) !important;\n}`,
+    `${modeGate("better-paseo", "details-panel", "glass")} :is(${panels}) ${cleared} {\n  background-color: color-mix(in srgb, var(--colors-surface2, #262626) 60%, var(--paseo-wash-base)) !important;\n}`,
+  ];
+}
+
 export function modeGate(plugin: PluginId, key: string, mode: LookMode): string {
   const spec = partSpecs(plugin).find((part) => part.key === key);
   if (spec === undefined) {
@@ -175,6 +187,7 @@ export function pluginLooksCss(floating: Overlay): string {
   for (const folded of FOLDED_PARTS) {
     rules.push(...foldedTextRules(folded));
   }
+  rules.push(...rowFadeRules());
   return `
     <style id="paseo-vibrancy-plugin-looks">
       /* added by paseo-vibrancy: how better-paseo's and genui's parts look, per the
