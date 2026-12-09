@@ -28,8 +28,8 @@ export const FLOATING_GROUPS: Readonly<Record<string, FloatingGroup>> = {
       // shape, such as an opened system card's body
       '[popover]:not([data-testid]) > div:has(> div[dir="auto"]:only-child)',
       '[data-bcroot] :is([role="button"], [role="img"]) + div > div[style*="box-shadow"]:has(> div[dir="auto"]:only-child)',
-      // the work card's hover tip (step counts by kind): the same bubble, in a slot that better-paseo lifts into the
-      // top layer as a [popover] carrying its own test id
+      // the work card's hover tip: the same tooltip bubble, but its [popover] slot carries data-testid="hover-tip",
+      // so the :not([data-testid]) selector above skips it
       '[data-testid="hover-tip"] > div',
     ],
   },
