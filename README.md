@@ -99,7 +99,7 @@ Choose how [better-paseo](https://github.com/RoundRedDot/better-paseo)'s parts l
 | Tasks board tips | Solid, Glass | Glass | The tips and notes on the tasks board, and a file you open from a task's messages in its side panel. |
 | Buttons over content | Solid, Glass | Glass | The small buttons that float over the chat, such as the jump to the latest message and the image expand button. |
 
-Whatever these rows say, the fade under the buttons at the end of a row hides the text behind them, and better-paseo's switches keep a solid knob when off.
+The fade under the buttons at the end of a row always stays opaque so it hides the text behind it, and better-paseo's switches always keep a solid knob when off.
 
 ### Generative UI
 

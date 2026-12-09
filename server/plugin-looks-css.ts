@@ -118,9 +118,8 @@ function foldedTextRules({ key, clippedLines }: (typeof FOLDED_PARTS)[number]): 
   ];
 }
 
-// better-paseo fades the text under a row's trailing buttons with an opaque fill. On a flat row that fill is this
-// build's cleared surface0, so the text ran on under the buttons. It takes the colour the row sits on: the base colour,
-// or in a glass details panel that colour under the panel's overlay fill. A fade on a card keeps the card's own fill.
+// better-paseo paints a row's end-button fade with surface0, which this build clears. Only a fade whose inline fill is
+// still rgba() is rewritten; a card's fade uses the card's opaque fill and is left alone.
 function rowFadeRules(): string[] {
   const cleared = '[data-testid="row-action-fade"][style*="background-color: rgba("]';
   const panels = FLOATING_GROUPS["details-panel"]!.selectors.join(", ");
@@ -130,8 +129,8 @@ function rowFadeRules(): string[] {
   ];
 }
 
-// better-paseo's switch knob is surface0 when off, which this build clears down to its outline. Paseo's own switches
-// mark their track, so they keep their knob.
+// better-paseo paints the off knob with surface0, which this build clears, so the knob vanishes. Paseo's own switches mark
+// their track with data-switch-track and are excluded.
 const OFF_KNOB_RULE =
   '[role="switch"][aria-checked="false"] div:not([data-switch-track]) > div[style*="translateX"] {\n  background-color: var(--paseo-wash-base) !important;\n}';
 
