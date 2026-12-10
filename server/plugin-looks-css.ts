@@ -28,6 +28,9 @@ export const FLOATING_GROUPS: Readonly<Record<string, FloatingGroup>> = {
       // shape, such as an opened system card's body
       '[popover]:not([data-testid]) > div:has(> div[dir="auto"]:only-child)',
       '[data-bcroot] :is([role="button"], [role="img"]) + div > div[style*="box-shadow"]:has(> div[dir="auto"]:only-child)',
+      // the work card's hover tip: the same tooltip bubble, but its [popover] slot carries data-testid="hover-tip",
+      // so the :not([data-testid]) selector above skips it
+      '[data-testid="hover-tip"] > div',
     ],
   },
   "hover-cards": {
@@ -71,6 +74,7 @@ export const FLOATING_GROUPS: Readonly<Record<string, FloatingGroup>> = {
       '[data-testid="detail-context-tip"]',
       '[data-testid="detail-tokens-tip"]',
       '[data-testid="phone-board-notice"]',
+      '[data-testid="sidebar-file-panel"]',
     ],
   },
   "floating-buttons": {
@@ -113,6 +117,22 @@ function foldedTextRules({ key, clippedLines }: (typeof FOLDED_PARTS)[number]): 
     `${within} [data-testid$="-text"] + div > [data-testid$="-more"]:is(:hover, :active) {\n  background-color: var(--paseo-glass-fill) !important;\n}`,
   ];
 }
+
+// better-paseo paints a row's end-button fade with surface0, which this build clears. Only a fade whose inline fill is
+// still rgba() is rewritten; a card's fade uses the card's opaque fill and is left alone.
+function rowFadeRules(): string[] {
+  const cleared = '[data-testid="row-action-fade"][style*="background-color: rgba("]';
+  const panels = FLOATING_GROUPS["details-panel"]!.selectors.join(", ");
+  return [
+    `${cleared} {\n  background-color: var(--paseo-wash-base) !important;\n}`,
+    `${modeGate("better-paseo", "details-panel", "glass")} :is(${panels}) ${cleared} {\n  background-color: color-mix(in srgb, var(--colors-surface2, #262626) 60%, var(--paseo-wash-base)) !important;\n}`,
+  ];
+}
+
+// better-paseo paints the off knob with surface0, which this build clears, so the knob vanishes. Paseo's own switches mark
+// their track with data-switch-track and are excluded.
+const OFF_KNOB_RULE =
+  '[role="switch"][aria-checked="false"] div:not([data-switch-track]) > div[style*="translateX"] {\n  background-color: var(--paseo-wash-base) !important;\n}';
 
 export function modeGate(plugin: PluginId, key: string, mode: LookMode): string {
   const spec = partSpecs(plugin).find((part) => part.key === key);
@@ -171,6 +191,7 @@ export function pluginLooksCss(floating: Overlay): string {
   for (const folded of FOLDED_PARTS) {
     rules.push(...foldedTextRules(folded));
   }
+  rules.push(...rowFadeRules(), OFF_KNOB_RULE);
   return `
     <style id="paseo-vibrancy-plugin-looks">
       /* added by paseo-vibrancy: how better-paseo's and genui's parts look, per the

@@ -92,12 +92,14 @@ Choose how [better-paseo](https://github.com/RoundRedDot/better-paseo)'s parts l
 | Codex cards | Solid, Glass | Glass | Codex's file groups, plan cards and result blocks. |
 | Work summary | Solid, Glass | Glass | The Work card and its files list at the end of a turn. |
 | Your message | Solid, Glass | Glass | The bubble around what you typed. |
-| Menus and tooltips | Solid, Glass | Glass | better-paseo's menus, the name tooltips on its buttons, and its pickers. Solid gives them the window's opaque base colour with no blur. |
+| Menus and tooltips | Solid, Glass | Glass | better-paseo's menus, the name tooltips on its buttons, the step counts shown when you hover a Work card, and its pickers. Solid gives them the window's opaque base colour with no blur. |
 | Hover cards | Solid, Glass | Glass | The preview that opens over a link, a file or a tool call. |
 | Selection bar | Solid, Glass | Glass | The bar that appears when you select text, and the copy button for a selected block. |
 | Details panel | Solid, Glass | Glass | The panel that shows a turn's details, docked, floating or as a drawer. |
-| Tasks board tips | Solid, Glass | Glass | The tips and notes on the tasks board. |
+| Tasks board tips | Solid, Glass | Glass | The tips and notes on the tasks board, and a file you open from a task's messages in its side panel. |
 | Buttons over content | Solid, Glass | Glass | The small buttons that float over the chat, such as the jump to the latest message and the image expand button. |
+
+The fade under the buttons at the end of a row always stays opaque so it hides the text behind it, and better-paseo's switches always keep a solid knob when off.
 
 ### Generative UI
 
