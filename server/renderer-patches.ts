@@ -289,13 +289,13 @@ export const TAB_GLASS: ExpectedReTableEntry[] = [
 export const LABELS_LINE: ExpectedReTableEntry = {
   label: "workspace labels on their own line",
   pattern: new RegExp(
-    String.raw`(\(0,([\w$]+)\.jsx\)\(([\w$]+),\{item:[\w$]+,hostBadge:([\w$]+),leading:0===[\w$]+\},[\w$]+\.kind\),[^;]*?:([\w$]+)=[\w$]+\[\d+\],([\w$]+)=)([\w$]+)\.map\(\5\)([^;]*;return [^;]*?\?\(([\w$]+)=\(0,\2\.jsxs\)\(([^,{}]+),\{style:)([\w$]+)\.row,children:\[\6,([\w$]+)\]\}\)`,
+    String.raw`(\(0,([\w$]+)\.jsx\)\(([\w$]+),\{item:[\w$]+,hostBadge:([\w$]+),leading:0===[\w$]+\},[\w$]+\.kind\),[^;]*?:([\w$]+)=[\w$]+\[\d+\],([\w$]+)=)([\w$]+)\.map\(\5\)([^;]*;return [^;]*?\?\([\w$]+=\(0,\2\.jsxs\)\(([^,{}]+),\{style:)([\w$]+)\.row,children:\[\6,([\w$]+)\]\}\)`,
     "g",
   ),
   replacement:
     '$1$7.filter(__pv=>"labels"!==__pv.kind).map($5)$8{flexDirection:"column",gap:2,minWidth:0},' +
-    'children:[(0,$2.jsxs)($10,{style:$11.row,children:[$6,$12]},"meta"),' +
-    '...$7.filter(__pv=>"labels"===__pv.kind).map(__pv=>(0,$2.jsx)($10,{style:$11.row,children:(0,$2.jsx)($3,{item:__pv,hostBadge:$4,leading:!0})},__pv.kind))]})',
+    'children:[(0,$2.jsxs)($9,{style:$10.row,children:[$6,$11]},"meta"),' +
+    '...$7.filter(__pv=>"labels"===__pv.kind).map(__pv=>(0,$2.jsx)($9,{style:$10.row,children:(0,$2.jsx)($3,{item:__pv,hostBadge:$4,leading:!0})},__pv.kind))]})',
   expect: 1,
 };
 
