@@ -282,7 +282,7 @@ export const TAB_GLASS: ExpectedReTableEntry[] = [
 // into `feature/ardu…` and `devel…`. The labels get a line of their own
 // under the rest; the row itself only has a minHeight, so it grows to fit.
 // `WorkspaceMetaLine`'s single `row` View becomes a column holding the
-// original row (every item except labels, plugin badges last) and one row
+// original row (every item except labels) and one row
 // per labels item, which is `leading` there so its chip inset lines up with
 // the branch icon. Captures every minified name so the rewrite only touches
 // the item map and the container style.
@@ -369,9 +369,9 @@ export const PLUGIN_SOURCE_PREFIX = pluginSourcePrefix(PLUGIN_PATCHES);
 // `surface0` is also `primaryForeground` and `surface2` is `popover`/`input`/
 // `muted`, so an alpha at the palette would make button text and popovers
 // disappear too. Each anchor carries the key that follows it to survive a
-// 20 MB bundle without colliding. The factories' `deriveBorderLadder` call
-// takes the same `{surface0:…,surface1:` and keeps the opaque colour, so the
-// surface fill anchors on the `return`.
+// 20 MB bundle without colliding. `return` is part of the anchor so the
+// `deriveBorderLadder({surface0:…` call, which reads the same key, is left
+// opaque and the border ladder derives from the real colour.
 export const SURFACE_PATCHES: ExpectedReTableEntry[] = [
   {
     label: "app surface fill",
