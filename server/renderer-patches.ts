@@ -281,8 +281,8 @@ export const TAB_GLASS: ExpectedReTableEntry[] = [
 // all share one row, so a long branch and a label chip squeeze each other
 // into `feature/ardu…` and `devel…`. The labels get a line of their own
 // under the rest; the row itself only has a minHeight, so it grows to fit.
-// `WorkspaceMetaRow`'s single `row` View becomes a column holding the
-// original row (every item except labels, still `·`-separated) and one row
+// `WorkspaceMetaLine`'s single `row` View becomes a column holding the
+// original row (every item except labels, plugin badges last) and one row
 // per labels item, which is `leading` there so its chip inset lines up with
 // the branch icon. Captures every minified name so the rewrite only touches
 // the item map and the container style.
