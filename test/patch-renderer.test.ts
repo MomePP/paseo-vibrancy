@@ -286,33 +286,44 @@ test("patchRenderer clears the diff canvas before drawing its scrolled rows back
 });
 
 const FACTORIES =
-  'function k(t){const p=(0,n.derivePageSurfaceStates)({surface:t.surface0,foreground:t.foreground,scheme:"light"}),c=(0,n.deriveSurfaceStates)(t.surfaceSidebar,t.foreground,"light");return{surface0:t.surface0,surfaceHover:t.surfaceHover??p.hover,surfaceSelected:t.surfaceSelected??p.selected,surfaceSidebar:t.surfaceSidebar,surfaceSidebarHover:t.surfaceSidebarHover??c.hover,surfaceSidebarSelected:t.surfaceSidebarSelected??c.selected,surfaceWorkspace:t.surface0,surfaceSegmentThumb:t.surface0,interactionHighlight:"rgba(0, 0, 0, 0.06)"}}' +
-  'function O(t){const c=t.foreground??"#fafafa",p=(0,n.derivePageSurfaceStates)({surface:t.surface0,foreground:c,scheme:"dark"}),f=(0,n.deriveSurfaceStates)(t.surfaceSidebar,c,"dark");return{surface0:t.surface0,surfaceHover:t.surfaceHover??p.hover,surfaceSelected:t.surfaceSelected??p.selected,surfaceSidebar:t.surfaceSidebar,surfaceSidebarHover:t.surfaceSidebarHover??f.hover,surfaceSidebarSelected:t.surfaceSidebarSelected??f.selected,surfaceWorkspace:t.surface1,surfaceSegmentThumb:t.surface3,interactionHighlight:"rgba(255, 255, 255, 0.08)"}}';
+  'function k(t){const p=(0,n.derivePageSurfaceStates)({surface:t.surface0,foreground:t.foreground,scheme:"light"}),c=(0,n.deriveSurfaceStates)(t.surfaceSidebar,t.foreground,"light"),o=(0,n.deriveBorderLadder)({surface0:t.surface0,surface1:t.surface1,foreground:t.foreground,scheme:"light"});return{surface0:t.surface0,surface1:t.surface1,border:o.border,surfaceHover:t.surfaceHover??p.hover,surfaceSelected:t.surfaceSelected??p.selected,surfaceSidebar:t.surfaceSidebar,surfaceSidebarHover:t.surfaceSidebarHover??c.hover,surfaceSidebarSelected:t.surfaceSidebarSelected??c.selected,surfaceWorkspace:t.surface0,surfaceSegmentThumb:t.surface0,interactionHighlight:"rgba(0, 0, 0, 0.06)"}}' +
+  'function O(t){const c=t.foreground??"#fafafa",p=(0,n.derivePageSurfaceStates)({surface:t.surface0,foreground:c,scheme:"dark"}),f=(0,n.deriveSurfaceStates)(t.surfaceSidebar,c,"dark"),l=(0,n.deriveBorderLadder)({surface0:t.surface0,surface1:t.surface1,foreground:c,scheme:"dark"});return{surface0:t.surface0,surface1:t.surface1,border:l.border,surfaceHover:t.surfaceHover??p.hover,surfaceSelected:t.surfaceSelected??p.selected,surfaceSidebar:t.surfaceSidebar,surfaceSidebarHover:t.surfaceSidebarHover??f.hover,surfaceSidebarSelected:t.surfaceSidebarSelected??f.selected,surfaceWorkspace:t.surface1,surfaceSegmentThumb:t.surface3,interactionHighlight:"rgba(255, 255, 255, 0.08)"}}';
 
 type Factory = (palette: Record<string, string>) => Record<
-  "surfaceHover" | "surfaceSelected" | "surfaceSidebarSelected" | "surfaceWorkspace",
+  "surface0" | "border" | "surfaceHover" | "surfaceSelected" | "surfaceSidebarSelected" | "surfaceWorkspace",
   string
 >;
 
 function patchedFactories(factories: string): { light: Factory; dark: Factory } {
   const { src, notes } = patchRenderer(factories, DEFAULT_TERM);
+  assert.ok(notes.includes("ok      app surface fill (2x)"));
   assert.ok(notes.includes("ok      glass selection (dark) (1x)"));
   assert.ok(notes.includes("ok      glass selection (light) (1x)"));
   const derive = {
     deriveSurfaceStates: () => ({ hover: "#202020", selected: "#29292a" }),
     derivePageSurfaceStates: () => ({ hover: "#2a2a2a", selected: "#333333" }),
+    deriveBorderLadder: ({ surface0 }: { surface0: string }) => ({ border: `ladder from ${surface0}` }),
   };
   const [light, dark] = new Function("n", `${src};return [k,O];`)(derive) as [Factory, Factory];
   return { light, dark };
 }
 
 const SELECTION_PALETTE = {
+  surface0: "#181b1a",
   surface1: "#1e2120",
   surface2: "#262626",
   surface3: "#414243",
   surface4: "#565758",
   surfaceSidebar: "#161616",
 };
+
+test("patchRenderer clears the app surface but derives the borders from its opaque colour", () => {
+  const { light, dark } = patchedFactories(FACTORIES);
+  for (const factory of [light, dark]) {
+    assert.equal(factory(SELECTION_PALETTE).surface0, "rgba(24, 27, 26, 0)");
+    assert.equal(factory(SELECTION_PALETTE).border, "ladder from #181b1a");
+  }
+});
 
 test("patchRenderer glasses the derived selection, stepping dark themes up to surface3", () => {
   const { light, dark } = patchedFactories(FACTORIES);
@@ -337,7 +348,7 @@ test("patchRenderer clears the dark workspace pane", () => {
   assert.equal(dark(SELECTION_PALETTE).surfaceWorkspace, "rgba(30, 33, 32, 0)");
 });
 
-const META_ROW = String.raw`e.WorkspaceMetaRow=function(c){const o=(0,s.c)(11),{currentBranch:u,projectName:h,hostBadge:p,prHint:f,serviceSummary:k,labels:S,workspace:x,backdrop:y}=c,_=void 0===S?D:S,v=void 0===x?null:x,{rowItems:z,checksDisplay:H}=(0,b.useSidebarMetaPreferences)(),P=(0,j.selectMetaRowItems)({currentBranch:u,projectName:h,hasHostBadge:null!==p,prHint:f,serviceSummary:k,labels:_,visible:z,checksDisplay:H}),T=(0,w.usePluginWorkspaceRowBadgeItems)(v?.serverId??null);if(0===P.length&&(!v||0===T.length))return null;const L=t.View,W=Z;let B;o[0]!==y||o[1]!==p?(B=(t,s)=>(0,I.jsxs)(l.Fragment,{children:[s>0?(0,I.jsx)(n.Text,{style:[Z.separator,"surfaceSidebarHover"===y&&Z.separatorHovered,"surfaceSidebarSelected"===y&&Z.separatorSelected],children:"\xb7"}):null,(0,I.jsx)(O,{item:t,hostBadge:p,leading:0===s})]},t.kind),o[0]=y,o[1]=p,o[2]=B):B=o[2];const R=P.map(B);let E,M;o[3]!==T||o[4]!==v?(E=v?(0,I.jsx)(w.PluginWorkspaceRowBadgeItems,{targets:T,workspaceId:v.workspaceId}):null,o[3]=T,o[4]=v,o[5]=E):E=o[5];o[6]!==L||o[7]!==W.row||o[8]!==R||o[9]!==E?(M=(0,I.jsxs)(L,{style:W.row,children:[R,E]}),o[6]=L,o[7]=W.row,o[8]=R,o[9]=E,o[10]=M):M=o[10];return M}`;
+const META_LINE = String.raw`e.WorkspaceMetaLine=function(e){const t=(0,r(d[11]).c)(11),{items:n,hostBadge:s,workspace:l}=e,c=void 0===l?null:l,u=(0,r(d[14]).usePluginWorkspaceRowBadgeItems)(c?.serverId??null);if(0===n.length&&(!c||0===u.length))return null;let f,h,p;if(t[0]!==s||t[1]!==n){let e;t[3]!==s?(e=(e,t)=>(0,o.jsx)(b,{item:e,hostBadge:s,leading:0===t},e.kind),t[3]=s,t[4]=e):e=t[4],f=n.map(e),t[0]=s,t[1]=n,t[2]=f}else f=t[2];return t[5]!==u||t[6]!==c?(h=c?(0,o.jsx)(r(d[14]).PluginWorkspaceRowBadgeItems,{targets:u,workspaceId:c.workspaceId}):null,t[5]=u,t[6]=c,t[7]=h):h=t[7],t[8]!==f||t[9]!==h?(p=(0,o.jsxs)(r(d[15]).View,{style:H.row,children:[f,h]}),t[8]=f,t[9]=h,t[10]=p):p=t[10],p}`;
 
 type Element = { type: string; props: { style?: unknown; children?: unknown; item?: { kind: string }; leading?: boolean }; key?: string };
 
@@ -345,22 +356,18 @@ function renderMetaRow(src: string): Element {
   const { src: patched, notes } = patchRenderer(src, DEFAULT_TERM);
   assert.ok(notes.includes("ok      workspace labels on their own line (1x)"));
   const jsx = (type: string, props: Element["props"], key?: string): Element => ({ type, props, key });
-  const scope = {
-    s: { c: (size: number) => Array(size).fill(Symbol("empty")) },
-    t: { View: "View" },
-    n: { Text: "Text" },
-    l: { Fragment: "Fragment" },
-    I: { jsx, jsxs: jsx },
-    Z: { row: "row", separator: "separator" },
-    O: "MetaItem",
-    D: [],
-    b: { useSidebarMetaPreferences: () => ({ rowItems: {}, checksDisplay: "icon" }) },
-    j: { selectMetaRowItems: () => [{ kind: "branch" }, { kind: "changeRequest" }, { kind: "labels" }] },
-    w: { usePluginWorkspaceRowBadgeItems: () => ["plugin"], PluginWorkspaceRowBadgeItems: "PluginItems" },
-  };
-  const e: { WorkspaceMetaRow?: (props: object) => Element } = {};
+  const modules = [];
+  modules[11] = { c: (size: number) => Array(size).fill(Symbol("empty")) };
+  modules[14] = { usePluginWorkspaceRowBadgeItems: () => ["plugin"], PluginWorkspaceRowBadgeItems: "PluginItems" };
+  modules[15] = { View: "View" };
+  const scope = { r: (module: unknown) => module, d: modules, o: { jsx, jsxs: jsx }, b: "MetaItem", H: { row: "row" } };
+  const e: { WorkspaceMetaLine?: (props: object) => Element } = {};
   new Function("e", ...Object.keys(scope), patched)(e, ...Object.values(scope));
-  return e.WorkspaceMetaRow!({ hostBadge: null, backdrop: "surfaceSidebar", workspace: { serverId: "s", workspaceId: "w" } });
+  return e.WorkspaceMetaLine!({
+    items: [{ kind: "branch" }, { kind: "changeRequest" }, { kind: "labels" }],
+    hostBadge: null,
+    workspace: { serverId: "s", workspaceId: "w" },
+  });
 }
 
 function assertLabelsOnOwnLine(root: Element, metaLine: string[]): void {
@@ -378,7 +385,7 @@ function assertLabelsOnOwnLine(root: Element, metaLine: string[]): void {
 }
 
 test("patchRenderer moves the workspace labels under the meta line, plugin items staying on it", () => {
-  assertLabelsOnOwnLine(renderMetaRow(META_ROW), ["branch", "changeRequest", "PluginItems"]);
+  assertLabelsOnOwnLine(renderMetaRow(META_LINE), ["branch", "changeRequest", "PluginItems"]);
 });
 
 test("patchRenderer maps the tab chip backdrops to the glass fills", () => {

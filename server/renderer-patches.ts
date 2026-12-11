@@ -289,13 +289,13 @@ export const TAB_GLASS: ExpectedReTableEntry[] = [
 export const LABELS_LINE: ExpectedReTableEntry = {
   label: "workspace labels on their own line",
   pattern: new RegExp(
-    String.raw`(\(0,([\w$]+)\.jsx\)\(([\w$]+),\{item:[\w$]+,hostBadge:([\w$]+),leading:0===[\w$]+\}\)\]\},[\w$]+\.kind\),[^;]*\):([\w$]+)=[\w$]+\[\d+\];const ([\w$]+)=)([\w$]+)\.map\(\5\)(;let ([\w$]+),([\w$]+);[^;]*;[^?]*\?\(\10=\(0,\2\.jsxs\)\(([\w$]+),\{style:)([\w$]+)\.row,children:\[\6,\9\]\}\)`,
+    String.raw`(\(0,([\w$]+)\.jsx\)\(([\w$]+),\{item:[\w$]+,hostBadge:([\w$]+),leading:0===[\w$]+\},[\w$]+\.kind\),[^;]*?:([\w$]+)=[\w$]+\[\d+\],([\w$]+)=)([\w$]+)\.map\(\5\)([^;]*;return [^;]*?\?\(([\w$]+)=\(0,\2\.jsxs\)\(([^,{}]+),\{style:)([\w$]+)\.row,children:\[\6,([\w$]+)\]\}\)`,
     "g",
   ),
   replacement:
     '$1$7.filter(__pv=>"labels"!==__pv.kind).map($5)$8{flexDirection:"column",gap:2,minWidth:0},' +
-    'children:[(0,$2.jsxs)($11,{style:$12.row,children:[$6,$9]},"meta"),' +
-    '...$7.filter(__pv=>"labels"===__pv.kind).map(__pv=>(0,$2.jsx)($11,{style:$12.row,children:(0,$2.jsx)($3,{item:__pv,hostBadge:$4,leading:!0})},__pv.kind))]})',
+    'children:[(0,$2.jsxs)($10,{style:$11.row,children:[$6,$12]},"meta"),' +
+    '...$7.filter(__pv=>"labels"===__pv.kind).map(__pv=>(0,$2.jsx)($10,{style:$11.row,children:(0,$2.jsx)($3,{item:__pv,hostBadge:$4,leading:!0})},__pv.kind))]})',
   expect: 1,
 };
 
@@ -369,12 +369,14 @@ export const PLUGIN_SOURCE_PREFIX = pluginSourcePrefix(PLUGIN_PATCHES);
 // `surface0` is also `primaryForeground` and `surface2` is `popover`/`input`/
 // `muted`, so an alpha at the palette would make button text and popovers
 // disappear too. Each anchor carries the key that follows it to survive a
-// 20 MB bundle without colliding.
+// 20 MB bundle without colliding. The factories' `deriveBorderLadder` call
+// takes the same `{surface0:…,surface1:` and keeps the opaque colour, so the
+// surface fill anchors on the `return`.
 export const SURFACE_PATCHES: ExpectedReTableEntry[] = [
   {
     label: "app surface fill",
-    pattern: /\{surface0:([A-Za-z_$][\w$]*)\.surface0,surface1:/g,
-    replacement: "{surface0:__paseoAlpha($1.surface0,0.0),surface1:",
+    pattern: /return\{surface0:([A-Za-z_$][\w$]*)\.surface0,surface1:/g,
+    replacement: "return{surface0:__paseoAlpha($1.surface0,0.0),surface1:",
     expect: 2,
   },
   {
@@ -447,21 +449,21 @@ const DARK_SELECTION_TOKEN = "surface3";
 // Selection is glassed like the sidebar's, one step above hover.
 const PAGE_STATES = (scheme: "dark" | "light") =>
   new RegExp(
-    String.raw`(derivePageSurfaceStates\)\(\{surface:([A-Za-z_$][\w$]*)\.surface0,foreground:[\w$.]+,scheme:"${scheme}"\}\),[^{}]*?return\{[^{}]*?surfaceHover:)\2\.surfaceHover\?\?([\w$]+)\.hover,surfaceSelected:(\2\.surfaceSelected\?\?\3\.selected),(?=[^{}]*?interactionHighlight:("[^"]*"))`,
+    String.raw`(derivePageSurfaceStates\)\(\{surface:([A-Za-z_$][\w$]*)\.surface0,foreground:[\w$.]+,scheme:"${scheme}"\}\),[^{}]*?deriveBorderLadder\)\(\{[^{}]*\}\);return\{[^{}]*?surfaceHover:)\2\.surfaceHover\?\?([\w$]+)\.hover,surfaceSelected:(\2\.surfaceSelected\?\?\3\.selected),(?=[^{}]*?interactionHighlight:("[^"]*"))`,
     "g",
   );
 export const SELECTION_FILLS: ExpectedReTableEntry[] = [
   {
     label: "glass selection (dark)",
     pattern:
-      /(deriveSurfaceStates\)\(([A-Za-z_$][\w$]*)\.surfaceSidebar,[\w$.]+,"dark"\);return\{[^{}]*?surfaceSidebarSelected:)\2\.surfaceSidebarSelected\?\?[\w$]+\.selected,/g,
+      /(deriveSurfaceStates\)\(([A-Za-z_$][\w$]*)\.surfaceSidebar,[\w$.]+,"dark"\),[\w$]+=\(0,[^;{}]*\.deriveBorderLadder\)\(\{[^{}]*\}\);return\{[^{}]*?surfaceSidebarSelected:)\2\.surfaceSidebarSelected\?\?[\w$]+\.selected,/g,
     replacement: `$1__paseoAlpha($2.${DARK_SELECTION_TOKEN},${SELECTION_ALPHA}),`,
     expect: 1,
   },
   {
     label: "glass selection (light)",
     pattern:
-      /(deriveSurfaceStates\)\(([A-Za-z_$][\w$]*)\.surfaceSidebar,[\w$.]+,"light"\);return\{[^{}]*?surfaceSidebarSelected:)(\2\.surfaceSidebarSelected\?\?[\w$]+\.selected),/g,
+      /(deriveSurfaceStates\)\(([A-Za-z_$][\w$]*)\.surfaceSidebar,[\w$.]+,"light"\),[\w$]+=\(0,[^;{}]*\.deriveBorderLadder\)\(\{[^{}]*\}\);return\{[^{}]*?surfaceSidebarSelected:)(\2\.surfaceSidebarSelected\?\?[\w$]+\.selected),/g,
     replacement: `$1__paseoAlpha($3,${SELECTION_ALPHA}),`,
     expect: 1,
   },
