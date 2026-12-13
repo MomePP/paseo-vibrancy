@@ -695,9 +695,9 @@ export const FLOATING_SURFACES_CSS = `
       [data-testid="workspace-header-title"] {
         font-weight: 500 !important;
       }
-      /* the plugin nav (better-paseo's Tasks) is a 28px row plus 6px
-         padding, and its separator sits under it, so the line landed 1px
-         above the tab row's bottom border; one row now meets it */
+      /* the plugin nav (better-paseo's Tasks) is one 28px row plus 6px
+         padding, 34px; 35px is the 36px tab row less the nav's 1px
+         separator, so the separator lands on the tab row's bottom border */
       [data-testid="sidebar-nav-scroll"] {
         min-height: 35px;
       }
