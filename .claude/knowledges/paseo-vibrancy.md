@@ -540,11 +540,15 @@ update completing).
   target's executable ended immediately while stock Paseo was still
   quitting and holding the shared userData lock — see "Swap and restart"
   above for the `runningExe` fix.
-- **The supported floor is 0.20.0, so each anchor has one shape and a missing
-  one is MISSED.** Entries match the 0.20.0 bundle (every patch applies to
-  it). A build defaults to the running app's version, so the floor follows the
-  tables: the 0.19 shapes are gone, and 0.19.3 misses eight patches, the
-  window chrome repaint among them. There is no
+- **Each anchor has one shape, the newest release's, and a missing one is
+  MISSED.** Entries match the 0.21.0 bundle (every patch applies to it). The
+  floor stays 0.20.0 one release behind the tables: a 0.20.x build misses five
+  cosmetic patches (the four selection and page-hover glasses, the labels
+  line), but a plugin whose floor the running copy fails is not loaded, and
+  the Vibrancy copy's own updater is disabled, so raising the floor with the
+  tables would strand 0.20.x users with no Update & restart. Raise it once
+  the release that needs it has shipped. The 0.19 shapes are gone, and 0.19.3
+  misses eight patches, the window chrome repaint among them. There is no
   "absent" note: the `requires` marker that told a bundle without a patch's
   subject from one whose anchor had moved went with the 0.18 floor
   (`terminalDefaultColorsFromTheme`, `runPluginClientBundle`).
