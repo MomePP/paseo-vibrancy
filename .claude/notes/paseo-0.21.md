@@ -29,3 +29,9 @@ Update & restart to 0.21.0 failed: `app surface fill: expected 2 occurrence(s), 
   `rgba(250, 250, 250, 0.035)` / `0.06`, no large opaque element.
 - Labels line not seen on screen: no way to give a workspace labels from the CLI. The unit test
   runs the real 0.21.0 `WorkspaceMetaLine` body through the patch.
+
+## 0.21.2 recheck (2026-12-11)
+
+- The live copy was built by Update & restart on this branch: stamp `0.21.2|vibrancy=68b16bb34490`, no `missed` line.
+- Census build of the pristine 0.21.2: every patch ok, no MISSED; same fingerprint as the live copy.
+- `test/build.test.ts` with `VIBRANCY_PRISTINE` = 0.21.2: 10 pass.
