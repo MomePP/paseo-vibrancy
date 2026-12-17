@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { DEVICE_ATTRIBUTE, PLUGIN_PATCHES_GLOBAL, PLUGIN_PATCH_STATUSES, PLUGIN_LOOKS } from "../shared/plugin-looks.ts";
+import { DEVICE_ATTRIBUTE, PLUGIN_PATCHES_GLOBAL, PLUGIN_PATCH_STATUSES, PLUGIN_LOOKS, patchedInSource } from "../shared/plugin-looks.ts";
 import type { PluginId, PluginPatchStatus } from "../shared/plugin-looks.ts";
 
 export type PluginPatchReport = Readonly<Record<string, Readonly<Record<string, PluginPatchStatus>>>>;
@@ -44,7 +44,7 @@ export function partStatusHint(input: {
   rebuildNeeded: boolean;
 }): string | null {
   const spec = PLUGIN_LOOKS[input.plugin].parts.find((part) => part.key === input.part);
-  if (spec === undefined || spec.kind === "floating") {
+  if (spec === undefined || !patchedInSource(spec.kind)) {
     return null;
   }
   switch (input.page) {

@@ -11,7 +11,12 @@ export type PluginPatchStatus = (typeof PLUGIN_PATCH_STATUSES)[number];
 
 export const PLUGIN_PATCHES_GLOBAL = "__paseoPluginPatches";
 
-export type PartKind = "fill" | "card" | "floating";
+/** `panel` is an in-flow surface the stylesheet restyles alone; `floating` is an overlay. Neither has a source patch. */
+export type PartKind = "fill" | "card" | "panel" | "floating";
+
+export function patchedInSource(kind: PartKind): boolean {
+  return kind === "fill" || kind === "card";
+}
 
 type PartSpec = {
   readonly key: string;
@@ -41,6 +46,7 @@ export const PLUGIN_LOOKS = {
       { key: "codex-cards", label: "Codex cards", kind: "fill", modes: SOLID_OR_GLASS, default: "glass", stockLabel: "Solid" },
       { key: "work-summary", label: "Work summary", kind: "fill", modes: SOLID_OR_GLASS, default: "glass", stockLabel: "Solid" },
       { key: "user-message", label: "Your message", kind: "fill", modes: SOLID_OR_GLASS, default: "glass", stockLabel: "Solid" },
+      { key: "tasks-card", label: "Tasks card", kind: "panel", modes: ["stock", "glass", "borderless"], default: "glass", stockLabel: "Solid" },
       { key: "menus", label: "Menus and tooltips", kind: "floating", modes: SOLID_OR_GLASS, default: "glass", stockLabel: "Solid" },
       { key: "hover-cards", label: "Hover cards", kind: "floating", modes: SOLID_OR_GLASS, default: "glass", stockLabel: "Solid" },
       { key: "selection-bar", label: "Selection bar", kind: "floating", modes: SOLID_OR_GLASS, default: "glass", stockLabel: "Solid" },

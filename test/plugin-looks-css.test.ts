@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { PLUGIN_IDS, PLUGIN_LOOKS, partAttribute, partSpecs, partVariable, pluginAttribute } from "../shared/plugin-looks.ts";
+import { PLUGIN_IDS, PLUGIN_LOOKS, partAttribute, partSpecs, partVariable, patchedInSource, pluginAttribute } from "../shared/plugin-looks.ts";
 import type { LookMode, PluginId } from "../shared/plugin-looks.ts";
-import { FLOATING_GROUPS, FOLDED_PARTS, modeGate, pluginLooksCss, solidFloatingGates } from "../server/plugin-looks-css.ts";
+import { FLOATING_GROUPS, FOLDED_PARTS, PANEL_RULES, modeGate, pluginLooksCss, solidFloatingGates } from "../server/plugin-looks-css.ts";
 
 function gateMatches(gate: string, attributes: Record<string, string>): boolean {
   assert.ok(gate.startsWith(":root"), gate);
@@ -43,7 +43,7 @@ test("the stylesheet defines a variable per fill or card part's glass, and a tra
   for (const plugin of PLUGIN_IDS) {
     for (const part of partSpecs(plugin)) {
       const defined = css.includes(`${partVariable(plugin, part.key)}: `);
-      assert.equal(defined, part.kind !== "floating", `${plugin}/${part.key}`);
+      assert.equal(defined, patchedInSource(part.kind), `${plugin}/${part.key}`);
     }
   }
 });
@@ -79,6 +79,47 @@ test("the shadow-root floating surfaces get the opaque base colour through their
   const css = pluginLooksCss({ fill: "FILL", blur: "BLUR" });
   assert.match(css, /\[data-bclinkcard\] \{\s*--bg: var\(--paseo-wash-base\) !important;\s*backdrop-filter: none !important;/);
   assert.match(css, /\[data-bcselectionbar\] \{\s*--bc-bar-bg: var\(--paseo-wash-base\) !important;\s*backdrop-filter: none !important;/);
+});
+
+test("every panel part has a set of rules, and every set of rules belongs to a panel part", () => {
+  const panels = PLUGIN_IDS.flatMap((plugin) => partSpecs(plugin).filter((part) => part.kind === "panel").map((part) => part.key));
+  assert.deepEqual(Object.keys(PANEL_RULES).sort(), panels.sort());
+});
+
+const TASKS_CARD_RULES = PANEL_RULES["tasks-card"]!;
+const TASKS_CARD_SELECTOR = '[data-testid="sidebar-overview"]';
+const TASKS_CARD_CONTROLS = TASKS_CARD_RULES.filter(({ selector }) => selector !== TASKS_CARD_SELECTOR);
+
+test("better-paseo/tasks-card: the card's fill follows glass or borderless, the controls' fills follow either, and none holds in stock or with the plugin off", () => {
+  const [frost, transparent] = TASKS_CARD_RULES.filter(({ selector }) => selector === TASKS_CARD_SELECTOR);
+  assert.match(frost!.declarations, /^background-color: var\(--paseo-frost-fill\) !important;$/);
+  assert.match(transparent!.declarations, /background-color: transparent[^;]*;\s*border-color: transparent[^;]*;\s*box-shadow: none/);
+  assert.equal(TASKS_CARD_CONTROLS.length, 3);
+  for (const { label, attributes, effective } of attributeStates("better-paseo", "tasks-card", ["stock", "glass", "borderless"])) {
+    const holds = (rule: { modes: readonly LookMode[] }): boolean =>
+      rule.modes.some((mode) => gateMatches(modeGate("better-paseo", "tasks-card", mode), attributes));
+    assert.equal(holds(frost!), effective === "glass", `frost fill, ${label}`);
+    assert.equal(holds(transparent!), effective === "borderless", `transparent card, ${label}`);
+    for (const control of TASKS_CARD_CONTROLS) {
+      assert.equal(holds(control), effective === "glass" || effective === "borderless", `${control.selector}, ${label}`);
+    }
+  }
+});
+
+test("better-paseo/tasks-card: control fills skip the status dots, which have no sidebar-overview- test id, and grow on hover and press", () => {
+  const [rest, hover, press] = TASKS_CARD_CONTROLS;
+  for (const control of TASKS_CARD_CONTROLS) {
+    assert.ok(control.selector.includes('[data-testid^="sidebar-overview-"]'), control.selector);
+  }
+  const percent = ({ declarations }: { declarations: string }): number => Number(/foreground\) (\d+)%/.exec(declarations)![1]);
+  assert.ok(percent(rest!) < percent(hover!) && percent(hover!) < percent(press!));
+});
+
+test("the stylesheet carries every panel rule's selector", () => {
+  const css = pluginLooksCss({ fill: "FILL", blur: "BLUR" });
+  for (const rule of Object.values(PANEL_RULES).flat()) {
+    assert.ok(css.includes(`${rule.selector} {`), rule.selector);
+  }
 });
 
 test("floating parts are all better-paseo's, and the genui parts are all in-flow", () => {
