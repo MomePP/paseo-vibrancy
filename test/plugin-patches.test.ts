@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import vm from "node:vm";
 
-import { PLUGIN_IDS, PLUGIN_PATCHES_GLOBAL, partId, partSpecs } from "../shared/plugin-looks.ts";
+import { PLUGIN_IDS, PLUGIN_PATCHES_GLOBAL, partId, partSpecs, patchedInSource } from "../shared/plugin-looks.ts";
 import { GENUI_COMPONENT_PARTS, GENUI_STOCK_COMPONENTS, PLUGIN_PATCHES } from "../server/plugin-patches.ts";
 import { STYLE_HOOKS } from "../server/plugin-looks-css.ts";
 import { pluginSourcePrefix } from "../server/plugin-source.ts";
@@ -33,13 +33,13 @@ function page(attributes: Record<string, string> = {}, globals: Record<string, u
 }
 
 for (const plugin of PLUGIN_IDS) {
-  test(`${plugin}: every source patch applies to the excerpts cut from the compiled plugin, and every in-flow part reads applied`, () => {
+  test(`${plugin}: every source patch applies to the excerpts cut from the compiled plugin, and every source-patched part reads applied`, () => {
     const { transform, statuses } = page();
     const patched = transform(plugin, EXCERPTS[plugin]);
     assert.notEqual(patched, EXCERPTS[plugin]);
     const result = statuses()[plugin]!;
     for (const part of partSpecs(plugin)) {
-      assert.equal(result[part.key], part.kind === "floating" ? undefined : "applied", `${plugin}/${part.key}`);
+      assert.equal(result[part.key], patchedInSource(part.kind) ? "applied" : undefined, `${plugin}/${part.key}`);
     }
   });
 
@@ -55,10 +55,10 @@ for (const plugin of PLUGIN_IDS) {
     }
   });
 
-  test(`${plugin}: floating parts have no source patch, every other part has one, and each entry expects at least one match`, () => {
+  test(`${plugin}: only fill and card parts have a source patch, and each entry expects at least one match`, () => {
     const claimed = new Set<string>(PLUGIN_PATCHES[plugin].flatMap((entry) => entry.parts));
     for (const part of partSpecs(plugin)) {
-      assert.equal(claimed.has(part.key), part.kind !== "floating", `${plugin}/${part.key}`);
+      assert.equal(claimed.has(part.key), patchedInSource(part.kind), `${plugin}/${part.key}`);
     }
     assert.ok(PLUGIN_PATCHES[plugin].every((entry) => entry.expect >= 1));
   });

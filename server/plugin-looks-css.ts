@@ -88,6 +88,31 @@ export const FLOATING_GROUPS: Readonly<Record<string, FloatingGroup>> = {
   },
 };
 
+export type PanelRule = { readonly modes: readonly LookMode[]; readonly selector: string; readonly declarations: string };
+
+const TASKS_CARD = '[data-testid="sidebar-overview"]';
+// Only the controls that carry an inline fill (pills at rest, a lane button while hovered or pressed): the status dots
+// carry one too but have no `sidebar-overview-` test id.
+const TASKS_CARD_CONTROL = `${TASKS_CARD} [data-testid^="sidebar-overview-"][style*="background-color"]`;
+const TASKS_CARD_CONTROL_FILL = (percent: number): string =>
+  `background-color: color-mix(in srgb, var(--colors-foreground) ${percent}%, transparent) !important;`;
+
+// Stylesheet-only: better-paseo compiles the tasks chunk itself, so Paseo's plugin bundle hook (the source patches)
+// never sees it.
+export const PANEL_RULES: Readonly<Record<string, readonly PanelRule[]>> = {
+  "tasks-card": [
+    { modes: ["glass"], selector: TASKS_CARD, declarations: "background-color: var(--paseo-frost-fill) !important;" },
+    {
+      modes: ["borderless"],
+      selector: TASKS_CARD,
+      declarations: "background-color: transparent !important;\n  border-color: transparent !important;\n  box-shadow: none !important;",
+    },
+    { modes: ["glass", "borderless"], selector: TASKS_CARD_CONTROL, declarations: TASKS_CARD_CONTROL_FILL(6) },
+    { modes: ["glass", "borderless"], selector: `${TASKS_CARD_CONTROL}:hover`, declarations: TASKS_CARD_CONTROL_FILL(10) },
+    { modes: ["glass", "borderless"], selector: `${TASKS_CARD_CONTROL}:active`, declarations: TASKS_CARD_CONTROL_FILL(14) },
+  ],
+};
+
 export const FOLDED_PARTS: readonly { readonly key: PartKey<"better-paseo">; readonly clippedLines: number }[] = [
   { key: "code-blocks", clippedLines: 10 },
   { key: "thoughts", clippedLines: 4 },
@@ -177,6 +202,18 @@ export function pluginLooksCss(floating: Overlay): string {
           for (const { selector, declarations } of group.custom ?? []) {
             rules.push(`${gate} ${selector} {\n  ${declarations(overlay)}\n}`);
           }
+        }
+        continue;
+      }
+      if (part.kind === "panel") {
+        const panel = PANEL_RULES[part.key];
+        if (panel === undefined) {
+          throw new Error(`${plugin}/${part.key} is a panel part with no rules`);
+        }
+        for (const { modes, selector, declarations } of panel) {
+          const gates = modes.map((mode) => modeGate(plugin, part.key, mode));
+          const gate = gates.length === 1 ? gates[0] : `:is(${gates.join(", ")})`;
+          rules.push(`${gate} ${selector} {\n  ${declarations}\n}`);
         }
         continue;
       }

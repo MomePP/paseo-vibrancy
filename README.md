@@ -92,6 +92,7 @@ Choose how [better-paseo](https://github.com/RoundRedDot/better-paseo)'s parts l
 | Codex cards | Solid, Glass | Glass | Codex's file groups, plan cards and result blocks. |
 | Work summary | Solid, Glass | Glass | The Work card and its files list at the end of a turn. |
 | Your message | Solid, Glass | Glass | The bubble around what you typed. |
+| Tasks card | Solid, Glass, Borderless | Glass | The tasks overview at the top of the sidebar. Glass gives it the frosted fill. Borderless drops its fill, border and shadow so the counts sit on the sidebar. In both, its buttons get see-through fills. |
 | Menus and tooltips | Solid, Glass | Glass | better-paseo's menus, the name tooltips on its buttons, the step counts shown when you hover a Work card, and its pickers. Solid gives them the window's opaque base colour with no blur. |
 | Hover cards | Solid, Glass | Glass | The preview that opens over a link, a file or a tool call. |
 | Selection bar | Solid, Glass | Glass | The bar that appears when you select text, and the copy button for a selected block. |
