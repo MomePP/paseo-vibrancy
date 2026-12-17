@@ -88,7 +88,7 @@ export const FLOATING_GROUPS: Readonly<Record<string, FloatingGroup>> = {
   },
 };
 
-export type PanelRule = { readonly modes: readonly LookMode[]; readonly selector: string; readonly declarations: string };
+type PanelRule = { readonly modes: readonly LookMode[]; readonly selector: string; readonly declarations: string };
 
 const TASKS_CARD = '[data-testid="sidebar-overview"]';
 // Only the controls that carry an inline fill (pills at rest, a lane button while hovered or pressed): the status dots
