@@ -224,9 +224,6 @@ export function patchIndexHtml(html: string, padding: string): { html: string; n
   const notes: string[] = [];
   let src = html;
 
-  // `html` is dropped from the selector, not just recoloured: the stock rule
-  // targets both elements, and an alpha on each composites with itself. See
-  // HTML_WASH_REPLACEMENT for the live-tint `color-mix` formula itself.
   const flashGuard = new RegExp(HTML_FLASH_GUARD.source, "g");
   const hits = [...src.matchAll(flashGuard)].length;
   src = src.replace(flashGuard, HTML_WASH_REPLACEMENT);
