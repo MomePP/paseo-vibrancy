@@ -292,6 +292,14 @@ export default function VibrancyScreen({ theme, layout, initialTab }: PluginSurf
     <SettingsSection key="appearance" title="Appearance">
       <SettingsCard>
         <SettingsSelect
+          label="Light or dark"
+          hint="Light or Dark keeps Paseo in that mode whatever the system is set to"
+          value={settings.appearance}
+          options={APPEARANCE_OPTIONS}
+          onValueChange={(appearance) => updateAppearance({ appearance })}
+          disabled={appearanceDisabled}
+        />
+        <SettingsSelect
           label="Material"
           value={settings.material}
           options={(status ? materialsFor(status.platform) : [settings.material]).map(materialOption)}
@@ -344,21 +352,6 @@ export default function VibrancyScreen({ theme, layout, initialTab }: PluginSurf
           label="Main pane glass"
           value={settings.paneGlass}
           onValueChange={(paneGlass) => updateAppearance({ paneGlass })}
-          disabled={appearanceDisabled}
-        />
-      </SettingsCard>
-    </SettingsSection>
-  );
-
-  const windowSection = (
-    <SettingsSection key="window" title="Window">
-      <SettingsCard>
-        <SettingsSelect
-          label="Light or dark"
-          hint="Light or Dark keeps Paseo in that mode whatever the system is set to"
-          value={settings.appearance}
-          options={APPEARANCE_OPTIONS}
-          onValueChange={(appearance) => updateSettings({ ...settings, appearance })}
           disabled={appearanceDisabled}
         />
       </SettingsCard>
@@ -623,7 +616,7 @@ export default function VibrancyScreen({ theme, layout, initialTab }: PluginSurf
     "better-paseo": pluginSection("better-paseo"),
     genui: pluginSection("genui"),
     terminal: terminalSection,
-    general: [windowSection, tabsSection, browserSection],
+    general: [tabsSection, browserSection],
     build: buildSection,
   };
   const notBuilt = status !== null && !runningVibrancyBuild;

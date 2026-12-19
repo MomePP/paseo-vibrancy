@@ -73,6 +73,7 @@ Applied live on that host's device, without a restart. The first build after upd
 
 | Control | Range | Default | Effect |
 | --- | --- | --- | --- |
+| Light or dark | System / Light / Dark | System | Light or Dark holds Paseo in that mode whatever the OS is set to: the glass and materials, native menus and dialogs, and every page that follows the system (Paseo's System theme, browser tabs). System keeps stock Paseo behaviour. |
 | Material | macOS: `none`, `sidebar`, `hud`, `under-window`, ..., then 24 Liquid Glass variants (`glass-regular`, `glass-clear`, `glass-sidebar`, ...); Windows: `acrylic`, `mica`, `tabbed`, `none` | macOS `none`, Windows `acrylic` | On macOS an Apple vibrancy material, where `none` uses the blur radius instead, or a Liquid Glass variant (macOS 26 or later; older macOS uses the blur radius instead). On Windows a Windows 11 backdrop; `none` turns it off and gives a solid window in Paseo's theme colour. |
 | Blur radius | 0 - 60 | 30 | macOS only: background blur behind the window, used when Material is `none`. A Liquid Glass variant on macOS older than 26 falls back to the radius last set here. Windows' materials have a fixed blur. |
 | Tint | 0 - 100% | 85% | How much of the theme colour washes over the blur. Off with `none` on Windows, where nothing shows through. |
@@ -145,7 +146,6 @@ Applied live on that host's device, without a restart. The first build after upd
 
 | Control | Range | Default | Effect |
 | --- | --- | --- | --- |
-| Light or dark | System / Light / Dark | System | Light or Dark holds Paseo in that mode whatever the OS is set to: the glass and materials, native menus and dialogs, and every page that follows the system (Paseo's System theme, browser tabs). System keeps stock Paseo behaviour. |
 | Open files in a new tab | on / off | off | Clicking a file in Files, or opening one from Changes, always opens a new tab instead of replacing the focused unmodified file tab. Off keeps stock Paseo behaviour. |
 | WebHID device chooser | on / off | on | When a page in a browser tab asks for a HID device, a dialog lists the devices it asked for and grants only the one you pick, until Paseo quits. Off keeps stock Paseo behaviour: the request finds no device. |
 
