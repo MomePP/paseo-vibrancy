@@ -52,6 +52,7 @@ interface Sandbox {
   fireWebContentsCreated: (contents: { getType: () => string; session: EventEmitter }) => void;
   glassVariants: number[];
   glassSupported: boolean;
+  nativeTheme: { shouldUseDarkColors: boolean; themeSource?: string };
 }
 
 function makeWebContents(): FakeWebContents {
@@ -140,7 +141,7 @@ function loadPvJs(
         return Promise.resolve({ response: sandbox.dialogResponse });
       },
     },
-    nativeTheme: { shouldUseDarkColors: true },
+    nativeTheme: { shouldUseDarkColors: true } as Sandbox["nativeTheme"],
   };
 
   const trackedWatch = ((...args: Parameters<typeof watch>) => {
@@ -173,6 +174,7 @@ function loadPvJs(
     dialogResponse: 0,
     glassVariants: [],
     glassSupported: true,
+    nativeTheme: fakeElectron.nativeTheme,
     fireWebContentsCreated: (contents) => {
       for (const listener of webContentsListeners) {
         listener({}, contents);
@@ -308,6 +310,26 @@ test("file change re-applies to open windows", async (t) => {
     "sidebar",
     `timed out after 2s waiting for the debounced fs.watch re-apply; calls so far: ${JSON.stringify(win.vibrancyCalls)}`,
   );
+});
+
+test("appearance: follows the system by default, and a saved mode is set before any window exists", (t) => {
+  const { dir, watchers } = settingsDir(t);
+  assert.equal(loadPvJs(dir, watchers).nativeTheme.themeSource, "system");
+
+  writeFileSync(join(dir, "paseo-vibrancy.json"), JSON.stringify({ appearance: "dark" }));
+  const sandbox = loadPvJs(dir, watchers);
+  assert.equal(sandbox.windows.length, 0);
+  assert.equal(sandbox.nativeTheme.themeSource, "dark");
+});
+
+test("appearance: a settings file change switches the mode live", async (t) => {
+  const { dir, watchers } = settingsDir(t);
+  writeFileSync(join(dir, "paseo-vibrancy.json"), JSON.stringify({ appearance: "dark" }));
+  const sandbox = loadPvJs(dir, watchers);
+
+  await writeUntil(join(dir, "paseo-vibrancy.json"), JSON.stringify({ appearance: "light" }), () => sandbox.nativeTheme.themeSource === "light");
+
+  assert.equal(sandbox.nativeTheme.themeSource, "light");
 });
 
 test("macOS: a Liquid Glass material shows that glass variant with no vibrancy and no blur", (t) => {

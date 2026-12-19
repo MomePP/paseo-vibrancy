@@ -20,6 +20,7 @@ Paseo's window is opaque, and Electron gives plugins no way to change that. Pase
 ## Features
 
 - **Live glass**: material, blur radius, tint and main-pane glass, applied without a restart.
+- **Light or dark**: keep Paseo in light or dark mode whatever macOS or Windows is set to, glass included.
 - **Open files in a new tab**: optionally keep Files and Changes from replacing the focused file tab.
 - **Self-updating**: checks Paseo's GitHub releases, verifies each download (against Paseo's Developer ID signature on macOS, against GitHub's checksum on Windows), and rebuilds the copy.
 - **Glass all the way through**: selected rows and tabs, hover states, menus, dialogs, tooltips, toasts and the diff view are translucent and blurred instead of opaque slabs. Your messages, the composer, its autocomplete and chips, and expanded tool calls share one frosted fill.
@@ -144,6 +145,7 @@ Applied live on that host's device, without a restart. The first build after upd
 
 | Control | Range | Default | Effect |
 | --- | --- | --- | --- |
+| Light or dark | System / Light / Dark | System | Light or Dark holds Paseo in that mode whatever the OS is set to: the glass and materials, native menus and dialogs, and every page that follows the system (Paseo's System theme, browser tabs). System keeps stock Paseo behaviour. |
 | Open files in a new tab | on / off | off | Clicking a file in Files, or opening one from Changes, always opens a new tab instead of replacing the focused unmodified file tab. Off keeps stock Paseo behaviour. |
 | WebHID device chooser | on / off | on | When a page in a browser tab asks for a HID device, a dialog lists the devices it asked for and grants only the one you pick, until Paseo quits. Off keeps stock Paseo behaviour: the request finds no device. |
 

@@ -72,6 +72,11 @@ function defaultMaterial(platform: HostPlatform): Material {
   return platform === "win32" ? "acrylic" : "none";
 }
 
+/** Electron's `nativeTheme.themeSource`: "system" follows the OS; light or dark holds whatever the OS is set to. */
+export const APP_APPEARANCES = ["system", "light", "dark"] as const;
+
+export type AppAppearance = (typeof APP_APPEARANCES)[number];
+
 export const CURSOR_STYLES = ["bar", "block", "underline"] as const;
 export const ANSI_PALETTES = ["oxocarbon", "paseo"] as const;
 
@@ -95,6 +100,7 @@ export const VIBRANCY_DEFAULTS = {
   paneGlass: true,
   openFilesInNewTab: false,
   webHidChooser: true,
+  appearance: "system",
   terminal: TERMINAL_DEFAULTS,
   plugins: PLUGIN_LOOK_DEFAULTS,
 } as const;
@@ -166,6 +172,7 @@ function vibrancySettingsSchema(platform: HostPlatform) {
     paneGlass: z.boolean().catch(VIBRANCY_DEFAULTS.paneGlass),
     openFilesInNewTab: z.boolean().catch(VIBRANCY_DEFAULTS.openFilesInNewTab),
     webHidChooser: z.boolean().catch(VIBRANCY_DEFAULTS.webHidChooser),
+    appearance: z.enum(APP_APPEARANCES).catch(VIBRANCY_DEFAULTS.appearance),
     // Missing or non-object `terminal` fails the object parse and lands on the
     // defaults; each field inside falls back on its own.
     terminal: TerminalSettingsSchema.catch({ ...TERMINAL_DEFAULTS }),
