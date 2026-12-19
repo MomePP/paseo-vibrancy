@@ -88,6 +88,13 @@ test("parseVibrancy reads openFilesInNewTab, defaulting to false for missing or 
   assert.equal(parseVibrancy({ openFilesInNewTab: 1 }).openFilesInNewTab, false);
 });
 
+test("parseVibrancy reads appearance, defaulting to system for missing or unknown values", () => {
+  assert.equal(parseVibrancy({}).appearance, "system");
+  assert.equal(parseVibrancy({ appearance: "dark" }).appearance, "dark");
+  assert.equal(parseVibrancy({ appearance: "light" }).appearance, "light");
+  assert.equal(parseVibrancy({ appearance: "auto" }).appearance, "system");
+});
+
 test("parseVibrancy reads webHidChooser, defaulting to true for missing or non-boolean values", () => {
   assert.equal(parseVibrancy({}).webHidChooser, true);
   assert.equal(parseVibrancy({ webHidChooser: false }).webHidChooser, false);

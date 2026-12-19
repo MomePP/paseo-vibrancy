@@ -32,7 +32,7 @@ import { BUILD_STEPS } from "../shared/build-progress.ts";
 import { PLUGIN_IDS, PLUGIN_LOOKS, PluginLooksSchema, withPluginLook } from "../shared/plugin-looks.ts";
 import type { PluginId } from "../shared/plugin-looks.ts";
 import { LIQUID_GLASS, VIBRANCY_DEFAULTS, TERMINAL_DEFAULTS, materialsFor } from "../shared/vibrancy.ts";
-import type { Material } from "../shared/vibrancy.ts";
+import type { AppAppearance, Material } from "../shared/vibrancy.ts";
 import type { VibrancySettings } from "../shared/vibrancy.ts";
 import { buildRpc, checkUpdateRpc, getSettingsRpc, setSettingsRpc, statusRpc } from "../shared/rpc.ts";
 import type { VibrancyStatus } from "../shared/rpc.ts";
@@ -57,6 +57,12 @@ const COLUMN_GAP = 24;
 const BLUR_STEPS = [0, 10, 20, 30, 40, 50, 60];
 /** `0-100%` for the tint slider's native-platform fallback. */
 const TINT_STEPS = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
+
+const APPEARANCE_OPTIONS: { label: string; value: AppAppearance }[] = [
+  { label: "System", value: "system" },
+  { label: "Light", value: "light" },
+  { label: "Dark", value: "dark" },
+];
 
 const GLASS_LABELS = new Map<Material, string>(LIQUID_GLASS);
 
@@ -344,6 +350,21 @@ export default function VibrancyScreen({ theme, layout, initialTab }: PluginSurf
     </SettingsSection>
   );
 
+  const windowSection = (
+    <SettingsSection key="window" title="Window">
+      <SettingsCard>
+        <SettingsSelect
+          label="Light or dark"
+          hint="Light or Dark keeps Paseo in that mode whatever the system is set to"
+          value={settings.appearance}
+          options={APPEARANCE_OPTIONS}
+          onValueChange={(appearance) => updateSettings({ ...settings, appearance })}
+          disabled={appearanceDisabled}
+        />
+      </SettingsCard>
+    </SettingsSection>
+  );
+
   const tabsSection = (
     <SettingsSection key="tabs" title="Tabs">
       <SettingsCard>
@@ -602,7 +623,7 @@ export default function VibrancyScreen({ theme, layout, initialTab }: PluginSurf
     "better-paseo": pluginSection("better-paseo"),
     genui: pluginSection("genui"),
     terminal: terminalSection,
-    general: [tabsSection, browserSection],
+    general: [windowSection, tabsSection, browserSection],
     build: buildSection,
   };
   const notBuilt = status !== null && !runningVibrancyBuild;

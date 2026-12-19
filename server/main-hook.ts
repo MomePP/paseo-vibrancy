@@ -1,6 +1,12 @@
 import { DEVICE_ATTRIBUTE, PLUGIN_IDS, partSpecs } from "../shared/plugin-looks.ts";
 import { DEVICE_FILE } from "./device.ts";
-import { GLASS_MATERIALS, MAC_MATERIALS, OPEN_FILES_IN_NEW_TAB_GLOBAL, WINDOWS_MATERIALS } from "../shared/vibrancy.ts";
+import {
+  APP_APPEARANCES,
+  GLASS_MATERIALS,
+  MAC_MATERIALS,
+  OPEN_FILES_IN_NEW_TAB_GLOBAL,
+  WINDOWS_MATERIALS,
+} from "../shared/vibrancy.ts";
 
 const PLUGIN_LOOKS_JSON = JSON.stringify(
   PLUGIN_IDS.map((id) => ({
@@ -30,6 +36,8 @@ var MATERIALS = IS_WINDOWS ? ${JSON.stringify(WINDOWS_MATERIALS)} : ${JSON.strin
 
 var GLASS_MATERIALS = ${JSON.stringify(GLASS_MATERIALS)};
 
+var APPEARANCES = ${JSON.stringify(APP_APPEARANCES)};
+
 var DEFAULTS = {
   material: IS_WINDOWS ? "acrylic" : "none",
   blurRadius: 30,
@@ -37,6 +45,7 @@ var DEFAULTS = {
   paneGlass: true,
   openFilesInNewTab: false,
   webHidChooser: true,
+  appearance: "system",
 };
 
 function clampNumber(value, fallback, min, max) {
@@ -78,6 +87,7 @@ function parseVibrancy(raw) {
     paneGlass: typeof input.paneGlass === "boolean" ? input.paneGlass : DEFAULTS.paneGlass,
     openFilesInNewTab: typeof input.openFilesInNewTab === "boolean" ? input.openFilesInNewTab : DEFAULTS.openFilesInNewTab,
     webHidChooser: typeof input.webHidChooser === "boolean" ? input.webHidChooser : DEFAULTS.webHidChooser,
+    appearance: APPEARANCES.indexOf(input.appearance) !== -1 ? input.appearance : DEFAULTS.appearance,
     plugins: parsePluginLooks(input.plugins),
   };
 }
@@ -164,6 +174,18 @@ try {
   }
 
   var current = readSettings();
+
+  // Sets the app's light or dark mode: the materials and glass, native menus
+  // and dialogs, and prefers-color-scheme in every page (Paseo's System theme,
+  // browser tabs) all follow it. Set before the first window is made, so it
+  // never paints in the OS's mode first.
+  function applyAppearance() {
+    if (electron.nativeTheme) {
+      electron.nativeTheme.themeSource = current.appearance;
+    }
+  }
+
+  applyAppearance();
 
   function apply(win) {
     if (IS_WINDOWS) {
@@ -329,6 +351,7 @@ try {
       clearTimeout(watchTimer);
       watchTimer = setTimeout(function () {
         current = readSettings();
+        applyAppearance();
         BrowserWindow.getAllWindows().forEach(function (win) {
           apply(win);
           applyRenderer(win);
