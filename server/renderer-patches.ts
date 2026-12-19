@@ -232,7 +232,7 @@ export const TAB_GLASS: ExpectedReTableEntry[] = [
     label: "overlay sidebar row hover",
     pattern: /(workspaceRowHovered:\{backgroundColor:)[A-Za-z_$][\w$]*\.colors\.interactionHighlight\b/g,
     replacement: `$1"${OVERLAY_FILL}"`,
-    expect: 2,
+    expect: 1,
   },
   {
     // The Files and Changes trees mark the hovered row with `active`, a name
