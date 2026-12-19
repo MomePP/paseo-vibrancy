@@ -110,13 +110,18 @@ Schema lives in `shared/vibrancy.ts`, persisted by the server to
   tint: number,         // 0–1
   paneGlass: boolean,
   openFilesInNewTab: boolean,
-  webHidChooser: boolean }  // plus `terminal`, see below
+  webHidChooser: boolean,
+  appearance: "system" | "light" | "dark" }  // plus `terminal`, see below
 ```
 
 Defaults: `{ material: "none", blurRadius: 30, tint: 0.85, paneGlass: true,
-openFilesInNewTab: false, webHidChooser: true }`. `pv.js` parses
-`openFilesInNewTab` and `webHidChooser` alongside the appearance fields (same
-defaults), so both follow the file without a restart.
+openFilesInNewTab: false, webHidChooser: true, appearance: "system" }`. `pv.js` parses
+`openFilesInNewTab`, `webHidChooser` and `appearance` alongside the appearance fields (same
+defaults), so they follow the file without a restart. `appearance` is
+`nativeTheme.themeSource`, set at load (before the first window) and on each
+file change; Paseo's own main process never sets it, so stock Paseo always
+follows the OS. Verified in an isolated 0.22.0 copy with macOS in Dark: Light
+turns `prefers-color-scheme` light and the UI light, Dark turns it back, live.
 
 Every live value is applied by `pv.js` on the device that owns the file, never
 by the plugin client (see the per-host client gotcha below). The Vibrancy
