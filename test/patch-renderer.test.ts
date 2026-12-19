@@ -117,14 +117,16 @@ test("patchRendererChunks patches code in any chunk and keeps the helpers in the
   assert.ok(notes.includes("ok      terminal metrics (1x)"));
 });
 
-test("patchIndexHtml rewrites the flash guard into the live color-mix wash and injects the floating-surfaces style", () => {
-  const html = '<head><style>html,\n body { background-color: #181b1a; }</style></head><body><div id="root"></div></body>';
+test("patchIndexHtml turns the dark-only flash guard into a wash for both modes and injects the floating-surfaces style", () => {
+  const html =
+    "<head><style>\n      @media (prefers-color-scheme: dark) {\n        html,\n        body {\n          background-color: #181b1a;\n        }\n      }\n" +
+    '</style></head><body><div id="root"></div></body>';
   const { html: patched, notes } = patchIndexHtml(html, "0 0 0 10px");
-  assert.ok(
-    patched.includes(
-      "body { --paseo-wash-base: var(--colors-surface1, #181b1a); background-color: color-mix(in srgb, var(--paseo-wash-base) calc(var(--paseo-tint, 0.85) * 100%), transparent);",
-    ),
-  );
+  const style = patched.slice(patched.indexOf("<style>") + 7, patched.indexOf("</style>"));
+  const [unconditional, dark] = style.split("@media (prefers-color-scheme: dark)");
+  assert.match(unconditional!, /body \{ --paseo-wash-base: var\(--colors-surface1, #ffffff\); background-color: color-mix\(in srgb, var\(--paseo-wash-base\) calc\(var\(--paseo-tint, 0\.85\) \* 100%\), transparent\); \}/);
+  assert.match(dark!, /\{ body \{ --paseo-wash-base: var\(--colors-surface1, #181b1a\); \} \}/);
+  assert.ok(!dark!.includes("background-color"));
   assert.ok(patched.indexOf('<style id="paseo-vibrancy-floating-surfaces">') < patched.indexOf("</head>"));
   assert.ok(patched.includes("padding: 0 0 0 10px;"));
   assert.deepEqual(notes, [

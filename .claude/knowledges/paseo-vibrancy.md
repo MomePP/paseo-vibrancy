@@ -163,7 +163,13 @@ own file, and that device's `pv.js` picks the change up.
   `document.documentElement`:
   - `--paseo-tint` — consumed by the body wash rule:
     `--paseo-wash-base: var(--colors-surface1, <stock hex>); background-color: color-mix(in srgb, var(--paseo-wash-base) calc(var(--paseo-tint, <default>) * 100%), transparent);`
-    (`--paseo-wash-base` is also the solid floating backdrop's flood colour)
+    (`--paseo-wash-base` is also the solid floating backdrop's flood colour).
+    It applies in both modes: the fallback is white, and `<stock hex>` under
+    `prefers-color-scheme: dark`. Stock's flash guard is dark-only, and until
+    0.11.0 the wash stayed inside it, so light mode was bare glass. A forced
+    Light over a dark desktop showed through as mid-grey: (133,133,133), now
+    (203,203,203) at tint 0.6 and (233,233,233) at 0.85, measured with
+    `screencapture -l` (CDP screenshots don't include the native glass).
   - `--paseo-pane-bg` — `transparent` when `paneGlass`, else
     `var(--colors-surface1)`; consumed by the navigator backdrop patch.
 

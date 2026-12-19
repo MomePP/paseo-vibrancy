@@ -627,19 +627,21 @@ export const TERMINAL_METRICS_SYNC = new RegExp(
 // frames before React mounts. It sits beneath the whole React tree and above
 // the transparent window, so no amount of alpha in the theme reaches past it
 // while it stays opaque — which is why the live tint wash lives here rather
-// than in the React tree. `html` is dropped from the selector (not just
-// recoloured): the stock rule targets both elements, and an alpha on each
-// composites with itself.
-export const HTML_FLASH_GUARD = /(html,\s*body\s*\{\s*background-color:\s*)#([0-9a-fA-F]{6});/;
+// than in the React tree. The whole dark-only block is replaced: a wash inside
+// it left light mode as bare glass, showing whatever sits behind the window,
+// and left `--paseo-wash-base` (the solid surfaces' fill) undefined. `html` is
+// dropped from the selector: an alpha on both elements composites with itself.
+export const HTML_FLASH_GUARD =
+  /@media\s*\(prefers-color-scheme:\s*dark\)\s*\{\s*html,\s*body\s*\{\s*background-color:\s*#([0-9a-fA-F]{6});\s*\}\s*\}/;
 
 // The wash itself: a CSS `color-mix` against `--paseo-tint` (default 0.85,
-// matching VIBRANCY_DEFAULTS.tint) rather than a baked-in rgba, so a later live
-// control can retint without a rebuild. `$2` is HTML_FLASH_GUARD's captured
-// hex, reused as the `--colors-surface1` fallback so the wash matches
-// whichever dark surface Paseo shipped. `--paseo-wash-base` carries that
-// colour to SOLID_BACKDROP_SVG's flood.
+// matching VIBRANCY_DEFAULTS.tint) rather than a baked-in rgba, so the tint
+// changes live. Before React sets `--colors-surface1`, the fallback is the
+// pre-paint colour of each mode: `$1`, the hex Paseo shipped, for dark, and
+// white, as pv.js and stock Paseo use, for light.
 export const HTML_WASH_REPLACEMENT =
-  "body { --paseo-wash-base: var(--colors-surface1, #$2); background-color: color-mix(in srgb, var(--paseo-wash-base) calc(var(--paseo-tint, 0.85) * 100%), transparent);";
+  "body { --paseo-wash-base: var(--colors-surface1, #ffffff); background-color: color-mix(in srgb, var(--paseo-wash-base) calc(var(--paseo-tint, 0.85) * 100%), transparent); }\n" +
+  "      @media (prefers-color-scheme: dark) { body { --paseo-wash-base: var(--colors-surface1, #$1); } }";
 
 // Floating surfaces (menus, dialogs, listboxes, tooltips) inherit `surface0`
 // rather than `popover`, so zeroing that token took them with it. Fixed with
