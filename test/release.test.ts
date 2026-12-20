@@ -67,6 +67,7 @@ test("pickLatest skips drafts and picks the highest version including prerelease
   const releases: GithubRelease[] = [
     { tag_name: "v0.11.0-beta.4", draft: true, prerelease: true },
     { tag_name: "v0.11.0-beta.3", draft: false, prerelease: true },
+    { tag_name: "v0.11.0-nightly.20261220.1", draft: false, prerelease: true },
     { tag_name: "v0.10.2", draft: false, prerelease: false },
   ];
   assert.equal(pickLatest(releases)?.tag_name, "v0.11.0-beta.3");
@@ -235,6 +236,43 @@ test("fetchRelease fetches a single tagged release by version", async (t) => {
   const release = await fetchRelease("0.11.0-beta.3", { fetch: fakeFetch, apiUrl: `${base}/releases`, platform: "darwin" });
   assert.equal(release.version, "0.11.0-beta.3");
   assert.equal(release.zipUrl, "http://ignored/zip");
+});
+
+test("fetchRelease resolves a nightly through its nightly-mac.yml asset", async (t) => {
+  const version = "0.22.2-nightly.20261220.1";
+  const zipName = `Paseo-${version}-arm64.zip`;
+  const nightlyYml = `version: ${version}\nfiles:\n  - url: ${zipName}\n    sha512: ${Buffer.from("nightly").toString("base64")}\n    size: 200616504\npath: ${zipName}\n`;
+  const base = await serve(t, (req, res) => {
+    if (req.url === `/releases/tags/v${version}`) {
+      const body: GithubRelease = {
+        tag_name: `v${version}`,
+        draft: false,
+        prerelease: true,
+        assets: [
+          { name: "nightly-mac.yml", browser_download_url: "http://ignored/nightly-mac.yml" },
+          { name: zipName, browser_download_url: "http://ignored/zip" },
+        ],
+      };
+      res.setHeader("content-type", "application/json");
+      res.end(JSON.stringify(body));
+      return;
+    }
+    res.statusCode = 404;
+    res.end("not found");
+  });
+
+  const fakeFetch = (async (input: string | URL, init?: RequestInit) => {
+    const url = String(input);
+    if (url === "http://ignored/nightly-mac.yml") {
+      return new Response(nightlyYml, { status: 200 });
+    }
+    return fetch(url, init);
+  }) as typeof fetch;
+
+  const release = await fetchRelease(version, { fetch: fakeFetch, apiUrl: `${base}/releases`, platform: "darwin" });
+  assert.equal(release.version, version);
+  assert.equal(release.size, 200616504);
+  assert.equal(release.digest, Buffer.from("nightly").toString("hex"));
 });
 
 test("verifyPaseoSignature rejects a non-Paseo (Apple-signed) app", onMac, async () => {
