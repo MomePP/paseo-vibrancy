@@ -70,11 +70,11 @@ function stripV(tag: string): string {
   return tag.startsWith("v") ? tag.slice(1) : tag;
 }
 
-/** Skips drafts; prereleases (betas) are eligible. */
+/** Skips drafts and nightlies; prereleases (betas) are eligible. */
 export function pickLatest(releases: GithubRelease[]): GithubRelease | null {
   let best: GithubRelease | null = null;
   for (const release of releases) {
-    if (release.draft) continue;
+    if (release.draft || release.tag_name.includes("-nightly.")) continue;
     if (best === null || compareVersions(stripV(release.tag_name), stripV(best.tag_name)) > 0) {
       best = release;
     }
@@ -121,6 +121,9 @@ export function releaseFromWindowsAsset(version: string, asset: GithubAsset): Re
   return { version, zipUrl: asset.browser_download_url, size: asset.size, algorithm: "sha256", digest };
 }
 
+/** electron-builder's macOS feed, one per channel; a release carries the one for its own channel. */
+const MAC_FEEDS = ["beta-mac.yml", "latest-mac.yml", "nightly-mac.yml"];
+
 async function releaseFromGithub(
   gh: GithubRelease,
   doFetch: typeof fetch,
@@ -139,9 +142,9 @@ async function releaseFromGithub(
     return releaseFromWindowsAsset(version, zipAsset);
   }
 
-  const ymlAsset = assets.find((a) => a.name === "beta-mac.yml") ?? assets.find((a) => a.name === "latest-mac.yml");
+  const ymlAsset = MAC_FEEDS.map((name) => assets.find((a) => a.name === name)).find((a) => a !== undefined);
   if (!ymlAsset) {
-    throw new Error(`release ${gh.tag_name}: no beta-mac.yml or latest-mac.yml asset`);
+    throw new Error(`release ${gh.tag_name}: no ${MAC_FEEDS.join(", ")} asset`);
   }
 
   const zipName = `Paseo-${version}-arm64.zip`;

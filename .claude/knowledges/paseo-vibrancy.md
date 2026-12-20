@@ -253,8 +253,10 @@ derived from the sidebar colour (upstream #9579): oxocarbon's `surface3` is
 
 1. `GET https://api.github.com/repos/getpaseo/paseo/releases?per_page=20`;
    pick the newest non-draft release by semver — prereleases (betas) count,
+   nightlies (`-nightly.` tags, published since 2026-12-18) do not,
    `rolloutHours` is ignored.
-2. Fetch that tag's `beta-mac.yml` (fall back to `latest-mac.yml`); hand-roll
+2. Fetch that tag's `beta-mac.yml`, `latest-mac.yml` or `nightly-mac.yml`
+   (first present; `fetchRelease` still resolves a running nightly); hand-roll
    the electron-builder yml just far enough to pull the `Paseo-<ver>-arm64.zip`
    entry's `sha512`/`size` out of its `files:` list (no YAML dependency — the
    format is small and fixed). The base64 sha512 becomes a hex `digest`.
