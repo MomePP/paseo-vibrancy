@@ -12,7 +12,7 @@ import { pluginSourcePrefix } from "../server/plugin-source.ts";
 const fixture = (name: string) => readFileSync(join(import.meta.dirname, "fixtures", "plugins", name), "utf8");
 
 const EXCERPTS = {
-  "better-paseo": fixture("better-paseo-1.8.2.excerpts.js"),
+  "better-paseo": fixture("better-paseo-1.9.0.excerpts.js"),
   genui: fixture("genui-0.3.3.excerpts.js"),
 };
 
@@ -122,12 +122,12 @@ test("better-paseo: a frame passes its card value on, so a flat frame draws noth
 test("better-paseo: a flat tool call's output body reads the tool output part's fill, and the fade on a folded agent body is clear in glass only", () => {
   const patched = page().transform("better-paseo", EXCERPTS["better-paseo"]);
   const body = patched.match(/!\w+&&\{backgroundColor:__paseoPluginFill\((\d+),r\.row\.outputBg\)\}/)![0];
-  const fade = patched.match(/m=__paseoPluginClear\((\d+),t\.row\.outputBg\)/)![0];
+  const [fade, fadeVar] = patched.match(/([\w$]+)=__paseoPluginClear\(\d+,t\.row\.outputBg\)/)!;
   const id = partId("better-paseo", "tool-output");
   const evaluate = (attributes: Record<string, string>) => {
     const { run } = page(attributes);
     run('var r={row:{outputBg:"#1c1f1e"}},t=r,e=false');
-    return { body: JSON.parse(JSON.stringify(run(`(${body.replace(/^!\w+&&/, "")})`))), fade: run(`var m;${fade};m`) };
+    return { body: JSON.parse(JSON.stringify(run(`(${body.replace(/^!\w+&&/, "")})`))), fade: run(`var ${fadeVar};${fade};${fadeVar}`) };
   };
   assert.deepEqual(evaluate({}).body, { backgroundColor: "var(--pv-better-paseo-tool-output, #1c1f1e)" });
   assert.equal(evaluate({}).fade, "rgba(0, 0, 0, 0)", "glass is the default");

@@ -81,10 +81,10 @@ export const BETTER_PASEO_PATCHES: readonly PluginPatch<"better-paseo">[] = [
   },
   {
     parts: ["codex-cards"],
-    label: "prose card",
+    label: "prose and decision cards",
     pattern: /(\.View,\{style:)([\w$]+)\(([\w$]+)\)(?=,children:\[\(0,[\w$]+\.jsxs\)\([\w$]+,\{title:[\w$]+\([\w$]+,[\w$]+\),tokens:\3,height:)/g,
     replacement: `$1$2($3,${bp("codex-cards")})`,
-    expect: 1,
+    expect: 2,
   },
   {
     parts: ["codex-cards"],
