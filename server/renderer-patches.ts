@@ -141,9 +141,7 @@ export const KEBAB_CHIP: ReTableEntry = {
 
 // A gutter so the kebab sits beside the diff stats rather than on them; 22px
 // is Paseo's own `kebabSlot` width. Constant rather than hover-only, so
-// nothing shifts when the pointer arrives. Both slot styles get it: up to
-// 0.22.3 the reserved slot is a full style of its own, later it only adds
-// `minWidth` on top of the plain slot.
+// nothing shifts when the pointer arrives.
 export const KEBAB_GUTTER_PX = 22;
 export const KEBAB_GUTTER: ExpectedReTableEntry = {
   label: "kebab gutter",
@@ -425,9 +423,8 @@ export const TERMINAL_DAEMON_BACKGROUND: ExpectedReTableEntry = {
 // clears, so the page showed through. Appends a solid wash-colour fill after
 // `panelStyle`, whose own `backgroundColor` would win from anywhere earlier.
 // The third style entry is `!docked&&{width}`, so `width&&{...}` is `false`
-// for a dock and the fill draws nothing there. The match runs from that
-// entry's definition to the array, then stops before the last entry (the
-// panel's motion style).
+// for a dock and the fill draws nothing there. The fill is inserted before the
+// array's last entry (the panel's motion style).
 export const OVERLAY_PANEL_FILL: ExpectedReTableEntry = {
   label: "overlay panel fill",
   pattern:
