@@ -79,7 +79,7 @@ export const INK_SURFACE0: ExpectedReTableEntry = {
 export const HOVER_HIGHLIGHT: ReTableEntry = {
   label: "subtle hover fills",
   pattern:
-    /\b(?!backdrop)([a-zA-Z0-9]+Hover(?:ed)?):\{backgroundColor:([A-Za-z_$][\w$]*)\.colors\.(?:surface1|surface2|surfaceSidebarHover)\b/g,
+    /\b(?!backdrop)([a-zA-Z0-9]+Hover(?:ed)?):\{backgroundColor:([A-Za-z_$][\w$]*)\.colors\.(?:surface2|surfaceSidebarHover)\b/g,
   replacement: "$1:{backgroundColor:$2.colors.interactionHighlight",
 };
 
@@ -133,10 +133,10 @@ export const SCRIM_COLOURS: ExpectedReTableEntry = {
 export const KEBAB_CHIP_TOKEN = "interactionHighlight";
 export const KEBAB_CHIP: ReTableEntry = {
   label: "kebab chip",
-  pattern: /kebabButton:\{padding:2,borderRadius:4(,marginLeft:2)?\},kebabButtonHovered:\{backgroundColor:([A-Za-z_$][\w$]*)\.colors\./g,
+  pattern: /kebabButton:\{padding:2,borderRadius:4\},kebabButtonHovered:\{backgroundColor:([A-Za-z_$][\w$]*)\.colors\./g,
   replacement:
-    `kebabButton:{padding:2,borderRadius:4$1,backgroundColor:$2.colors.${KEBAB_CHIP_TOKEN},uni__dependencies:[0]},` +
-    "kebabButtonHovered:{backgroundColor:$2.colors.",
+    `kebabButton:{padding:2,borderRadius:4,backgroundColor:$1.colors.${KEBAB_CHIP_TOKEN},uni__dependencies:[0]},` +
+    "kebabButtonHovered:{backgroundColor:$1.colors.",
 };
 
 // A gutter so the kebab sits beside the diff stats rather than on them; 22px
@@ -588,7 +588,7 @@ export const GLASS_SURFACES: ExpectedReTableEntry[] = [
   },
   {
     label: "glass menu active row",
-    pattern: /([{,]itemActive:\{backgroundColor:)([A-Za-z_$][\w$]*)\.colors\.surface2\b/g,
+    pattern: /(,itemActive:\{backgroundColor:)([A-Za-z_$][\w$]*)\.colors\.surface2\b/g,
     replacement: "$1$2.colors.interactionHighlight",
     expect: 2,
   },

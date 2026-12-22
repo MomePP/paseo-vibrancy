@@ -19,7 +19,7 @@ export function readPatchReport(page: unknown): PluginPatchReport | null {
 export type PageRelation =
   /** pv.js on the host stamped this page with the host's token. */
   | "host"
-  /** No token at all: a page of a build older than the token, or a device with no pv.js. */
+  /** No token at all: a device with no pv.js, such as stock Paseo. */
   | "unmarked"
   /** Another device's token, or no way to compare. */
   | "other";

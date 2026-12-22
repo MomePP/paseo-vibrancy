@@ -46,10 +46,6 @@ export function patchAsar(data: Buffer): { data: Buffer; notes: string[] } {
   const padded = Buffer.concat([hook, Buffer.alloc(anchor.length - hook.length, 0x20)]);
   const patched = Buffer.concat([data.subarray(0, at), padded, data.subarray(at + anchor.length)]);
 
-  if (patched.length !== data.length) {
-    throw new Error(`${LABEL}: length changed — asar offsets would break, refusing to write`);
-  }
-
   notes.push(`ok      ${LABEL} (${hits}x)`);
   return { data: patched, notes };
 }

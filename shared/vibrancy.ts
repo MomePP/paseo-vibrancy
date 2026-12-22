@@ -77,8 +77,8 @@ export const APP_APPEARANCES = ["system", "light", "dark"] as const;
 
 export type AppAppearance = (typeof APP_APPEARANCES)[number];
 
-export const CURSOR_STYLES = ["bar", "block", "underline"] as const;
-export const ANSI_PALETTES = ["oxocarbon", "paseo"] as const;
+const CURSOR_STYLES = ["bar", "block", "underline"] as const;
+const ANSI_PALETTES = ["oxocarbon", "paseo"] as const;
 
 export const OPEN_FILES_IN_NEW_TAB_GLOBAL = "__paseoOpenFilesInNewTab";
 
@@ -114,7 +114,7 @@ function snap(value: number, min: number, max: number, step: number): number {
   return Math.round(Math.min(max, Math.max(min, snapped)) * 1000) / 1000;
 }
 
-export const TerminalSettingsSchema = z.object({
+const TerminalSettingsSchema = z.object({
   followGhostty: z.boolean().catch(TERMINAL_DEFAULTS.followGhostty),
   fontSize: z
     .number()

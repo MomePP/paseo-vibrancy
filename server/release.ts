@@ -3,10 +3,10 @@
  * pristine copy of the app before it is ever patched.
  *
  * macOS: two independent trust checks gate every downloaded build before it
- * is cached: the sha512 electron-builder publishes in `beta-mac.yml`/
- * `latest-mac.yml` (integrity of the bytes) and Apple's own code signature
- * against Paseo's designated requirement (identity of the bytes — this is
- * still really Paseo, not a same-named impostor).
+ * is cached: the sha512 electron-builder publishes in `latest-mac.yml`
+ * (`nightly-mac.yml` for a nightly; integrity of the bytes) and Apple's own
+ * code signature against Paseo's designated requirement (identity of the
+ * bytes — this is still really Paseo, not a same-named impostor).
  *
  * Windows: Paseo's Windows builds are unsigned and no yml lists the zip
  * (`latest.yml` has only the Setup `.exe`), so the only check is the sha256
@@ -40,10 +40,10 @@ export const DEFAULT_CACHE_DIR =
     ? join(localAppData(), "paseo-vibrancy", "cache")
     : join(homedir(), "Library", "Caches", "paseo-vibrancy");
 
-export const DEFAULT_API_URL = "https://api.github.com/repos/getpaseo/paseo/releases";
+const DEFAULT_API_URL = "https://api.github.com/repos/getpaseo/paseo/releases";
 
 /** Verbatim from the plan's global constraints. */
-export const PASEO_REQUIREMENT =
+const PASEO_REQUIREMENT =
   'identifier "sh.paseo.desktop" and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] and certificate leaf[field.1.2.840.113635.100.6.1.13] and certificate leaf[subject.OU] = "99ZMJMKU9Y"';
 
 /** Windows' own bsdtar, which reads zips; a Git or MSYS `tar` earlier on PATH would not. */
@@ -54,13 +54,12 @@ const GITHUB_HEADERS = {
   Accept: "application/vnd.github+json",
 };
 
-/** `digest` is GitHub's own `sha256:<hex>` for the asset; older releases may lack it. */
+/** `digest` is GitHub's own `sha256:<hex>` for the asset. */
 export type GithubAsset = { name: string; browser_download_url: string; size?: number; digest?: string | null };
 
 export type GithubRelease = {
   tag_name: string;
   draft: boolean;
-  prerelease: boolean;
   assets?: GithubAsset[];
 };
 
@@ -70,7 +69,7 @@ function stripV(tag: string): string {
   return tag.startsWith("v") ? tag.slice(1) : tag;
 }
 
-/** Skips drafts and nightlies; prereleases (betas) are eligible. */
+/** Skips drafts and nightlies. */
 export function pickLatest(releases: GithubRelease[]): GithubRelease | null {
   let best: GithubRelease | null = null;
   for (const release of releases) {
@@ -122,7 +121,7 @@ export function releaseFromWindowsAsset(version: string, asset: GithubAsset): Re
 }
 
 /** electron-builder's macOS feed, one per channel; a release carries the one for its own channel. */
-const MAC_FEEDS = ["beta-mac.yml", "latest-mac.yml", "nightly-mac.yml"];
+const MAC_FEEDS = ["latest-mac.yml", "nightly-mac.yml"];
 
 async function releaseFromGithub(
   gh: GithubRelease,
