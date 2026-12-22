@@ -65,16 +65,16 @@ test("compareVersions orders numeric prerelease parts and release over prereleas
 
 test("pickLatest skips drafts and picks the highest version including prereleases", () => {
   const releases: GithubRelease[] = [
-    { tag_name: "v0.11.0-beta.4", draft: true, prerelease: true },
-    { tag_name: "v0.11.0-beta.3", draft: false, prerelease: true },
-    { tag_name: "v0.11.0-nightly.20261220.1", draft: false, prerelease: true },
-    { tag_name: "v0.10.2", draft: false, prerelease: false },
+    { tag_name: "v0.11.0-beta.4", draft: true },
+    { tag_name: "v0.11.0-beta.3", draft: false },
+    { tag_name: "v0.11.0-nightly.20261220.1", draft: false },
+    { tag_name: "v0.10.2", draft: false },
   ];
   assert.equal(pickLatest(releases)?.tag_name, "v0.11.0-beta.3");
 });
 
 test("pickLatest with only a draft returns null", () => {
-  assert.equal(pickLatest([{ tag_name: "v0.11.0-beta.4", draft: true, prerelease: true }]), null);
+  assert.equal(pickLatest([{ tag_name: "v0.11.0-beta.4", draft: true }]), null);
 });
 
 test("parseMacYml finds the arm64 zip entry's size and sha512, as hex", () => {
@@ -124,16 +124,15 @@ test("checkLatest returns an error result on network failure, never throws", asy
   assert.match(result.error ?? "", /ENOTFOUND/);
 });
 
-test("checkLatest resolves a macOS release through the beta-mac.yml asset", async (t) => {
+test("checkLatest resolves a macOS release through the latest-mac.yml asset", async (t) => {
   const base = await serve(t, (req, res) => {
     if (req.url === "/releases?per_page=20") {
       const body: GithubRelease[] = [
         {
           tag_name: "v0.11.0-beta.3",
           draft: false,
-          prerelease: true,
           assets: [
-            { name: "beta-mac.yml", browser_download_url: "http://ignored/beta-mac.yml" },
+            { name: "latest-mac.yml", browser_download_url: "http://ignored/latest-mac.yml" },
             { name: "Paseo-0.11.0-beta.3-arm64.zip", browser_download_url: "http://ignored/zip" },
           ],
         },
@@ -148,7 +147,7 @@ test("checkLatest resolves a macOS release through the beta-mac.yml asset", asyn
 
   const fakeFetch = (async (input: string | URL, init?: RequestInit) => {
     const url = String(input);
-    if (url === "http://ignored/beta-mac.yml") {
+    if (url === "http://ignored/latest-mac.yml") {
       return new Response(fixtureYml, { status: 200 });
     }
     return fetch(url, init);
@@ -168,7 +167,6 @@ test("checkLatest resolves a Windows release to this CPU's zip and its GitHub di
         {
           tag_name: "v0.12.0",
           draft: false,
-          prerelease: false,
           assets: [
             { name: "latest.yml", browser_download_url: "http://ignored/latest.yml" },
             {
@@ -211,7 +209,6 @@ test("fetchRelease fetches a single tagged release by version", async (t) => {
       const body: GithubRelease = {
         tag_name: "v0.11.0-beta.3",
         draft: false,
-        prerelease: true,
         assets: [
           { name: "latest-mac.yml", browser_download_url: "http://ignored/latest-mac.yml" },
           { name: "Paseo-0.11.0-beta.3-arm64.zip", browser_download_url: "http://ignored/zip" },
@@ -247,7 +244,6 @@ test("fetchRelease resolves a nightly through its nightly-mac.yml asset", async 
       const body: GithubRelease = {
         tag_name: `v${version}`,
         draft: false,
-        prerelease: true,
         assets: [
           { name: "nightly-mac.yml", browser_download_url: "http://ignored/nightly-mac.yml" },
           { name: zipName, browser_download_url: "http://ignored/zip" },
