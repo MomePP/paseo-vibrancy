@@ -54,7 +54,7 @@ export type SwapOpts = {
   shortcutPath?: string;
 };
 
-export const DEFAULT_SWAP_LOG =
+const DEFAULT_SWAP_LOG =
   HOST_PLATFORM === "win32"
     ? join(localAppData(), "paseo-vibrancy", "swap.log")
     : join(homedir(), "Library", "Logs", "paseo-vibrancy-swap.log");

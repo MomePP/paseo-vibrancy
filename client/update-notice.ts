@@ -13,14 +13,14 @@ import { checkUpdateRpc, statusRpc } from "../shared/rpc.ts";
 import type { VibrancyStatus } from "../shared/rpc.ts";
 import { compareVersions } from "../shared/version.ts";
 
-export const UPDATE_SURFACE_ID = "vibrancy-update";
+const UPDATE_SURFACE_ID = "vibrancy-update";
 
 /** Hourly keeps each client at two unauthenticated GitHub requests an hour, well under the 60/h limit. */
 export const RECHECK_INTERVAL_MS = 60 * 60 * 1000;
 
 export type NoticeClient = Pick<PluginClientContext, "rpc" | "addScreen" | "addSidebarItem">;
 
-export function updateNoticeTitle(status: VibrancyStatus): string | null {
+function updateNoticeTitle(status: VibrancyStatus): string | null {
   if (status.latest !== null && status.runningVersion !== null) {
     if (compareVersions(status.latest.version, status.runningVersion) > 0) {
       return `Paseo ${status.latest.version} available`;

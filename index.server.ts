@@ -42,7 +42,7 @@ import { parseVibrancy } from "./shared/vibrancy.ts";
 import type { VibrancySettings } from "./shared/vibrancy.ts";
 import { HOST_PLATFORM } from "./shared/platform.ts";
 
-export const DEFAULT_TARGET =
+const DEFAULT_TARGET =
   HOST_PLATFORM === "win32"
     ? join(localAppData(), "Programs", "Paseo-Vibrancy")
     : join(homedir(), "Applications", "Paseo-Vibrancy.app");

@@ -25,7 +25,7 @@ export type TermMetrics = {
 
 // Default Ghostty config location; a missing file is not an error, just the
 // saved settings.
-export const GHOSTTY_PATH = join(homedir(), ".config", "ghostty", "config");
+const GHOSTTY_PATH = join(homedir(), ".config", "ghostty", "config");
 
 // Ghostty names a face by its style; xterm names one by CSS weight. These are
 // the style names font vendors actually ship, on the scale they correspond

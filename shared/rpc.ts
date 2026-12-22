@@ -4,7 +4,7 @@ import { z } from "zod";
 import { BUILD_STEPS } from "./build-progress.ts";
 import { GhosttyTerminalSchema, VibrancySettingsSchema } from "./vibrancy.ts";
 
-export const ReleaseSchema = z.object({
+const ReleaseSchema = z.object({
   version: z.string(),
   zipUrl: z.string(),
   size: z.number(),
@@ -15,13 +15,13 @@ export const ReleaseSchema = z.object({
 
 export type Release = z.infer<typeof ReleaseSchema>;
 
-export const BuildProgressSchema = z.object({
+const BuildProgressSchema = z.object({
   step: z.enum([...BUILD_STEPS.map((s) => s.id), "restart"]),
   fraction: z.number(),
   detail: z.string().nullable(),
 });
 
-export const VibrancyStatusSchema = z.object({
+const VibrancyStatusSchema = z.object({
   /** The host's OS: decides which materials and controls the client offers. Servers before Windows support only ran on macOS. */
   platform: z.enum(["darwin", "win32"]).catch("darwin"),
   /** Names the host device, to compare with `data-pv-device` on the page; "" from a server that predates it. */

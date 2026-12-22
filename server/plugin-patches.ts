@@ -14,7 +14,7 @@ const CARD_SURFACE: PluginPatch<"better-paseo"> = {
   expect: 1,
 };
 
-export const BETTER_PASEO_PATCHES: readonly PluginPatch<"better-paseo">[] = [
+const BETTER_PASEO_PATCHES: readonly PluginPatch<"better-paseo">[] = [
   CARD_SURFACE,
   {
     parts: ["tools"],
@@ -225,7 +225,7 @@ const genuiThemeParamPatches = (Object.entries(GENUI_THEME_PARAM_COMPONENTS) as 
     ),
 );
 
-export const GENUI_PATCHES: readonly PluginPatch<"genui">[] = [
+const GENUI_PATCHES: readonly PluginPatch<"genui">[] = [
   {
     parts: ["card", "panels"],
     label: "Card fill: outer at depth 0, inner below",
