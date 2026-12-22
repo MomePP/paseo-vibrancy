@@ -1,4 +1,4 @@
-// Compiles an installed plugin's client the way Paseo 0.19 does, runs this plugin's
+// Compiles an installed plugin's client the way Paseo does, runs this plugin's
 // source patches over it with the same transform the patched Paseo carries, and
 // prints, per part and per patch, whether it applied and how many places it hit.
 //

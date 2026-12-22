@@ -3,7 +3,7 @@
 import { useEffect, type RefObject } from "react";
 
 /**
- * Paseo centres a settings page in a px-capped column (1080 in 0.16), which
+ * Paseo centres a settings page in a px-capped column (1080 wide), which
  * leaves no room for two columns of cards on most windows; the plugin SDK has
  * no way to ask for more.
  */
