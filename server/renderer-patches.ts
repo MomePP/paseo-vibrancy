@@ -145,10 +145,9 @@ export const KEBAB_CHIP: ReTableEntry = {
 export const KEBAB_GUTTER_PX = 22;
 export const KEBAB_GUTTER: ExpectedReTableEntry = {
   label: "kebab gutter",
-  pattern:
-    /(trailingActionSlot(?:Reserved)?):\{position:"relative",(minWidth:18,)?minHeight:20,flexShrink:0,alignItems:"flex-end",justifyContent:"flex-start"\}/g,
-  replacement: `$1:{position:"relative",$2minHeight:20,flexShrink:0,alignItems:"flex-end",justifyContent:"flex-start",paddingRight:${KEBAB_GUTTER_PX}}`,
-  expect: 2,
+  pattern: /(trailingActionSlot:\{position:"relative",[^{}]*)\}(,trailingActionSlotReserved:\{[^{}]*)\}/g,
+  replacement: `$1,paddingRight:${KEBAB_GUTTER_PX}}$2,paddingRight:${KEBAB_GUTTER_PX}}`,
+  expect: 1,
 };
 
 // Paseo draws an archive button left of the kebab on a hovered row,
@@ -424,12 +423,13 @@ export const TERMINAL_DAEMON_BACKGROUND: ExpectedReTableEntry = {
 // clears, so the page showed through. Appends a solid wash-colour fill after
 // `panelStyle`, whose own `backgroundColor` would win from anywhere earlier.
 // The third style entry is `!docked&&{width}`, so `width&&{...}` is `false`
-// for a dock and the fill draws nothing there.
+// for a dock and the fill draws nothing there. The fill is inserted before the
+// array's last entry (the panel's motion style).
 export const OVERLAY_PANEL_FILL: ExpectedReTableEntry = {
   label: "overlay panel fill",
   pattern:
-    /\(([A-Za-z_$][\w$]*)=\[([A-Za-z_$][\w$]*),([A-Za-z_$][\w$]*),([A-Za-z_$][\w$]*),([A-Za-z_$][\w$]*),([A-Za-z_$][\w$]*)\](?=,([A-Za-z_$][\w$]*)\[\d+\]=\5,\7\[\d+\]=\6,\7\[\d+\]=\2,\7\[\d+\]=\3,\7\[\d+\]=\4,\7\[\d+\]=\1\))/g,
-  replacement: '($1=[$2,$3,$4,$5,$4&&{backgroundColor:"var(--paseo-wash-base)"},$6]',
+    /(?<![\w$])(([A-Za-z_$][\w$]*)=![A-Za-z_$][\w$]*&&\{width:[A-Za-z_$][\w$]*\}[^;]{0,80};[^;?]{0,200}\?\([A-Za-z_$][\w$]*=\[[A-Za-z_$][\w$]*,[A-Za-z_$][\w$]*,\2,[A-Za-z_$][\w$]*)(?=,[A-Za-z_$][\w$]*(?:\.[\w$]+)?\])/g,
+  replacement: '$1,$2&&{backgroundColor:"var(--paseo-wash-base)"}',
   expect: 1,
 };
 
@@ -550,7 +550,7 @@ export const GLASS_SURFACES: ExpectedReTableEntry[] = [
     // against the frosted chat behind it.
     label: "glass composer",
     pattern:
-      /(inputWrapper:\{flexShrink:1,flexDirection:"column",gap:[A-Za-z_$][\w$]*\.spacing\[3\],backgroundColor:)[A-Za-z_$][\w$]*\.colors\.surface1(,borderWidth:[A-Za-z_$][\w$]*\.borderWidth\[1\])/g,
+      /(inputWrapper:\{flexShrink:1,flexDirection:"column",gap:[^,{}]+,backgroundColor:)[A-Za-z_$][\w$]*\.colors\.surface1(,borderWidth:[^,{}]+)/g,
     replacement: `$1"${FROST_FILL}",backdropFilter:"${FROST_BLUR}"$2`,
     expect: 1,
   },

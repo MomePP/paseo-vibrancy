@@ -626,3 +626,51 @@ test("Paseo's own floating surfaces stay in the floating-surfaces stylesheet, an
   }
   assert.ok(!selectors.includes("data-bc"));
 });
+
+const WASH = '{backgroundColor:"var(--paseo-wash-base)"}';
+for (const [paseo, code, before, after] of [
+  [
+    "0.22.3",
+    'const N=K,Q=A?f.dockedPanel:f.panel,U=!A&&J;let Y,Z;h[8]!==A||h[9]!==T?(Y=!A&&{width:T},h[8]=A,h[9]=T,h[10]=Y):Y=h[10];h[11]!==S||h[12]!==$||h[13]!==Q||h[14]!==U||h[15]!==Y?(Z=[Q,U,Y,S,$],h[11]=S,h[12]=$,h[13]=Q,h[14]=U,h[15]=Y,h[16]=Z):Z=h[16];',
+    "(Z=[Q,U,Y,S,$]",
+    `(Z=[Q,U,Y,S,Y&&${WASH},$]`,
+  ],
+  [
+    "the 0.22.3 nightlies",
+    'const J=B,K=E?v.dockedPanel:v.panel,N=!E&&T;let Q,U;b[9]!==E||b[10]!==H?(Q=!E&&{width:H},b[9]=E,b[10]=H,b[11]=Q):Q=b[11];b[12]!==C.panel||b[13]!==y||b[14]!==K||b[15]!==N||b[16]!==Q?(U=[K,N,Q,y,C.panel],b[12]=C.panel,b[13]=y,b[14]=K,b[15]=N,b[16]=Q,b[17]=U):U=b[17];',
+    "(U=[K,N,Q,y,C.panel]",
+    `(U=[K,N,Q,y,Q&&${WASH},C.panel]`,
+  ],
+] as const) {
+  test(`an overlay panel on ${paseo} gets the wash fill after its panelStyle and before its motion style`, () => {
+    const { src, notes } = patchRenderer(code, DEFAULT_TERM);
+    assert.ok(notes.includes("ok      overlay panel fill (1x)"), notes.join("\n"));
+    assert.ok(src.endsWith(`\n${code.replace(before, after)}`), src);
+  });
+}
+
+for (const [paseo, code] of [
+  [
+    "0.22.3",
+    'trailingActionSlot:{position:"relative",minHeight:20,flexShrink:0,alignItems:"flex-end",justifyContent:"flex-start"},trailingActionSlotReserved:{position:"relative",minWidth:18,minHeight:20,flexShrink:0,alignItems:"flex-end",justifyContent:"flex-start"},trailingActionOverlay:{position:"absolute"}',
+  ],
+  [
+    "the 0.22.3 nightlies",
+    'trailingActionSlot:{position:"relative",minHeight:t.titleLine,flexShrink:0,alignItems:"flex-end",justifyContent:1===t.scale?"flex-start":"center"},trailingActionSlotReserved:{minWidth:18},trailingActionOverlay:{position:"absolute"}',
+  ],
+] as const) {
+  test(`both sidebar trailing slot styles on ${paseo} reserve the kebab gutter, and nothing else changes`, () => {
+    const { src, notes } = patchRenderer(code, DEFAULT_TERM);
+    assert.ok(notes.includes("ok      kebab gutter (1x)"), notes.join("\n"));
+    assert.ok(src.endsWith(`\n${code.replace(/(trailingActionSlot(?:Reserved)?:\{[^{}]*)\}/g, "$1,paddingRight:22}")}`), src);
+  });
+}
+
+test("the composer on the 0.22.3 nightlies, whose gap and border come from constants, is glass", () => {
+  const code =
+    'inputWrapper:{flexShrink:1,flexDirection:"column",gap:r(_d[51]).COMPOSER_ROW_GAP,backgroundColor:e.colors.surface1,borderWidth:r(_d[51]).COMPOSER_BORDER_WIDTH,borderColor:e.colors.border}';
+  const { src, notes } = patchRenderer(code, DEFAULT_TERM);
+  assert.ok(notes.includes("ok      glass composer (1x)"), notes.join("\n"));
+  assert.ok(!src.includes("e.colors.surface1"));
+  assert.match(src, /gap:r\(_d\[51\]\)\.COMPOSER_ROW_GAP,backgroundColor:"[^"]+",backdropFilter:"[^"]+",borderWidth:r\(_d\[51\]\)\.COMPOSER_BORDER_WIDTH,borderColor:e\.colors\.border\}$/);
+});
