@@ -37,7 +37,7 @@ export default function PluginLooksSection(props: PluginLooksSectionProps) {
           disabled={disabled}
         />
         {spec.parts.map((part) => {
-          const mode = look.parts[part.key] ?? part.default;
+          const mode = look.parts[part.key];
           const status = partStatusHint({ plugin, part: part.key, enabled: look.enabled, report, page, rebuildNeeded });
           return (
             <SettingsSelect<LookMode>
