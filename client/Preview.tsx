@@ -313,12 +313,16 @@ function BetterPaseoPane({ theme, look, floatingPart }: { theme: PluginTheme; lo
       <TimelineRow theme={theme} mode={mode("thoughts")} icon="✳" title="Thought" detail="for 8s" />
       <TimelineRow theme={theme} mode={mode("tools")} icon="◇" title="Read" detail="test/upload.test.ts" />
       <TimelineRow theme={theme} mode={mode("tools")} icon="›" title="Bash" detail="npm test" />
-      <div style={block("tool-output", { fontFamily: MONO, color: theme.colors.foregroundMuted })}>✔ pass 42  ✖ fail 0</div>
+      <div data-pmono="" style={block("tool-output", { fontFamily: MONO, color: theme.colors.foregroundMuted })}>
+        ✔ pass 42  ✖ fail 0
+      </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 6, padding: "2px 0" }}>
         <div style={skeletonLine(theme, "86%")} />
         <div style={skeletonLine(theme, "64%")} />
       </div>
-      <div style={block("code-blocks", { fontFamily: MONO })}>{"await upload(file, { retries: 3 });"}</div>
+      <div data-pmono="" style={block("code-blocks", { fontFamily: MONO })}>
+        {"await upload(file, { retries: 3 });"}
+      </div>
       <div style={block("codex-cards")}>
         <span style={{ fontWeight: 500 }}>Plan</span>
         <span style={{ color: theme.colors.foregroundMuted }}>  ·  3 steps</span>
@@ -372,7 +376,7 @@ function GenuiPane({ theme, look }: { theme: PluginTheme; look: PartLooks }) {
           {metric("Tests", "273")}
           {metric("Patches", "17")}
         </div>
-        <div style={panel("code", { fontFamily: MONO, color: theme.colors.foregroundMuted })}>
+        <div data-pmono="" style={panel("code", { fontFamily: MONO, color: theme.colors.foregroundMuted })}>
           <div>$ npm test</div>
           <div>✔ pass 273  ✖ fail 0</div>
         </div>
@@ -472,6 +476,7 @@ function TerminalPane({
   const fontSize = look.fontSize ?? CODE_SIZE_STAND_IN;
   return (
     <div
+      data-pmono=""
       style={{
         height: "100%",
         boxSizing: "border-box",
