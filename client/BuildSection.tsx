@@ -15,7 +15,6 @@ export default function BuildSection({ vibrancy, theme }: { vibrancy: Vibrancy; 
   const progress = status?.progress ?? null;
   const progressPercent = progress ? Math.round(progress.fraction * 100) : 0;
   const report = status && status.lastReport.length > 0 ? reportSummary(status.lastReport) : null;
-  /** Null until the user decides: open by default only when something was missed. */
   const [reportOpen, setReportOpen] = useState<boolean | null>(null);
   const showReport = reportOpen ?? (report !== null && report.missed > 0);
   const muted = { color: theme.colors.foregroundMuted };

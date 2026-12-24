@@ -6,9 +6,7 @@ import type { AppAppearance, Material, VibrancySettings } from "../shared/vibran
 import RangeRow from "./RangeRow.tsx";
 import type { Vibrancy } from "./use-vibrancy.ts";
 
-/** `0-60` for the blur slider's native-platform fallback (discrete steps). */
 const BLUR_STEPS = [0, 10, 20, 30, 40, 50, 60];
-/** `0-100%` for the tint slider's native-platform fallback. */
 const TINT_STEPS = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
 
 const APPEARANCE_OPTIONS: { label: string; value: AppAppearance }[] = [

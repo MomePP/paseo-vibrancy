@@ -11,7 +11,6 @@ import type { Vibrancy } from "./use-vibrancy.ts";
 const range = (min: number, max: number, step: number) =>
   Array.from({ length: Math.round((max - min) / step) + 1 }, (_, i) => Math.round((min + i * step) * 1000) / 1000);
 
-/** Native-platform fallback for the line height slider (discrete steps). */
 const LINE_HEIGHT_STEPS = range(1, 2, 0.05);
 
 const WEIGHT_OPTIONS = range(100, 900, 100).map((n) => ({ label: String(n), value: String(n) }));

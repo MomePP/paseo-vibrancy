@@ -13,7 +13,7 @@ export const formatNumber = (value: number): string => String(tidy(value));
 
 const DECIMAL = /^[+-]?(\d+\.?\d*|\.\d+)$/;
 
-/** The value a box's text stands for, or null while it is empty, not a number, or outside the range. A comma may be the decimal mark. */
+/** The value a box's text stands for, or null while it is empty, not a number, or out of range. */
 export function parseNumberInput(text: string, range: NumberRange): number | null {
   const trimmed = text.trim().replace(",", ".");
   if (!DECIMAL.test(trimmed)) {

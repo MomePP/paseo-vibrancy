@@ -7,7 +7,7 @@ import { Modal } from "@getpaseo/plugin/client/ui";
 import type { BuildRequest } from "./build-state.ts";
 import Button from "./Button.tsx";
 
-/** Every build that restarts Paseo asks first: `ask` opens the dialog, `dialog` is mounted once beside the buttons. */
+/** Render `dialog` once, beside the buttons that call `ask`. */
 export function useBuildConfirm(
   theme: PluginTheme,
   run: (request: BuildRequest) => void,

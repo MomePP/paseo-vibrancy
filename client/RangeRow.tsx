@@ -29,7 +29,6 @@ export interface RangeRowProps {
   step: number;
   disabled?: boolean;
   theme: PluginTheme;
-  /** Formats the value shown beside the slider; defaults to the raw value. */
   format?: (value: number) => string;
   onChange(value: number): void;
 }
