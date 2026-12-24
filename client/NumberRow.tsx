@@ -5,7 +5,8 @@ import { Text, View } from "react-native";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { SettingsRow, TextInput } from "@getpaseo/plugin/client/ui";
 
-import { formatNumber, parseNumberInput, snapToStep } from "./number-input.ts";
+import { snap } from "../shared/vibrancy.ts";
+import { parseNumberInput } from "./number-input.ts";
 import type { NumberRange } from "./number-input.ts";
 
 type NumberRowProps = NumberRange & {
@@ -19,8 +20,7 @@ type NumberRowProps = NumberRange & {
 };
 
 export default function NumberRow({ label, hint, unit, value, min, max, step, disabled, theme, onChange }: NumberRowProps) {
-  const range = { min, max, step };
-  const saved = formatNumber(snapToStep(value, range));
+  const saved = String(snap(value, min, max, step));
   const [text, setText] = useState(saved);
   const [focused, setFocused] = useState(false);
   const editing = useRef(false);
@@ -67,7 +67,7 @@ export default function NumberRow({ label, hint, unit, value, min, max, step, di
             onChangeText={(next) => {
               editing.current = true;
               setText(next);
-              const parsed = parseNumberInput(next, range);
+              const parsed = parseNumberInput(next, { min, max, step });
               if (parsed !== null && parsed !== value) {
                 onChange(parsed);
               }

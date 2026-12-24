@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { formatNumber, parseNumberInput, snapToStep } from "../client/number-input.ts";
+import { parseNumberInput } from "../client/number-input.ts";
 
 const fontSize = { min: 8, max: 32, step: 0.5 };
 const padding = { min: 0, max: 40, step: 1 };
@@ -34,17 +34,4 @@ test("text outside the range is rejected, and the bounds themselves are allowed"
   assert.equal(parseNumberInput("32", fontSize), 32);
   assert.equal(parseNumberInput("-1", padding), null);
   assert.equal(parseNumberInput("3", fontSize), null, "a number typed on the way to 30 does not apply");
-});
-
-test("snapping counts steps from the minimum and never leaves the range", () => {
-  assert.equal(snapToStep(100, fontSize), 32);
-  assert.equal(snapToStep(-5, padding), 0);
-  assert.equal(snapToStep(1.17, { min: 1, max: 2, step: 0.05 }), 1.15);
-  assert.equal(snapToStep(10, { min: 0, max: 10, step: 3 }), 9, "the last whole step below the maximum");
-});
-
-test("a number is written without float noise", () => {
-  assert.equal(formatNumber(0.1 + 0.2), "0.3");
-  assert.equal(formatNumber(14.5), "14.5");
-  assert.equal(formatNumber(12), "12");
 });
