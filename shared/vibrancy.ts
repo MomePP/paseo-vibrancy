@@ -106,7 +106,7 @@ export const VIBRANCY_DEFAULTS = {
 } as const;
 
 /** Clamps to `[min, max]`, then rounds to the nearest multiple of `step`. */
-function snap(value: number, min: number, max: number, step: number): number {
+export function snap(value: number, min: number, max: number, step: number): number {
   const clamped = Math.min(max, Math.max(min, value));
   const snapped = Math.round(clamped / step) * step;
   // Re-clamp (a step that doesn't divide the range could round past it) and

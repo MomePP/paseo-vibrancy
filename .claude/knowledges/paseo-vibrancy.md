@@ -42,9 +42,12 @@ identifier "sh.paseo.desktop" and anchor apple generic and certificate 1[field.1
 ```text
 paseo-plugin.json          { "id": "paseo-vibrancy", "requirements": { "paseo": ">=0.20.0" } }
 package.json, tsconfig.json
-index.client.tsx            settings screen contribution (renderer)
+index.client.tsx            settings screens, Command Center items, update notice (renderer)
 index.server.ts             registers the five RPC handlers (daemon subprocess)
-client/                     VibrancyScreen, RangeRow, update-notice.ts
+client/                     VibrancyScreen (one tab), use-vibrancy.ts (shared state hook),
+                             host-state.ts (state carried between tabs), tabs.ts, plugin-tabs.ts,
+                             a section component per tab, build-state.ts, number-input.ts,
+                             Button, BuildConfirm, NumberRow, RangeRow, update-notice.ts
 server/                     asar.ts, build.ts, ghostty.ts, main-hook.ts, blur.ts,
                              patch-engine.ts, patch-renderer.ts, renderer-patches.ts,
                              release.ts, status.ts, swap.ts, settings-file.ts
@@ -55,7 +58,7 @@ test/                       node --test
 
 | Part | Runtime | Role |
 | --- | --- | --- |
-| `index.client.tsx`, `client/` | renderer | Vibrancy settings screen, update notice |
+| `index.client.tsx`, `client/` | renderer | Vibrancy settings tabs, Command Center items, update notice |
 | `index.server.ts`, `server/` | daemon subprocess (full Node) | release fetch/verify, build, swap, settings file |
 | `pv.js` (generated into the bundle) | Paseo's Electron main process | per-window material/Liquid Glass/blur, live `--paseo-*` CSS variables and new-tab flag in each window's page, watches the settings file, WebHID chooser for browser tabs |
 | `blur.node` (compiled into the bundle) | Paseo's Electron main process | `setBlur(handle, radius)` via private CGS calls, `dlsym`'d so a missing symbol is a no-op, not a crash; `matchCorners(handle)` keeps the window server's corner radius equal to AppKit's; `setGlass(handle, variant)` adds, swaps or (variant < 0) removes the window's Liquid Glass `NSGlassEffectView` (macOS 26+; `false` without the class) |
@@ -180,21 +183,39 @@ own file, and that device's `pv.js` picks the change up.
   live; with the plugin disabled `pv.js` still sets it from the file, so the
   last saved value stays in force. The first build after updating the plugin
   is needed to carry the patch.
-- **Vibrancy screen** (`addSettingsScreen({ id: "vibrancy", title: "Vibrancy", … })`):
-  five sections. Appearance: Material (`SettingsSelect`), Blur radius and Tint
-  (styled `<input type="range">`), Main pane glass (`SettingsSwitch`); every
-  change calls `setSettings` and saves (debounced) to the host picked in the
-  header; that device's `pv.js` applies it from the file. Tabs: Open files in
-  a new tab (`SettingsSwitch`, disabled like the Appearance controls).
-  Browser: WebHID device chooser
-  (`SettingsSwitch`, disabled the same way; only the main process reads it).
-  Terminal: the settings below (range rows fall
-  back to selects off web); rows Ghostty overrides are disabled and hinted
-  "Set by Ghostty config". Build: versions, report, actions, and "Rebuild to
-  apply changes" when `runningVibrancyBuild && !fingerprintMatches`. Saving
-  (debounced 150 ms) refreshes status so that notice tracks edits. In stock
-  (unpatched) Paseo the screen shows "Not running the Vibrancy build" and
-  only the Build card and Terminal settings are usable.
+- **Vibrancy settings** (one `addSettingsScreen` per tab, ids `appearance`,
+  `terminal`, `general`, `build`, then `better-paseo` and `genui`; Paseo draws a
+  native tab per screen in registration order, and the page is
+  `paseo://app/settings/hosts/<server id>/plugins/paseo-vibrancy/appearance`).
+  Every tab is `VibrancyScreen` with a `tab` prop, a separate mount, so
+  `client/host-state.ts` keeps per host the last settings, status, the save
+  chain and the page width: a new mount starts from them, and reads settings
+  only after the save in flight has landed (an edit made while it reads wins).
+  Appearance: Material (`SettingsSelect`), Blur radius and Tint (`RangeRow`, a
+  transparent `<input type="range">` over divs that draw the track and thumb),
+  Main pane glass (`SettingsSwitch`); every change goes through the
+  `use-vibrancy.ts` hook, which saves (debounced 150 ms, flushed on unmount) to
+  the host picked in the header; that device's `pv.js` applies it from the
+  file. General: Open files in a new tab and the WebHID device chooser
+  (`SettingsSwitch`). Terminal: an "Apply terminal changes" row first (rebuild
+  and restart, enabled when `runningVibrancyBuild && !fingerprintMatches`),
+  then the settings below. Font size and left padding are `NumberRow` boxes
+  (`client/number-input.ts` parses: decimal comma allowed, snaps to the step,
+  rejects empty, non-numeric and out-of-range text); line height stays a
+  slider on web and a select on native. Rows Ghostty overrides are disabled and
+  hinted "Set by Ghostty config". Build: Paseo version, Updates (Check plus
+  one build button from `buildAction`), progress, and the last build report
+  folded behind a summary. Every build that restarts Paseo asks first
+  (`BuildConfirm`, a `Modal`). In stock (unpatched) Paseo every tab but Build
+  starts with a "Not running the Vibrancy build" row that opens Build.
+- **Plugin tabs.** `client/plugin-tabs.ts` registers the `better-paseo` and
+  `genui` screens only for plugins present in `paseo.config.get().config.plugins`
+  with `enabled !== false` (both when the read fails or has no `plugins`). It
+  checks at load and whenever a screen mounts, adds or removes only what
+  changed, re-registers a later tab to keep better-paseo before genui, and
+  never re-registers the screen that is open.
+- **Command Center.** "Vibrancy settings" opens `appearance`; "Update or
+  rebuild Vibrancy" opens `build`.
 
 ## Terminal settings (baked in at build time)
 
@@ -390,10 +411,10 @@ failure, or success without restart, `progress` returns to `null`; after a
 successful `restart: true` job it stays `{ step: "restart", fraction: 1 }`,
 since the swap quits this process within about a second.
 
-`client/VibrancyScreen.tsx` polls `vibrancy.status` every 500 ms while a
+`client/use-vibrancy.ts` polls `vibrancy.status` every 500 ms while a
 build runs. The polling is an effect keyed on `buildQueued ||
-status.building`, not a loop owned by the button handler, so reopening the
-screen mid-build picks the live bar back up from the first status fetch.
+status.building`, not a loop owned by the button handler, so reopening a
+tab mid-build picks the live bar back up from the first status fetch.
 `buildQueued` is set once `vibrancy.build` queues, so polling starts even
 before a status showing `building` has arrived (and catches a job that
 fails instantly). Build buttons and appearance controls stay disabled
@@ -449,16 +470,15 @@ leftover staging copy.
 On client load, `index.client.tsx` calls both `checkUpdate` and `status` (not
 status alone — status's `latest` is empty at launch, so a status-only poll
 would never surface the toast on a fresh session). A newer release shows a
-conditional sidebar item pointing at the Vibrancy screen (surface id
-`vibrancy-update`); a fingerprint mismatch (plugin edited since the last
-build) shows "Vibrancy rebuild needed" the same way. The SDK's toast is
-hook-only (`useToast`, usable only inside a rendered screen) — there is no
-imperative/global toast API, so the launch-time notice is `addSidebarItem` +
-`addScreen` (not the deprecated `addSurface`, which the host wraps into
-`addScreen({id, title:id, …})` and so shows the raw id as the header instead
-of "Vibrancy"), registered/removed imperatively from `contribute()`;
-`useToast` is used only for in-screen action results (a build finishing, an
-update completing).
+conditional sidebar header row (`addSidebarHeaderItem` with a `SidebarRow`,
+id `vibrancy-update`) that opens the Build tab with `openSettings("build")`; a
+fingerprint mismatch (plugin edited since the last build) shows "Vibrancy
+rebuild needed" the same way. The row component comes from `index.client.tsx`,
+so `client/update-notice.ts` still loads under plain Node for its tests. The
+SDK's toast is hook-only (`useToast`, usable only inside a rendered screen), so
+the launch-time notice is a sidebar row registered and removed imperatively
+from `contribute()`; `useToast` is used only for in-screen action results (a
+build finishing, an update completing).
 
 On the host's own Vibrancy page the notice is Paseo's card instead.
 `NATIVE_UPDATES` hands Paseo's shared updater (sidebar card and Settings >
@@ -581,7 +601,7 @@ modules under `client/`, `server/` and `shared/`, which the tests don't show.
   cosmetic patches (the four selection and page-hover glasses, the labels
   line), but a plugin whose floor the running copy fails is not loaded, and
   the Vibrancy copy's own updater is disabled, so raising the floor with the
-  tables would strand 0.20.x users with no Update & restart. Raise it once
+  tables would strand 0.20.x users with no way to update. Raise it once
   the release that needs it has shipped. The 0.19 shapes are gone, and 0.19.3
   misses eight patches, the window chrome repaint among them. There is no
   "absent" note: the `requires` marker that told a bundle without a patch's
@@ -824,7 +844,7 @@ modules under `client/`, `server/` and `shared/`, which the tests don't show.
 One table, `shared/plugin-looks.ts` (plugin, part key, label, kind, modes, default), drives the settings schema,
 the attributes `pv.js` sets on `<html>` (`data-pv-<plugin>` on/off, `data-pv-<plugin>-<part>` the mode, and
 `data-pv-device`), the generated stylesheet (`server/plugin-looks-css.ts`, `<style id="paseo-vibrancy-plugin-looks">`)
-and the two settings sections on the Vibrancy screen. Two mechanisms:
+and the two plugin tabs of the settings page. Two mechanisms:
 
 - **Style rules.** better-paseo's six floating groups (menus, hover cards, selection bar, details panel, board tips,
   buttons over content) are the old FLOATING_SURFACES_CSS hooks split by part. The default mode's gate matches
@@ -866,6 +886,8 @@ and the two settings sections on the Vibrancy screen. Two mechanisms:
   attribute (a build older than the token): "Rebuild to apply" while the host's build needs a rebuild. Another
   token: nothing, since the global would describe another device. A host page with no global at all means the
   build's plugin hook missed, which a rebuild does not fix.
+  A host page whose report has no entry for a plugin means the plugin is installed but not loaded in this app: its
+  Restyle switch says so once and its rows show no status.
 - **Plugins are trusted per device.** A plugin whose "app code is blocked here" (Settings > Plugins > the plugin >
   Allow on this device) is never evaluated, so the transform never sees it. better-paseo hands `ui`/`app` fences to
   genui only with its own "Let genui render interactive replies" on.
@@ -907,14 +929,14 @@ instance after each change. `open -n -g -j --env PASEO_HOME=… --env
 PASEO_ELECTRON_USER_DATA_DIR=… ~/Applications/Paseo-Vibrancy.app --args
 --remote-debugging-port=…` starts it hidden, and CDP screenshots still render.
 The settings page is
-`paseo://app/settings/hosts/<server id>/plugins/paseo-vibrancy/vibrancy`.
+`paseo://app/settings/hosts/<server id>/plugins/paseo-vibrancy/appearance`.
 Range inputs take a value through `HTMLInputElement`'s value setter followed
 by an `input` event, which React picks up.
 
 The Preview card draws with plain DOM elements inside React Native Web. That
 gives it `backdrop-filter`, radial and repeating gradients and
 `position: sticky`, none of which React Native's style types offer. It is web
-only, so VibrancyScreen mounts it only in the two-column layout.
+only, so VibrancyScreen mounts it only in the two-column layout. Paseo gives every element its interface font unless it or an ancestor has `data-pmono`, so each monospace sample carries that attribute.
 
 ## Windows (since the `feature/windows-support` port, Paseo 0.12.0)
 
@@ -973,7 +995,7 @@ end in an isolated instance.
   "Enable plugins" is a switch in Settings > Plugins.
 - Launch with `--remote-debugging-port=<port>` to drive the renderer over CDP
   (`/json/list`, `Runtime.evaluate`); the settings screen is
-  `paseo://app/settings/hosts/<id>/plugins/paseo-vibrancy/vibrancy`.
+  `paseo://app/settings/hosts/<id>/plugins/paseo-vibrancy/appearance`.
 - `npm test` quotes the glob with double quotes: cmd.exe passes single
   quotes through literally, and the run found 0 tests.
 - An open `fs.watch` keeps the Windows test process alive after the tests

@@ -1,14 +1,14 @@
 /**
  * Offers a newer Paseo release or a rebuild of a stale copy: through Paseo's
  * own update card where the page is this host's Vibrancy copy, else (stock
- * Paseo, another device, an older build) as a sidebar item. It rechecks
+ * Paseo, another device, an older build) as a sidebar row that opens the Build tab. It rechecks
  * on an interval, not only at load: the client contributes once per renderer
  * launch, and Paseo often stays open for days, so a release published after
  * launch would otherwise never surface until the next restart.
  */
 
 import type { ComponentType } from "react";
-import type { PluginClientContext, PluginScreenProps } from "@getpaseo/plugin/client";
+import type { PluginClientContext, PluginSidebarItemProps } from "@getpaseo/plugin/client";
 import type { PluginCleanup } from "@getpaseo/plugin";
 
 import { checkUpdateRpc, statusRpc } from "../shared/rpc.ts";
@@ -19,12 +19,12 @@ import { nativeUpdatePort, pendingUpdate } from "./native-update.ts";
 import { pageRelation } from "./plugin-looks-status.ts";
 import type { Page } from "./plugin-looks-status.ts";
 
-const UPDATE_SURFACE_ID = "vibrancy-update";
+const NOTICE_ID = "vibrancy-update";
 
 /** Hourly keeps each client at two unauthenticated GitHub requests an hour, well under the 60/h limit. */
 export const RECHECK_INTERVAL_MS = 60 * 60 * 1000;
 
-export type NoticeClient = Pick<PluginClientContext, "rpc" | "addScreen" | "addSidebarItem">;
+export type NoticeClient = Pick<PluginClientContext, "rpc" | "addSidebarHeaderItem">;
 
 export type NoticePage = Page & { readonly [UPDATE_BRIDGE_GLOBAL]?: UpdateBridge };
 
@@ -36,10 +36,13 @@ function updateNoticeTitle(status: VibrancyStatus): string | null {
   return pending.kind === "release" ? `Paseo ${pending.version} available` : "Vibrancy rebuild needed";
 }
 
-/** Checks now and every `intervalMs`, connecting Paseo's card or showing, retitling, or removing the sidebar notice to match the latest status. */
+/**
+ * Checks now and every `intervalMs`, connecting Paseo's card or showing, retitling, or removing the sidebar notice to match the latest status.
+ * `Row` draws the notice; it is passed in so this module loads without the renderer.
+ */
 export function watchUpdateNotice(
   client: NoticeClient,
-  Screen: ComponentType<PluginScreenProps>,
+  Row: ComponentType<PluginSidebarItemProps>,
   intervalMs: number = RECHECK_INTERVAL_MS,
   page: NoticePage = globalThis as NoticePage,
 ): PluginCleanup {
@@ -59,12 +62,7 @@ export function watchUpdateNotice(
     if (title === null) {
       return;
     }
-    const surfaceCleanup = client.addScreen({ id: UPDATE_SURFACE_ID, title: "Vibrancy", Component: Screen });
-    const sidebarCleanup = client.addSidebarItem({ id: UPDATE_SURFACE_ID, title, icon: "Sparkles", surface: UPDATE_SURFACE_ID });
-    removeNotice = () => {
-      sidebarCleanup();
-      surfaceCleanup();
-    };
+    removeNotice = client.addSidebarHeaderItem({ id: NOTICE_ID, title, Component: Row });
   }
 
   async function refresh() {

@@ -2,7 +2,7 @@ import { SettingsAction, SettingsCard, SettingsSection, SettingsSelect, Settings
 
 import { PLUGIN_LOOKS } from "../shared/plugin-looks.ts";
 import type { LookMode, PluginId } from "../shared/plugin-looks.ts";
-import { partStatusHint } from "./plugin-looks-status.ts";
+import { partStatusHint, pluginNotLoaded } from "./plugin-looks-status.ts";
 import type { PageRelation, PluginPatchReport } from "./plugin-looks-status.ts";
 
 const MODE_LABELS: Readonly<Record<Exclude<LookMode, "stock">, string>> = {
@@ -31,7 +31,11 @@ export default function PluginLooksSection(props: PluginLooksSectionProps) {
       <SettingsCard>
         <SettingsSwitch
           label={`Restyle ${spec.label}`}
-          hint="Off leaves every part below as the plugin draws it"
+          hint={
+            pluginNotLoaded({ plugin, report, page })
+              ? "Not loaded in this app, so nothing below shows yet"
+              : "Off leaves every part below as the plugin draws it"
+          }
           value={look.enabled}
           onValueChange={(enabled) => props.onEnabledChange(plugin, enabled)}
           disabled={disabled}

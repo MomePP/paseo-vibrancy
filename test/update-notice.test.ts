@@ -34,8 +34,7 @@ function fakeClient(initial: VibrancyStatus) {
   const sidebar = new Set<string>();
   const client = {
     rpc: async (contract: { name: string }) => (contract.name === "vibrancy.status" ? current : { release: null, error: null }),
-    addScreen: () => () => {},
-    addSidebarItem: ({ title }: { title: string }) => {
+    addSidebarHeaderItem: ({ title }: { title: string }) => {
       sidebar.add(title);
       return () => sidebar.delete(title);
     },

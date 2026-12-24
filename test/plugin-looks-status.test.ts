@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import vm from "node:vm";
 
-import { pageRelation, partStatusHint, readPageLooks, readPatchReport } from "../client/plugin-looks-status.ts";
+import { pageRelation, partStatusHint, pluginNotLoaded, readPageLooks, readPatchReport } from "../client/plugin-looks-status.ts";
 import { PLUGIN_PATCHES_GLOBAL } from "../shared/plugin-looks.ts";
 import { PLUGIN_PATCHES } from "../server/plugin-patches.ts";
 import { pluginSourcePrefix } from "../server/plugin-source.ts";
@@ -21,10 +21,19 @@ test("a part that is a style rule has no status line, whatever the page loaded",
   assert.equal(hint("better-paseo", "menus", {}), null);
 });
 
-test("a host page with no report says the build's plugin hook missed, and a transform that has not seen the plugin says it is not loaded", () => {
+test("a host page with no report says the build's plugin hook missed, and a transform that has not seen the plugin says nothing per row", () => {
   assert.match(hint("genui", "code", null)!, /^Not applied: this build's plugin hook missed/);
-  assert.equal(hint("genui", "code", { "better-paseo": { tools: "applied" } }), "Plugin not loaded");
+  assert.equal(hint("genui", "code", { "better-paseo": { tools: "applied" } }), null, "said once on the plugin's switch, not on every row");
   assert.equal(hint("genui", "code", { genui: {} }), "Rebuild to apply", "a plugin recorded by a build that did not know this part");
+});
+
+test("a plugin is not loaded only on a host page whose transform ran without seeing it", () => {
+  const report = { genui: { card: "applied" } } as const;
+  assert.equal(pluginNotLoaded({ plugin: "better-paseo", report, page: "host" }), true);
+  assert.equal(pluginNotLoaded({ plugin: "genui", report, page: "host" }), false);
+  assert.equal(pluginNotLoaded({ plugin: "better-paseo", report, page: "other" }), false);
+  assert.equal(pluginNotLoaded({ plugin: "better-paseo", report, page: "unmarked" }), false);
+  assert.equal(pluginNotLoaded({ plugin: "better-paseo", report: null, page: "host" }), false, "no report is a missed hook, not a missing plugin");
 });
 
 test("a page with no device token says to rebuild when the build is behind, and says nothing otherwise", () => {
@@ -66,7 +75,9 @@ test("what the real transform records is what the screen reads", () => {
   vm.runInContext('__paseoPluginSource("genui", __src)', context);
   const page = { [PLUGIN_PATCHES_GLOBAL]: JSON.parse(vm.runInContext(`JSON.stringify(globalThis.${PLUGIN_PATCHES_GLOBAL})`, context) as string) };
   assert.equal(hint("genui", "code", readPatchReport(page)), "Not applied: this version of the plugin has changed code the patch looks for");
-  assert.equal(hint("better-paseo", "tools", readPatchReport(page)), "Plugin not loaded");
+  assert.equal(hint("better-paseo", "tools", readPatchReport(page)), null);
+  assert.equal(pluginNotLoaded({ plugin: "better-paseo", report: readPatchReport(page), page: "host" }), true);
+  assert.equal(pluginNotLoaded({ plugin: "genui", report: readPatchReport(page), page: "host" }), false);
 });
 
 test("a page relates to the host by the device token its pv.js stamped", () => {
