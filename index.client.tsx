@@ -10,7 +10,7 @@ import { useEffect } from "react";
 import type { ComponentType } from "react";
 import type { PluginClientContext, PluginSurfaceProps } from "@getpaseo/plugin/client";
 import type { PluginCleanup } from "@getpaseo/plugin";
-import { ScrollView } from "@getpaseo/plugin/client/ui";
+import { SidebarRow } from "@getpaseo/plugin/client/ui";
 
 import { watchUpdateNotice } from "./client/update-notice.ts";
 import VibrancyScreen from "./client/VibrancyScreen.tsx";
@@ -53,12 +53,26 @@ export default function contribute(client: PluginClientContext): PluginCleanup {
   });
   void pluginTabs.sync();
 
-  // A plain screen gets no scroll container from the host, unlike a settings screen, so it brings its own.
-  const noticeCleanup = watchUpdateNotice(client, (props) => (
-    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 24, paddingVertical: 16 }}>
-      <VibrancyScreen {...props} tab="build" openSettings={openSettings} />
-    </ScrollView>
-  ));
+  cleanups.push(
+    client.addCommandCenterItem({
+      id: "vibrancy-settings",
+      title: "Vibrancy settings",
+      icon: "Sparkles",
+      keywords: ["glass", "blur", "tint", "appearance"],
+      context: "global",
+      onSelect: () => openSettings("appearance"),
+    }),
+    client.addCommandCenterItem({
+      id: "vibrancy-build",
+      title: "Update or rebuild Vibrancy",
+      icon: "Hammer",
+      keywords: ["update", "build", "restart"],
+      context: "global",
+      onSelect: () => openSettings("build"),
+    }),
+  );
+
+  const noticeCleanup = watchUpdateNotice(client, () => <SidebarRow icon="Sparkles" onPress={() => openSettings("build")} />);
 
   return () => {
     noticeCleanup();
