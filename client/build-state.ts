@@ -1,0 +1,47 @@
+import type { VibrancyStatus } from "../shared/rpc.ts";
+import { pendingUpdate } from "./native-update.ts";
+
+/** A build that restarts Paseo, with the words to ask the user first. */
+export type BuildRequest = {
+  title: string;
+  actionLabel: string;
+  input: { version?: string; restart: true };
+  successMessage: string;
+};
+
+export const REBUILD_REQUEST: BuildRequest = {
+  title: "Rebuild Vibrancy?",
+  actionLabel: "Rebuild & restart",
+  input: { restart: true },
+  successMessage: "Rebuilt the Vibrancy copy",
+};
+
+const FIRST_BUILD_REQUEST: BuildRequest = {
+  title: "Build Vibrancy?",
+  actionLabel: "Build & restart",
+  input: { restart: true },
+  successMessage: "Built the Vibrancy copy",
+};
+
+/** The one build the Build tab offers: a newer Paseo, else a rebuild of this copy, else a first build on stock Paseo. */
+export function buildAction(status: VibrancyStatus | null): { request: BuildRequest; primary: boolean } {
+  if (status === null) {
+    return { request: REBUILD_REQUEST, primary: false };
+  }
+  const pending = pendingUpdate(status);
+  if (pending?.kind === "release") {
+    return {
+      request: {
+        title: `Update to Paseo ${pending.version}?`,
+        actionLabel: `Update to v${pending.version}`,
+        input: { version: pending.version, restart: true },
+        successMessage: `Updated to ${pending.version}`,
+      },
+      primary: true,
+    };
+  }
+  if (!status.runningVibrancyBuild) {
+    return { request: FIRST_BUILD_REQUEST, primary: true };
+  }
+  return { request: REBUILD_REQUEST, primary: pending !== null };
+}
