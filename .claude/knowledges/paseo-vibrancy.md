@@ -350,7 +350,13 @@ version being built (`cachedPristine`).
    rejects `Mantle` in an ad-hoc signed bundle), so nothing is installed and
    launchd restarts it every ~10 s until logout (`launchctl bootout
    gui/$UID/sh.paseo.desktop.ShipIt`). The swap script deletes the staged
-   download before it quits an older copy, which stops that.
+   download before it quits an older copy, which normally stops that. It is
+   not enough alone: the old copy checks again while it quits and downloads
+   the file a second time (seen 2026-12-24, 0.22.3 to 0.22.4, ~400 MB left
+   behind), and an earlier plain quit may have started the loop already. So
+   once the old copy is gone the script also boots that launchd job out and
+   deletes both Caches folders. A swap from stock Paseo skips this: there the
+   installer works and may be replacing `Paseo.app` at that moment.
 6. `PlistBuddy -c 'Set :ElectronAsarIntegrity:Resources/app.asar:hash …'`
    (not `plutil -replace` — the key name contains a dot, which `plutil`
    would read as two nested keys).
@@ -853,15 +859,15 @@ and the two plugin tabs of the settings page. Two mechanisms:
   plugin's switch off get `var(--paseo-wash-base)` with no blur (`--bg` / `--bc-bar-bg` on the two shadow hosts);
   `solidFloatingGates` names those two gates. In-flow parts define `--pv-<plugin>-<part>`
   (`var(--paseo-frost-fill)` for glass, `transparent` plus `-border` for genui's borderless card).
-- **Folded text.** better-paseo folds a long thought and a rendered markdown fence (`FoldedText`) under six bands of
+- **Folded text.** better-paseo folds a long thought and a rendered markdown fence (`FoldedText`) under a gradient of
   the card's own colour, `surfaceCode`, which is opaque, and its "Show all" button takes that colour for its hover.
-  On a glass card the bands read as a dark stripe. In glass (`FOLDED_PARTS` in `server/plugin-looks-css.ts`: code
-  blocks, thoughts) the bands are hidden and the clipped text fades through `mask-image`, the last `1/lines` of the
+  On a glass card the gradient reads as a dark stripe. In glass (`FOLDED_PARTS` in `server/plugin-looks-css.ts`: code
+  blocks, thoughts) the gradient is hidden and the clipped text fades through `mask-image`, the last `1/lines` of the
   clip (the fade is one line tall, the clip `lines` lines: 10 for a fence, 4 for a thought); the button's hover takes
   `--paseo-glass-fill`. The rules find the fold by the test ids its id gets (`-text` holding `-measure` then
   `-fade`, then `-more`) and the card by `[style*="var(--pv-better-paseo-<part>,"]` on its inline fill, so they
   match only a card drawn through that part's variable, and `:has()` keeps the mask off an unfolded block. The
-  lever checks the four test ids (`STYLE_HOOKS`). Codex writing cards (`surface0` bands) are not covered and were not
+  lever checks the four test ids (`STYLE_HOOKS`). Codex writing cards (a `surface0` gradient) are not covered and were not
   seen on screen.
 - **Source patches.** `PLUGIN_BUNDLE_HOOK` rewrites Paseo 0.19's `runPluginClientBundle` to run
   `__paseoPluginSource(pluginId, source)` first. The prefix (`server/plugin-source.ts`, prepended last) holds the
@@ -869,12 +875,16 @@ and the two plugin tabs of the settings page. Two mechanisms:
   misses or miscounts is skipped; a throw returns the source untouched. Results land in
   `globalThis.__paseoPluginPatches[plugin][part]`: `applied`, `partial`, `missed`, or `skipped` (plugin off at load).
   Replacements have no quotes or backslashes: better-paseo's code sits inside a string literal that Paseo re-quotes.
-  better-paseo: `timelineCard:!0` at three sites becomes `__paseoPluginCard(id)` (false when flat, else the part id),
+  better-paseo: `timelineCard:!0` at two sites becomes `__paseoPluginCard(id)` (false when flat, else the part id),
   and the shared `timelineCardSurface(tokens)` takes the part id as a second argument and fills through the part's
   variable. genui keeps identifiers, so a component that reads `useUiRuntime()` gets a runtime whose `surface1` and
   `surface2` resolve through its part's variable (`__paseoPluginRuntime`); one that takes `theme` as a parameter
   rebinds it (`__paseoPluginTheme`). Stock on purpose: ErrorLine, LoadingPlaceholder (status lines), the Gallery
-  screen. genui has no pop-up of its own: its diagram pop-out is Paseo's `Modal` (already glass).
+  screen. Charts read their theme through `usePlotRuntime()` since genui 0.4, patched the same way. The diagram
+  pop-out is genui's own React Native `Modal` since 0.4, which the floating-surface rule for dialogs makes glass.
+  better-paseo 1.10 computes the tool card flag as `timelineCard && !indicator`, which passes `true` on instead of
+  the part id, so the operands are swapped. It also dropped the notice card: notices are a fill (Solid or Glass).
+  `check-plugin-patches.mjs` prints `UNCLAIMED card surface` for a better-paseo card no part claims.
   Tool output also covers a flat tool call's body, which stock fills with `row.outputBg` (the shell output of the
   default flat look; `!timelineCard&&{backgroundColor:…}`), and clears the fade `AgentMarkdown` draws over a folded
   subagent body in the same colour (`__paseoPluginClear`: transparent in glass, the colour otherwise). The body shows

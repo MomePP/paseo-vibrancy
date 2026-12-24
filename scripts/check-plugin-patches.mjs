@@ -18,7 +18,7 @@ import { homedir } from "node:os";
 import path from "node:path";
 import vm from "node:vm";
 
-import { PLUGIN_IDS, PLUGIN_PATCHES_GLOBAL, partSpecs } from "../shared/plugin-looks.ts";
+import { PLUGIN_IDS, PLUGIN_PATCHES_GLOBAL, partSpecs, patchedInSource } from "../shared/plugin-looks.ts";
 import { GENUI_COMPONENT_PARTS, GENUI_STOCK_COMPONENTS, PLUGIN_PATCHES } from "../server/plugin-patches.ts";
 import { STYLE_HOOKS } from "../server/plugin-looks-css.ts";
 import { pluginSourcePrefix } from "../server/plugin-source.ts";
@@ -116,6 +116,14 @@ function componentsWithSurfaces(source) {
   return [...names].sort();
 }
 
+/** Calls of better-paseo's shared card style that no patch gave a part, so they stay solid whatever the settings say. */
+function unclaimedCards(patched) {
+  const name = patched.match(/function ([\w$]+)\([\w$]+,__paseoPluginSlot\)/)?.[1];
+  if (name === undefined) return [];
+  const call = new RegExp(`.{0,80}(?<![\\w$])${name.replaceAll("$", "\\$")}\\([\\w$]+\\)`, "g");
+  return patched.match(call) ?? [];
+}
+
 function runTransform(id, source) {
   const context = vm.createContext({ document: { documentElement: { getAttribute: () => null } } });
   vm.runInContext(pluginSourcePrefix(PLUGIN_PATCHES), context);
@@ -158,7 +166,7 @@ for (const id of PLUGIN_IDS.filter((candidate) => wanted === undefined || candid
   console.log(`  patched source ${problem ? `DOES NOT PARSE: ${problem}` : "parses"}`);
   for (const part of partSpecs(id)) {
     const status = statuses[part.key];
-    if (part.kind === "floating") {
+    if (!patchedInSource(part.kind)) {
       console.log(`  ${part.key.padEnd(18)} style rule (no source patch)`);
       continue;
     }
@@ -175,6 +183,11 @@ for (const id of PLUGIN_IDS.filter((candidate) => wanted === undefined || candid
     if (verbose || hits === 0) console.log(`      ${hits === 0 ? "MISSED" : "ok    "} style hook (${hook.parts.join(", ")}): ${hook.label}: ${hits}`);
   }
   if (hooks.length > 0) console.log(`  style hooks: ${hooks.filter(({ hits }) => hits > 0).length}/${hooks.length} found in the compiled code`);
+  if (id === "better-paseo") {
+    const unclaimed = unclaimedCards(output);
+    if (unclaimed.length > 0) failed = true;
+    for (const site of unclaimed) console.log(`  UNCLAIMED card surface: ${site}`);
+  }
   if (id === "genui") {
     const unmapped = componentsWithSurfaces(source).filter((name) => !GENUI_COMPONENT_PARTS.has(name) && !GENUI_STOCK_COMPONENTS.includes(name));
     if (unmapped.length > 0) failed = true;
