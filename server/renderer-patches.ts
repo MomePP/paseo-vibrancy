@@ -726,6 +726,11 @@ export const FLOATING_SURFACES_CSS = `
       [data-testid="workspace-header-title"] {
         font-weight: 500 !important;
       }
+      /* the line between the sidebar's top area and its workspace list; the
+         list has none above the footer either */
+      [data-testid="sidebar-nav-separator"] {
+        border-color: transparent !important;
+      }
     </style>
 `;
 
