@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import type { TestContext } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import type { SpawnSyncReturns } from "node:child_process";
@@ -389,6 +390,40 @@ test("after the app quits, the swap stops the old bundle's daemon before moving 
   assert.equal(spawnSync("/bin/sh", ["-n", "-c", script]).status, 0, "generated script must be valid POSIX sh");
 
   assert.doesNotMatch(swapScript({ staging: "/tmp/s.app", target: "/tmp/t.app", trashDir: "/tmp/x", quit: false, open: false }), /daemon stop/);
+});
+
+/** Runs a whole swap with a home of its own; `osascript` stands in for an old copy that downloads the update again while it quits. */
+function swapWithOldUpdater(t: TestContext, runningExe?: string): { caches: string; launchctl: string } {
+  const dir = mkdtempSync(join(tmpdir(), "vibrancy-swap-updater-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const caches = join(dir, "Library", "Caches");
+  const bin = join(dir, "bin");
+  for (const path of [bin, join(caches, "@getpaseodesktop-updater", "pending"), join(caches, "sh.paseo.desktop.ShipIt", "update.abc")]) {
+    mkdirSync(path, { recursive: true });
+  }
+  const calls = join(dir, "launchctl.log");
+  const downloads = join(caches, "@getpaseodesktop-updater");
+  writeFileSync(join(bin, "osascript"), `#!/bin/sh\nmkdir -p '${downloads}/pending'\necho zip > '${downloads}/pending/Paseo.zip'\necho zip > '${downloads}/update.zip'\n`, { mode: 0o755 });
+  writeFileSync(join(bin, "launchctl"), `#!/bin/sh\necho "$@" >> '${calls}'\nexit 3\n`, { mode: 0o755 });
+
+  const target = join(dir, "target.app");
+  const script = swapScript({ staging: makeStaging(dir, "new-build"), target, runningExe, trashDir: dir, quit: true, open: false, logPath: join(dir, "swap.log") });
+  const run = spawnSync("/bin/sh", ["-c", script], { env: { HOME: dir, PATH: `${bin}:/usr/bin:/bin` } });
+  assert.equal(run.status, 0);
+  assert.equal(readFileSync(join(target, "Contents", "Resources", "marker.txt"), "utf8"), "new-build");
+  return { caches, launchctl: existsSync(calls) ? readFileSync(calls, "utf8") : "" };
+}
+
+test("an update removes the stock Paseo the old copy downloaded while quitting, and its installer", macOnly, (t) => {
+  const { caches, launchctl } = swapWithOldUpdater(t);
+  assert.deepEqual(readdirSync(caches), []);
+  assert.equal(launchctl, `bootout gui/${process.getuid!()}/sh.paseo.desktop.ShipIt\n`);
+});
+
+test("a swap from stock Paseo leaves its updater alone, since its installer works", macOnly, (t) => {
+  const { caches, launchctl } = swapWithOldUpdater(t, "/no/such/Paseo.app/Contents/MacOS/Paseo");
+  assert.deepEqual(readdirSync(caches).sort(), ["@getpaseodesktop-updater", "sh.paseo.desktop.ShipIt"]);
+  assert.equal(launchctl, "");
 });
 
 /** A Windows staging copy: stamp and marker under `resources/`. */

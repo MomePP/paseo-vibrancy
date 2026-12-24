@@ -66,6 +66,11 @@ const WINDOWS_SHORTCUT_NAME = "Paseo Vibrancy.lnk";
 const QUIT_WAIT_ATTEMPTS = 120;
 const QUIT_WAIT_INTERVAL_SECONDS = "0.5";
 
+/** Where Paseo's own updater keeps its downloads: a zip of stock Paseo, and one more copy of it. */
+const STOCK_DOWNLOADS = "$HOME/Library/Caches/@getpaseodesktop-updater";
+/** Launchd label of the installer Paseo's updater starts; its folder in Caches has the same name. */
+const STOCK_INSTALLER = "sh.paseo.desktop.ShipIt";
+
 /** Shell expression for a timestamp, embedded in every logged step line. */
 const SH_TIMESTAMP = "$(date '+%Y-%m-%dT%H:%M:%S%z')";
 
@@ -132,10 +137,10 @@ export function swapScript(opts: SwapOpts): string {
       ? `pgrep -a -f "$PATTERN" >/dev/null 2>&1 || pgrep -a -f "$RUNNING_PATTERN" >/dev/null 2>&1`
       : `pgrep -a -f "$PATTERN" >/dev/null 2>&1`;
     lines.push(
-      // A copy built before 0.11.5 still has Paseo's updater on. Quitting it
+      // A copy built before 0.12.0 still has Paseo's updater on. Quitting it
       // with a stock update downloaded starts an installer that crashes in a
-      // loop until logout; without the file it never starts.
-      `rm -rf "$HOME/Library/Caches/@getpaseodesktop-updater/pending"`,
+      // loop until logout. Without the file it normally does not start.
+      `rm -rf "${STOCK_DOWNLOADS}/pending"`,
       log("requesting quit"),
       `osascript -e 'tell application id "sh.paseo.desktop" to quit' >/dev/null 2>&1 || true`,
       `i=0`,
@@ -150,6 +155,17 @@ export function swapScript(opts: SwapOpts): string {
       `  exit 1`,
       `fi`,
     );
+    if (!dualPattern) {
+      // While an old copy quits, it downloads the update again, and an
+      // earlier quit may have left its installer looping. Stock Paseo's
+      // installer works and may be replacing Paseo.app now, so a swap from
+      // stock leaves it alone.
+      lines.push(
+        log("removing stock Paseo downloads"),
+        `launchctl bootout "gui/$(id -u)/${STOCK_INSTALLER}" >/dev/null 2>&1 || true`,
+        `rm -rf "${STOCK_DOWNLOADS}" "$HOME/Library/Caches/${STOCK_INSTALLER}"`,
+      );
+    }
     // Quitting the app does not reliably stop Paseo's supervisor and daemon:
     // they can stay up ("Running in Background"), and the relaunched copy then
     // attaches to a daemon still running from the old bundle — which is about
@@ -278,6 +294,12 @@ export function windowsSwapScript(opts: Omit<SwapOpts, "trashDir">): string {
       `}`,
       `if ((Running).Count -gt 0) { Log 'quit wait timed out'; Reopen; exit 1 }`,
     );
+    if (opts.runningExe === undefined || opts.runningExe === targetExe) {
+      lines.push(
+        `Log 'removing stock Paseo downloads'`,
+        `Remove-Item -LiteralPath (Join-Path $env:LOCALAPPDATA '@getpaseodesktop-updater') -Recurse -Force -ErrorAction SilentlyContinue`,
+      );
+    }
   }
 
   lines.push(
