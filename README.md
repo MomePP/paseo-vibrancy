@@ -53,8 +53,8 @@ paseo plugin install github:MomePP/paseo-vibrancy
 
 ## Build your copy
 
-1. Open **Settings > Plugins**, then `...` next to **paseo-vibrancy**, then **Vibrancy**.
-2. Press **Rebuild & restart**, or **Update & restart** if a newer Paseo release is out. The build takes under a minute; the first one also downloads Paseo, about 180 MB. Paseo then quits, and the copy opens on its own.
+1. Open **Settings > Plugins**, then `...` next to **paseo-vibrancy**, then its **Build** tab. The Command Center's **Update or rebuild Vibrancy** goes there too.
+2. Press **Build & restart**, or **Update to v<version>** if a newer Paseo release is out, then confirm. The build takes under a minute; the first one also downloads Paseo, about 180 MB. Paseo then quits, and the copy opens on its own.
 3. From now on, launch **Paseo-Vibrancy** instead of Paseo (on Windows, from the **Paseo Vibrancy** Start menu shortcut). Both share the same data, so only run one at a time.
 
 Rebuilding restarts Paseo's daemon, which interrupts any running agents.
@@ -63,9 +63,9 @@ Rebuilding restarts Paseo's daemon, which interrupts any running agents.
 
 Settings are per device: each device's look follows its own settings file, and the Vibrancy screen edits the host picked in its header. If your app is connected to more than one host, changing another host's settings changes that device, not this one.
 
-The screen is split into tabs: **Appearance**, **Better Paseo**, **Generative UI**, **Terminal**, **General** and **Build**. Build shows a dot when a rebuild or an update is waiting, or when Paseo isn't running the Vibrancy build yet, and the sidebar's update notice opens straight on it. The screen reopens on the tab you left.
+Vibrancy sits in Paseo's settings as one tab per section: **Appearance**, **Terminal**, **General** and **Build**, then **Better Paseo** and **Generative UI**. Those two tabs show only while that plugin is installed and switched on in Paseo. A tab you switch away from keeps its edits, so you can go back and forth without losing a change. Every tab but Build starts with a row that opens Build when Paseo isn't running the Vibrancy build yet. The Command Center has **Vibrancy settings** (opens Appearance) and **Update or rebuild Vibrancy** (opens Build), and the sidebar's update notice opens Build too.
 
-On a wide desktop or web window, a **Preview** card sits beside the settings of the first four tabs and stays in view as you scroll. It draws the sample that matches the tab: a Paseo window with your material, blur, tint and main pane glass over a sample wallpaper; a chat with each better-paseo part in the look you picked, and a menu standing for the floating part you last changed; a Generative UI card with its panels, code, table, inputs, badges, callout, app block and queue pill; or a terminal with your font, size, line height, weights, cursor, padding and colours, including the values your Ghostty config sets, before you rebuild. A system material is drawn as an approximate blur.
+On a wide desktop or web window, a **Preview** card sits beside the settings of the Appearance, Terminal, Better Paseo and Generative UI tabs and stays in view as you scroll. It draws the sample that matches the tab: a Paseo window with your material, blur, tint and main pane glass over a sample wallpaper; a chat with each better-paseo part in the look you picked, and a menu standing for the floating part you last changed; a Generative UI card with its panels, code, table, inputs, badges, callout, app block and queue pill; or a terminal with your font, size, line height, weights, cursor, padding and colours, including the values your Ghostty config sets, before you rebuild. A system material is drawn as an approximate blur.
 
 ### Appearance
 
@@ -123,7 +123,7 @@ Choose how [Generative UI](https://github.com/anh-chu/paseo-plugin-genui)'s card
 
 ### Terminal
 
-Terminal changes are baked into the copy, so they apply on the next **Rebuild & restart** or **Update & restart**. After you change one, the Build card shows "Rebuild to apply changes".
+Terminal changes are baked into the copy, so they apply on the next rebuild or update. After you change one, the first row of the Terminal card, **Apply terminal changes**, says "Your changes show after a rebuild" and its **Rebuild & restart** button turns on. Font size and left padding are number boxes: a value in range applies as you type, and leaving the box shows the value that was saved.
 
 | Control | Range | Default | Effect |
 | --- | --- | --- | --- |
@@ -151,15 +151,15 @@ Applied live on that host's device, without a restart. The first build after upd
 
 ### Build
 
-The **Build** card shows the running and latest Paseo versions, plus the report from the last build:
+The **Build** tab shows which Paseo is running and whether it is the Vibrancy build, what is waiting, and the report from the last build:
 
-- **Check for updates** checks GitHub for a newer Paseo release.
-- **Update & restart** appears when a newer release was found: it downloads that release and rebuilds onto it, which also applies pending terminal changes.
-- **Rebuild & restart** takes its place otherwise, rebuilding from the release you are already running.
+- **Paseo version** is the running version, with "Vibrancy build" or "Stock Paseo" under it.
+- **Updates** says whether a newer release is available, whether your changes need a rebuild, or that you are up to date. **Check** looks on GitHub for a newer Paseo release. The second button does the build: **Update to v<version>** downloads the newer release and rebuilds onto it, **Rebuild & restart** rebuilds the release you are running, and **Build & restart** makes the first Vibrancy copy from stock Paseo. It is the highlighted button when there is something to apply.
+- **Last build report** is folded away behind a summary such as "58 patches applied". It opens by itself when a patch missed.
 
-While an update or rebuild runs, a progress bar in the card shows the current step.
+Each build button asks first: Paseo restarts when the build finishes, which interrupts running agents and closes terminal sessions. While a build runs, a progress bar shows the current step.
 
-Paseo's own **Update available** card appears in the sidebar when a newer Paseo release exists, or when the plugin has changed since your copy was built. Its button does the same as **Update & restart** or **Rebuild & restart**, and so does **App updates** in Paseo's About settings. The plugin checks at launch and then every hour, so a release published while Paseo stays open still shows up. **Automatic updates: Off** in About hides the card. A page that isn't this computer's Vibrancy copy, such as a browser or stock Paseo, gets a plain sidebar notice instead.
+Paseo's own **Update available** card appears in the sidebar when a newer Paseo release exists, or when the plugin has changed since your copy was built. Its button does the same as the build button on the Build tab, and so does **App updates** in Paseo's About settings. The plugin checks at launch and then every hour, so a release published while Paseo stays open still shows up. **Automatic updates: Off** in About hides the card. A page that isn't this computer's Vibrancy copy, such as a browser or stock Paseo, gets a sidebar row that opens the Build tab instead.
 
 ## How it works
 
