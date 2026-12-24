@@ -129,6 +129,15 @@ test("better-paseo: a tool call's card flag is the card value itself, so its fra
   assert.equal(evaluate({}, false), false, "flat");
 });
 
+test("better-paseo: an opened notice, the code cards and the decision card each fill through their own part", () => {
+  const patched = page().transform("better-paseo", EXCERPTS["better-paseo"]);
+  const slot = (site: RegExp) => Number(patched.match(site)![1]);
+  assert.equal(slot(/dataBlock:\{[^{}]*__paseoPluginFill\((\d+),/), partId("better-paseo", "notices"));
+  assert.equal(slot(/markdown-code-card[^)]*,(\d+)\)/), partId("better-paseo", "code-blocks"));
+  assert.equal(slot(/html-code-card[^)]*,(\d+)\)/), partId("better-paseo", "code-blocks"));
+  assert.equal(slot(/feishu-decision-card[^}]*__paseoPluginFill\((\d+),/), partId("better-paseo", "codex-cards"));
+});
+
 test("better-paseo: a flat tool call's output body reads the tool output part's fill, and the fade on a folded agent body is clear in glass only", () => {
   const patched = page().transform("better-paseo", EXCERPTS["better-paseo"]);
   const body = patched.match(/!\w+&&\{backgroundColor:__paseoPluginFill\((\d+),r\.row\.outputBg\)\}/)![0];

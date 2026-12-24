@@ -185,8 +185,7 @@ const GENUI_THEME_PARAM_COMPONENTS = {
   callouts: [],
 } as const satisfies Record<PartKey<"genui">, readonly string[]>;
 
-/** The parts of a chart, which read their theme from `usePlotRuntime`. */
-const GENUI_PLOT_COMPONENTS = ["Cartesian", "Controls"] as const;
+const GENUI_PLOT_RUNTIME_COMPONENTS = ["Cartesian", "Controls"] as const;
 
 export const GENUI_STOCK_COMPONENTS = ["ErrorLine", "LoadingPlaceholder", "GalleryBody", "GalleryExampleCard"] as const;
 
@@ -196,7 +195,7 @@ export const GENUI_COMPONENT_PARTS: ReadonlyMap<string, PartKey<"genui">> = new 
       names.map((name): [string, PartKey<"genui">] => [name, part]),
     ),
   ),
-  ...GENUI_PLOT_COMPONENTS.map((name): [string, PartKey<"genui">] => [name, "panels"]),
+  ...GENUI_PLOT_RUNTIME_COMPONENTS.map((name): [string, PartKey<"genui">] => [name, "panels"]),
   ["Card", "card"],
   ["SpecBlockView", "card"],
   ["AppBlockView", "app-blocks"],
