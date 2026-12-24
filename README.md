@@ -54,7 +54,7 @@ paseo plugin install github:MomePP/paseo-vibrancy
 ## Build your copy
 
 1. Open **Settings > Plugins**, then `...` next to **paseo-vibrancy**, then its **Build** tab. The Command Center's **Update or rebuild Vibrancy** goes there too.
-2. Press **Build & restart**, or **Update to v<version>** if a newer Paseo release is out, then confirm. The build takes under a minute; the first one also downloads Paseo, about 180 MB. Paseo then quits, and the copy opens on its own.
+2. Press **Build & restart**, then confirm. It builds the newest Paseo release. The build takes under a minute; the first one also downloads Paseo, about 180 MB. Paseo then quits, and the copy opens on its own.
 3. From now on, launch **Paseo-Vibrancy** instead of Paseo (on Windows, from the **Paseo Vibrancy** Start menu shortcut). Both share the same data, so only run one at a time.
 
 Rebuilding restarts Paseo's daemon, which interrupts any running agents.

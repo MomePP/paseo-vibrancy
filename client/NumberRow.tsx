@@ -42,12 +42,14 @@ export default function NumberRow({ label, hint, unit, value, min, max, step, di
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8, opacity: disabled ? 0.5 : 1 }}>
         <View
           style={{
+            width: 64,
+            height: 32,
+            justifyContent: "center",
             borderRadius: 8,
             borderWidth: 1,
             borderColor: focused ? theme.colors.accent : "transparent",
             backgroundColor: theme.colors.surface2,
             paddingHorizontal: 8,
-            paddingVertical: 4,
           }}
         >
           <TextInput
@@ -63,13 +65,14 @@ export default function NumberRow({ label, hint, unit, value, min, max, step, di
             onBlur={settle}
             onSubmitEditing={settle}
             onChangeText={(next) => {
+              editing.current = true;
               setText(next);
               const parsed = parseNumberInput(next, range);
               if (parsed !== null && parsed !== value) {
                 onChange(parsed);
               }
             }}
-            style={{ width: 64, padding: 0, textAlign: "right", color: theme.colors.foreground, fontSize: 14, outlineWidth: 0 }}
+            style={{ width: "100%", padding: 0, textAlign: "right", color: theme.colors.foreground, fontSize: 14, outlineWidth: 0 }}
           />
         </View>
         <Text style={{ color: theme.colors.foregroundMuted }}>{unit}</Text>

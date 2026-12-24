@@ -17,19 +17,23 @@ export const REBUILD_REQUEST: BuildRequest = {
   successMessage: "Rebuilt the Vibrancy copy",
 };
 
-const FIRST_BUILD_REQUEST: BuildRequest = {
-  title: "Build Vibrancy?",
-  actionLabel: "Build & restart",
-  input: { restart: true },
-  successMessage: "Built the Vibrancy copy",
-};
-
-/** The one build the Build tab offers: a newer Paseo, else a rebuild of this copy, else a first build on stock Paseo. */
+/** The one build the Build tab offers: a first build on stock Paseo, else a newer Paseo, else a rebuild of this copy. */
 export function buildAction(status: VibrancyStatus | null): { request: BuildRequest; primary: boolean } {
   if (status === null) {
     return { request: REBUILD_REQUEST, primary: false };
   }
   const pending = pendingUpdate(status);
+  if (!status.runningVibrancyBuild) {
+    return {
+      request: {
+        title: "Build Vibrancy?",
+        actionLabel: "Build & restart",
+        input: pending?.kind === "release" ? { version: pending.version, restart: true } : { restart: true },
+        successMessage: "Built the Vibrancy copy",
+      },
+      primary: true,
+    };
+  }
   if (pending?.kind === "release") {
     return {
       request: {
@@ -40,9 +44,6 @@ export function buildAction(status: VibrancyStatus | null): { request: BuildRequ
       },
       primary: true,
     };
-  }
-  if (!status.runningVibrancyBuild) {
-    return { request: FIRST_BUILD_REQUEST, primary: true };
   }
   return { request: REBUILD_REQUEST, primary: pending !== null };
 }

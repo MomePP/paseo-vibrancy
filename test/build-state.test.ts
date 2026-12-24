@@ -52,6 +52,9 @@ test("stock Paseo gets a first build as the primary action", () => {
   assert.equal(request.title, "Build Vibrancy?");
   assert.equal(request.actionLabel, "Build & restart");
   assert.equal(primary, true);
+  const newer = buildAction(status({ runningVibrancyBuild: false, latest: release("0.22.4") })).request;
+  assert.equal(newer.actionLabel, "Build & restart");
+  assert.deepEqual(newer.input, { version: "0.22.4", restart: true });
 });
 
 test("the Updates row says what is waiting", () => {

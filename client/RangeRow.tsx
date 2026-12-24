@@ -44,7 +44,7 @@ export default function RangeRow({ label, hint, value, min, max, step, disabled,
       <div style={{ display: "flex", alignItems: "center", gap: 12, opacity: disabled ? 0.5 : 1 }}>
         <div style={{ position: "relative", width: SLIDER_WIDTH, height: THUMB }}>
           <div
-            style={{ position: "absolute", left: 0, right: 0, top: (THUMB - TRACK) / 2, height: TRACK, borderRadius: TRACK / 2, background: colours.border }}
+            style={{ position: "absolute", left: 0, right: 0, top: (THUMB - TRACK) / 2, height: TRACK, borderRadius: TRACK / 2, background: `color-mix(in srgb, ${colours.foreground} 18%, transparent)` }}
           />
           <div
             style={{
@@ -97,6 +97,7 @@ export default function RangeRow({ label, hint, value, min, max, step, disabled,
             width: VALUE_WIDTH,
             textAlign: "right",
             color: colours.foregroundMuted,
+            fontSize: 14,
             fontVariantNumeric: "tabular-nums",
             whiteSpace: "nowrap",
           }}

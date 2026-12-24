@@ -79,13 +79,14 @@ export default function TerminalSection({ vibrancy, theme, isWeb }: { vibrancy: 
           {isWeb ? (
             <RangeRow
               label="Line height"
-              value={terminal.lineHeight}
+              hint={ghosttyHint("lineHeight")}
+              value={ghostty.lineHeight ?? terminal.lineHeight}
               min={1}
               max={2}
               step={0.05}
               disabled={terminalDisabled || overridden.has("lineHeight")}
               theme={theme}
-              format={(n) => ghosttyHint("lineHeight") ?? n.toFixed(2)}
+              format={(n) => n.toFixed(2)}
               onChange={(lineHeight) => updateTerminal({ lineHeight })}
             />
           ) : (
