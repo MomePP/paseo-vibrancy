@@ -672,6 +672,9 @@ export const HTML_WASH_REPLACEMENT =
   "body { --paseo-wash-base: var(--colors-surface1, #ffffff); background-color: color-mix(in srgb, var(--paseo-wash-base) calc(var(--paseo-tint, 0.85) * 100%), transparent); }\n" +
   "      @media (prefers-color-scheme: dark) { body { --paseo-wash-base: var(--colors-surface1, #$1); } }";
 
+/** How far the sidebar's workspace list fades at an edge; less than one row. */
+const LIST_FADE = "24px";
+
 // Floating surfaces (menus, dialogs, listboxes, tooltips) inherit `surface0`
 // rather than `popover`, so zeroing that token took them with it. Fixed with
 // a stylesheet rather than a bundle patch: Paseo emits its theme as CSS
@@ -730,6 +733,33 @@ export const FLOATING_SURFACES_CSS = `
          list has none above the footer either */
       [data-testid="sidebar-nav-separator"] {
         border-color: transparent !important;
+      }
+      /* The workspace list fades out at an edge while rows are hidden past it.
+         Paseo's own fade paints the sidebar colour, which is clear here; a
+         mask fades the rows themselves, so any tint shows through. A list
+         too short to scroll has no scroll timeline and so no fade. */
+      @property --paseo-list-fade-top {
+        syntax: "<length>";
+        inherits: false;
+        initial-value: 0px;
+      }
+      @property --paseo-list-fade-bottom {
+        syntax: "<length>";
+        inherits: false;
+        initial-value: 0px;
+      }
+      @keyframes paseo-list-fade-top {
+        to { --paseo-list-fade-top: ${LIST_FADE}; }
+      }
+      @keyframes paseo-list-fade-bottom {
+        from { --paseo-list-fade-bottom: ${LIST_FADE}; }
+      }
+      [data-testid="sidebar-project-workspace-list-scroll"],
+      [data-testid="sidebar-status-list-scroll"] {
+        mask-image: linear-gradient(to bottom, transparent, #000 var(--paseo-list-fade-top), #000 calc(100% - var(--paseo-list-fade-bottom)), transparent);
+        animation: paseo-list-fade-top linear both, paseo-list-fade-bottom linear both;
+        animation-timeline: scroll(self);
+        animation-range: 0 ${LIST_FADE}, calc(100% - ${LIST_FADE}) 100%;
       }
     </style>
 `;
