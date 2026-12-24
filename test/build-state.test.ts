@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { buildAction } from "../client/build-state.ts";
+import { buildAction, reportSummary, updatesHint } from "../client/build-state.ts";
 import type { VibrancyStatus } from "../shared/rpc.ts";
 
 function status(overrides: Partial<VibrancyStatus>): VibrancyStatus {
@@ -52,4 +52,25 @@ test("stock Paseo gets a first build as the primary action", () => {
   assert.equal(request.title, "Build Vibrancy?");
   assert.equal(request.actionLabel, "Build & restart");
   assert.equal(primary, true);
+});
+
+test("the Updates row says what is waiting", () => {
+  assert.equal(updatesHint(null), "Not checked yet");
+  assert.equal(updatesHint(status({})), "Not checked yet");
+  assert.equal(updatesHint(status({ latest: release("0.22.3") })), "Up to date");
+  assert.equal(updatesHint(status({ latest: release("0.22.4") })), "v0.22.4 is available");
+  assert.equal(updatesHint(status({ fingerprintMatches: false })), "Your changes need a rebuild");
+  assert.equal(updatesHint(status({ latest: release("0.22.4"), fingerprintMatches: false })), "v0.22.4 is available");
+});
+
+test("a build report counts patches, not the notes under them", () => {
+  const lines = [
+    "ok      window wash (1x)",
+    "        ghostty cursor-style 'x' is not supported by xterm, using the saved setting",
+    "ok      stock updater off",
+    "MISSED  glass floating surfaces: no </head> to inject before",
+  ];
+  assert.deepEqual(reportSummary(lines), { hint: "1 of 3 patches missed", missed: 1 });
+  assert.deepEqual(reportSummary(lines.slice(0, 3)), { hint: "2 patches applied", missed: 0 });
+  assert.deepEqual(reportSummary(["ok      one (1x)"]), { hint: "1 patch applied", missed: 0 });
 });

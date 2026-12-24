@@ -45,3 +45,29 @@ export function buildAction(status: VibrancyStatus | null): { request: BuildRequ
   }
   return { request: REBUILD_REQUEST, primary: pending !== null };
 }
+
+/** What the Updates row says about this build. */
+export function updatesHint(status: VibrancyStatus | null): string {
+  if (status === null) {
+    return "Not checked yet";
+  }
+  const pending = pendingUpdate(status);
+  if (pending?.kind === "release") {
+    return `v${pending.version} is available`;
+  }
+  if (pending?.kind === "rebuild") {
+    return "Your changes need a rebuild";
+  }
+  return status.latest === null ? "Not checked yet" : "Up to date";
+}
+
+/** Each patch in a build report is one `ok` or `MISSED` line; indented lines are notes on the one above. */
+export function reportSummary(lines: readonly string[]): { hint: string; missed: number } {
+  const patches = lines.filter((line) => /^(ok|MISSED)\s/.test(line));
+  const missed = patches.filter((line) => line.startsWith("MISSED")).length;
+  const noun = (count: number) => (count === 1 ? "patch" : "patches");
+  return {
+    missed,
+    hint: missed > 0 ? `${missed} of ${patches.length} ${noun(patches.length)} missed` : `${patches.length} ${noun(patches.length)} applied`,
+  };
+}
