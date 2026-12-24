@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { buildAction, reportSummary, updatesHint } from "../client/build-state.ts";
+import { applyHint, buildAction, reportSummary, updatesHint } from "../client/build-state.ts";
 import type { VibrancyStatus } from "../shared/rpc.ts";
 
 function status(overrides: Partial<VibrancyStatus>): VibrancyStatus {
@@ -73,4 +73,15 @@ test("a build report counts patches, not the notes under them", () => {
   assert.deepEqual(reportSummary(lines), { hint: "1 of 3 patches missed", missed: 1 });
   assert.deepEqual(reportSummary(lines.slice(0, 3)), { hint: "2 patches applied", missed: 0 });
   assert.deepEqual(reportSummary(["ok      one (1x)"]), { hint: "1 patch applied", missed: 0 });
+});
+
+test("the Terminal tab's apply row says whether a rebuild would change anything, or how far one has got", () => {
+  assert.equal(applyHint(status({}), false), "Nothing to apply");
+  assert.equal(applyHint(null, false), "Nothing to apply");
+  assert.equal(applyHint(status({ fingerprintMatches: false }), false), "Your changes show after a rebuild");
+  assert.equal(applyHint(status({ runningVibrancyBuild: false, fingerprintMatches: false }), false), "Nothing to apply", "stock Paseo has no build to apply to");
+  const progress = { step: "patch" as const, fraction: 0.5, detail: null };
+  assert.equal(applyHint(status({ building: true, progress }), true), "Patching 50%");
+  assert.equal(applyHint(status({ building: true, progress: { ...progress, step: "restart" } }), true), "Restarting Paseo 50%");
+  assert.equal(applyHint(status({ building: true }), true), "Building");
 });

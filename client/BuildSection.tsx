@@ -3,9 +3,8 @@ import { Text, View } from "react-native";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { SettingsAction, SettingsCard, SettingsRow, SettingsSection } from "@getpaseo/plugin/client/ui";
 
-import { BUILD_STEPS } from "../shared/build-progress.ts";
 import { useBuildConfirm } from "./BuildConfirm.tsx";
-import { buildAction, reportSummary, updatesHint } from "./build-state.ts";
+import { buildAction, reportSummary, stepLabel, updatesHint } from "./build-state.ts";
 import Button from "./Button.tsx";
 import type { Vibrancy } from "./use-vibrancy.ts";
 
@@ -42,9 +41,7 @@ export default function BuildSection({ vibrancy, theme }: { vibrancy: Vibrancy; 
           </SettingsRow>
           {progress && (
             <SettingsRow
-              label={
-                progress.step === "restart" ? "Restarting Paseo" : BUILD_STEPS.find((s) => s.id === progress.step)!.label
-              }
+              label={stepLabel(progress)}
               hint={progress.detail ?? undefined}
             >
               <View style={{ width: 180, flexDirection: "row", alignItems: "center", gap: 8 }}>

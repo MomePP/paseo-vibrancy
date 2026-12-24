@@ -1,3 +1,4 @@
+import { BUILD_STEPS } from "../shared/build-progress.ts";
 import type { VibrancyStatus } from "../shared/rpc.ts";
 import { pendingUpdate } from "./native-update.ts";
 
@@ -70,4 +71,17 @@ export function reportSummary(lines: readonly string[]): { hint: string; missed:
     missed,
     hint: missed > 0 ? `${missed} of ${patches.length} ${noun(patches.length)} missed` : `${patches.length} ${noun(patches.length)} applied`,
   };
+}
+
+type Progress = NonNullable<VibrancyStatus["progress"]>;
+
+export const stepLabel = (progress: Progress): string =>
+  progress.step === "restart" ? "Restarting Paseo" : BUILD_STEPS.find((step) => step.id === progress.step)!.label;
+
+/** The Terminal tab's apply row: whether a rebuild would change anything, or how far the one running has got. */
+export function applyHint(status: VibrancyStatus | null, building: boolean): string {
+  if (building) {
+    return status?.progress ? `${stepLabel(status.progress)} ${Math.round(status.progress.fraction * 100)}%` : "Building";
+  }
+  return status?.runningVibrancyBuild && !status.fingerprintMatches ? "Your changes show after a rebuild" : "Nothing to apply";
 }
