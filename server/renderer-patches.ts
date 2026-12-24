@@ -351,7 +351,7 @@ export const NATIVE_UPDATES: ExpectedReTableEntry = {
 // later, so a check waits for the port: up to two minutes in the background,
 // five seconds when the user pressed Check.
 export const UPDATE_BRIDGE_PREFIX = `var ${UPDATE_BRIDGE_GLOBAL}=globalThis.${UPDATE_BRIDGE_GLOBAL}=(function(){
-var port=null,waiting=[],off="Updates come from the paseo-vibrancy plugin, which is not running.";
+var port=null,waiting=[],off="Updates come from this device's paseo-vibrancy plugin, which is not connected.";
 return{
 connect:function(p){port=p;waiting.splice(0).forEach(function(go){go()});return function(){if(port===p)port=null}},
 check:function(options){

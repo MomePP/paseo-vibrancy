@@ -78,8 +78,11 @@ export function nativeUpdatePort(client: Pick<PluginClientContext, "rpc">, pollM
         if (status.lastError !== null && !status.building) {
           return failed(status.lastError);
         }
-        if (!status.building) {
+        if (status.progress?.step === "restart") {
           return { installed: true, version, message: "Vibrancy build finished. Paseo is restarting." };
+        }
+        if (!status.building) {
+          return failed("The build stopped before it finished.");
         }
         onProgress(downloadProgress(status, version));
       }

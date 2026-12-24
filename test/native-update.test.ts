@@ -40,6 +40,8 @@ const IDLE: VibrancyStatus = {
   progress: null,
 };
 
+const RESTARTING = { progress: { step: "restart", fraction: 1, detail: null } } as const;
+
 /** A host that answers status with each of `statuses` in turn, then keeps repeating the last. */
 function host(statuses: VibrancyStatus[], options: { queued?: { ok: boolean; error: string | null }; checkError?: string } = {}) {
   const builds: unknown[] = [];
@@ -59,7 +61,7 @@ function host(statuses: VibrancyStatus[], options: { queued?: { ok: boolean; err
 }
 
 test("a newer Paseo release is offered, and installing builds that version", async () => {
-  const update = { ...IDLE, latest: release("0.22.4"), fingerprintMatches: false };
+  const update = { ...IDLE, ...RESTARTING, latest: release("0.22.4"), fingerprintMatches: false };
   const { port, builds } = host([update]);
   const result = await port.check({ intent: "automatic" });
   assert.deepEqual([result.hasUpdate, result.readyToInstall, result.latestVersion], [true, true, "0.22.4"]);
@@ -99,7 +101,7 @@ test("install reports the download from 0 to 100, then no percentage for the ste
     building("download", 10 / total),
     building("download", 20 / total),
     building("patch", 0.9),
-    IDLE,
+    { ...IDLE, ...RESTARTING },
   ]);
   const seen: Array<number | null> = [];
   assert.equal((await port.install((p) => seen.push(p && Math.round(p.percent)))).installed, true);
@@ -114,6 +116,8 @@ test("a build that fails or is refused comes back as an error for Paseo's card",
     message: "sha512 mismatch",
     errorMessage: "sha512 mismatch",
   });
+  // The plugin's server restarted mid-build and knows nothing of it.
+  assert.match((await host([IDLE]).port.install(() => {})).errorMessage!, /stopped before it finished/);
   const refused = host([IDLE], { queued: { ok: false, error: "build already running" } });
   assert.equal((await refused.port.install(() => {})).errorMessage, "build already running");
 });
@@ -187,9 +191,9 @@ test("with the plugin not running, a check and an install say so instead of fall
   disconnect();
   const result = await port.checkDesktopAppUpdate({ intent: "manual" });
   assert.equal(result.hasUpdate, false);
-  assert.match(result.errorMessage!, /paseo-vibrancy plugin, which is not running/);
+  assert.match(result.errorMessage!, /paseo-vibrancy plugin, which is not connected/);
   assert.deepEqual(waits, [5000]);
-  assert.match((await port.installDesktopAppUpdate()).errorMessage!, /not running/);
+  assert.match((await port.installDesktopAppUpdate()).errorMessage!, /not connected/);
 });
 
 test("a reloaded plugin's port stays connected when the old one disconnects after it", async () => {
