@@ -40,7 +40,7 @@ export const PLUGIN_LOOKS = {
     parts: [
       { key: "tools", label: "Tool calls", kind: "card", modes: ["stock", "glass", "flat"], default: "flat", stockLabel: "Card" },
       { key: "thoughts", label: "Thoughts", kind: "card", modes: ["stock", "glass", "flat"], default: "flat", stockLabel: "Card" },
-      { key: "notices", label: "Agent notices", kind: "card", modes: ["stock", "glass", "flat"], default: "flat", stockLabel: "Card" },
+      { key: "notices", label: "Agent notices", kind: "fill", modes: SOLID_OR_GLASS, default: "glass", stockLabel: "Solid" },
       { key: "tool-output", label: "Tool output", kind: "fill", modes: SOLID_OR_GLASS, default: "glass", stockLabel: "Solid" },
       { key: "code-blocks", label: "Code blocks", kind: "fill", modes: SOLID_OR_GLASS, default: "glass", stockLabel: "Solid" },
       { key: "codex-cards", label: "Codex cards", kind: "fill", modes: SOLID_OR_GLASS, default: "glass", stockLabel: "Solid" },

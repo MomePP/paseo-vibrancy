@@ -327,7 +327,7 @@ function BetterPaseoPane({ theme, look, floatingPart }: { theme: PluginTheme; lo
         <span style={{ fontWeight: 500 }}>Plan</span>
         <span style={{ color: theme.colors.foregroundMuted }}>  ·  3 steps</span>
       </div>
-      <TimelineRow theme={theme} mode={mode("notices")} icon="ⓘ" title="Context compacted" />
+      <div style={block("notices", { color: theme.colors.foregroundMuted })}>ⓘ  Retrying: the model is busy</div>
       <div style={block("work-summary", { color: theme.colors.foregroundMuted })}>Worked for 2m 14s · 3 files changed</div>
       <FloatingSample theme={theme} mode={mode(floating.key)} label={floating.label} />
     </div>

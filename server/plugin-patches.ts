@@ -6,7 +6,7 @@ const bp = (key: PartKey<"better-paseo">): number => partId("better-paseo", key)
 const gu = (key: PartKey<"genui">): number => partId("genui", key);
 
 const CARD_SURFACE: PluginPatch<"better-paseo"> = {
-  parts: ["tools", "thoughts", "notices", "code-blocks", "codex-cards", "work-summary"],
+  parts: ["tools", "thoughts", "code-blocks", "codex-cards", "work-summary"],
   label: "card surface takes a part",
   pattern: /function ([\w$]+)\(([\w$]+)\)\{return\{borderRadius:([\w$]+)\.block,backgroundColor:\2\.v2\.surfaceCode\}\}/g,
   replacement:
@@ -24,17 +24,18 @@ const BETTER_PASEO_PATCHES: readonly PluginPatch<"better-paseo">[] = [
     expect: 1,
   },
   {
+    parts: ["tools"],
+    label: "tool call card flag keeps the card value",
+    // `timelineCard && !indicator` is true for a card; swapped, it is the card value the frame passes on
+    pattern: /(([\w$]+)=!![\w$]+\.activity\?\.indicator,[\w$]+=)([\w$]+)&&!\2(?=,)/g,
+    replacement: "$1!$2&&$3",
+    expect: 1,
+  },
+  {
     parts: ["thoughts"],
     label: "thought card prop",
     pattern: /timelineCard:!0(?=,segmentation:)/g,
     replacement: `timelineCard:__paseoPluginCard(${bp("thoughts")})`,
-    expect: 1,
-  },
-  {
-    parts: ["notices"],
-    label: "notice card prop",
-    pattern: /timelineCard:!0(?=,data:[\w$]+,tokens:[\w$]+,at:)/g,
-    replacement: `timelineCard:__paseoPluginCard(${bp("notices")})`,
     expect: 1,
   },
   {
@@ -53,24 +54,17 @@ const BETTER_PASEO_PATCHES: readonly PluginPatch<"better-paseo">[] = [
   },
   {
     parts: ["notices"],
-    label: "notice overlay fill",
-    pattern: /(\{pointerEvents:[^,]{1,8},style:\[)([\w$]+)\(([\w$]+)\)(?=,\{position:[^,]{1,10},top:0,bottom:0,left:0,right:)/g,
-    replacement: `$1$2($3,${bp("notices")})`,
-    expect: 1,
-  },
-  {
-    parts: ["notices"],
-    label: "notice content fill",
-    pattern: /(\.contentBox,[\w$]+&&)([\w$]+)\(([\w$]+)\)\]/g,
-    replacement: `$1$2($3,${bp("notices")})]`,
+    label: "opened notice",
+    pattern: /(dataBlock:\{marginLeft:[\w$]+\.textColumn,[^{}]*borderRadius:[\w$]+\.block,backgroundColor:)([\w$]+)\.v2\.surfaceCode/g,
+    replacement: `$1__paseoPluginFill(${bp("notices")},$2.v2.surfaceCode)`,
     expect: 1,
   },
   {
     parts: ["code-blocks"],
-    label: "markdown code card",
-    pattern: /(markdown-code-card[^,]{0,2},style:\[)([\w$]+)\(([\w$]+)\)/g,
+    label: "markdown and HTML code cards",
+    pattern: /((?:markdown|html)-code-card[^,]{0,2},style:\[)([\w$]+)\(([\w$]+)\)/g,
     replacement: `$1$2($3,${bp("code-blocks")})`,
-    expect: 1,
+    expect: 2,
   },
   {
     parts: ["codex-cards"],
@@ -81,10 +75,17 @@ const BETTER_PASEO_PATCHES: readonly PluginPatch<"better-paseo">[] = [
   },
   {
     parts: ["codex-cards"],
-    label: "prose and decision cards",
+    label: "prose card",
     pattern: /(\.View,\{style:)([\w$]+)\(([\w$]+)\)(?=,children:\[\(0,[\w$]+\.jsxs\)\([\w$]+,\{title:[\w$]+\([\w$]+,[\w$]+\),tokens:\3,height:)/g,
     replacement: `$1$2($3,${bp("codex-cards")})`,
-    expect: 2,
+    expect: 1,
+  },
+  {
+    parts: ["codex-cards"],
+    label: "decision card",
+    pattern: /(feishu-decision-card[^,]{0,2},style:\{borderRadius:[\w$]+\.card,borderWidth:1,borderColor:[\w$]+\.v2\.border,backgroundColor:)([\w$]+)\.v2\.surface1/g,
+    replacement: `$1__paseoPluginFill(${bp("codex-cards")},$2.v2.surface1)`,
+    expect: 1,
   },
   {
     parts: ["codex-cards"],

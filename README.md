@@ -26,7 +26,7 @@ Paseo's window is opaque, and Electron gives plugins no way to change that. Pase
 - **Glass all the way through**: selected rows and tabs, hover states, menus, dialogs, tooltips, toasts and the diff view are translucent and blurred instead of opaque slabs. Your messages, the composer, its autocomplete and chips, and expanded tool calls share one frosted fill.
 - **Workspace labels on their own line**: label chips sit under the branch in the sidebar instead of squeezing it.
 - **Readable workspace title**: the workspace header title uses Medium weight instead of stock Paseo's thin Light weight.
-- **Looks for better-paseo and Generative UI**: each plugin gets its own tab with a switch and a row per part. Choose card, glass or flat for better-paseo's tool calls, thoughts and notices, and glass or solid for its code blocks, menus and message bubbles and for Generative UI's cards, code, tables and controls.
+- **Looks for better-paseo and Generative UI**: each plugin gets its own tab with a switch and a row per part. Choose card, glass or flat for better-paseo's tool calls and thoughts, and glass or solid for its code blocks, menus and message bubbles and for Generative UI's cards, code, tables and controls.
 - **WebHID in browser tabs**: when a page in a Paseo browser tab calls `navigator.hid.requestDevice()`, a native dialog lists the matching devices and only the one you pick is granted. Stock Paseo shows no chooser, so the request finds nothing. On by default; switch it off on the **General** tab.
 
 ## Requirements
@@ -88,10 +88,10 @@ Choose how [better-paseo](https://github.com/RoundRedDot/better-paseo)'s parts l
 | Restyle Better Paseo | on / off | on | Off leaves every row below as better-paseo draws it, except that its menus, hover cards, selection bar, details panel, tasks board tips and floating buttons stay opaque, as with Solid: this build clears the colour better-paseo fills them from, so drawn as it draws them they would be see-through. |
 | Tool calls | Card, Glass, Flat | Flat | Card is better-paseo's filled card. Glass keeps the card with a frosted fill. Flat draws the call as a plain row, with no card. |
 | Thoughts | Card, Glass, Flat | Flat | The same three looks for the agent's reasoning. |
-| Agent notices | Card, Glass, Flat | Flat | The same three looks for the notices an agent posts. |
+| Agent notices | Solid, Glass | Glass | The message inside an opened notice. |
 | Tool output | Solid, Glass | Glass | The code, file previews and command output inside an opened tool call. |
-| Code blocks | Solid, Glass | Glass | Code blocks in replies. |
-| Codex cards | Solid, Glass | Glass | Codex's file groups, plan cards and result blocks. |
+| Code blocks | Solid, Glass | Glass | Code blocks in replies, HTML and SVG ones included. |
+| Codex cards | Solid, Glass | Glass | Codex's file groups, plan cards and result blocks, and the insight and Feishu decision cards. |
 | Work summary | Solid, Glass | Glass | The Work card and its files list at the end of a turn. |
 | Your message | Solid, Glass | Glass | The bubble around what you typed. |
 | Tasks card | Solid, Glass, Borderless | Glass | The tasks overview at the top of the sidebar. Glass gives it the frosted fill. Borderless drops its fill, border and shadow so the counts sit on the sidebar. In both, its buttons get see-through fills. |

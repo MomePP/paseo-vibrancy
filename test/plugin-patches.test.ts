@@ -12,7 +12,7 @@ import { pluginSourcePrefix } from "../server/plugin-source.ts";
 const fixture = (name: string) => readFileSync(join(import.meta.dirname, "fixtures", "plugins", name), "utf8");
 
 const EXCERPTS = {
-  "better-paseo": fixture("better-paseo-1.9.0.excerpts.js"),
+  "better-paseo": fixture("better-paseo-1.10.1.excerpts.js"),
   genui: fixture("genui-0.3.3.excerpts.js"),
 };
 
@@ -95,12 +95,12 @@ test("better-paseo: the card surface fills through its part's variable when give
   assert.equal((run(`${name}(${TOKENS})`) as { backgroundColor: string }).backgroundColor, "#123456");
 });
 
-test("better-paseo: tool calls, thoughts and notices are flat by default and cards once the part is stock or glass", () => {
-  const code = (key: "tools" | "thoughts" | "notices") => {
+test("better-paseo: tool calls and thoughts are flat by default and cards once the part is stock or glass", () => {
+  const code = (key: "tools" | "thoughts") => {
     const patched = page().transform("better-paseo", EXCERPTS["better-paseo"]);
     return patched.match(new RegExp(`timelineCard:__paseoPluginCard\\(${partId("better-paseo", key)}\\)`))![0].slice("timelineCard:".length);
   };
-  for (const key of ["tools", "thoughts", "notices"] as const) {
+  for (const key of ["tools", "thoughts"] as const) {
     const id = partId("better-paseo", key);
     assert.equal(page({}).run(code(key).replace(/\(\d+\)/, `(${id})`)), false, `${key} flat by default`);
     for (const mode of ["stock", "glass"]) {
@@ -117,6 +117,16 @@ test("better-paseo: a frame passes its card value on, so a flat frame draws noth
   const fill = (t: { v2: { surfaceCode: string } }, part?: number) => `${t.v2.surfaceCode}/${part}`;
   assert.deepEqual(evaluate(false, fill, { v2: { surfaceCode: "#123456" } }), {});
   assert.deepEqual(evaluate(3, fill, { v2: { surfaceCode: "#123456" } }), { style: "#123456/3" });
+});
+
+test("better-paseo: a tool call's card flag is the card value itself, so its frame fills through the tools part, and a status row has no card", () => {
+  const patched = page().transform("better-paseo", EXCERPTS["better-paseo"]);
+  const [, statement, indicator, data, flag, card] = patched.match(/(([\w$]+)=!!([\w$]+)\.activity\?\.indicator,([\w$]+)=!\2&&([\w$]+)),/)!;
+  const evaluate = new Function(data!, card!, `var ${indicator},${flag};${statement};return ${flag}`) as (d: unknown, c: unknown) => unknown;
+  const tools = partId("better-paseo", "tools");
+  assert.equal(evaluate({}, tools), tools);
+  assert.equal(evaluate({ activity: { indicator: true } }, tools), false);
+  assert.equal(evaluate({}, false), false, "flat");
 });
 
 test("better-paseo: a flat tool call's output body reads the tool output part's fill, and the fade on a folded agent body is clear in glass only", () => {
