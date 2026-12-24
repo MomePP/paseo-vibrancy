@@ -139,13 +139,15 @@ export function createHandlers(deps: VibrancyHandlerDeps = {}) {
       }
     }
     const { term, fromGhostty } = resolveTerm(readSettings(settingsFile).terminal, ghosttyPath);
+    const nextFingerprint = buildFingerprint(term);
     return {
       platform: HOST_PLATFORM,
       device: readDeviceToken(dirname(settingsFile)),
       runningVersion,
       runningVibrancyBuild: bundle !== null && isVibrancyBuild(bundle),
       builtFrom: stamp?.version ?? null,
-      fingerprintMatches: stamp !== null && stamp.fingerprint === buildFingerprint(term),
+      fingerprintMatches: stamp !== null && stamp.fingerprint === nextFingerprint,
+      nextFingerprint,
       ghostty: fromGhostty,
       latest,
       lastReport,

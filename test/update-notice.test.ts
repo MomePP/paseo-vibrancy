@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import { RECHECK_INTERVAL_MS, watchUpdateNotice } from "../client/update-notice.ts";
 import type { NoticeClient } from "../client/update-notice.ts";
 import type { VibrancyStatus } from "../shared/rpc.ts";
+import { UPDATE_BRIDGE_GLOBAL } from "../shared/update-bridge.ts";
+import type { UpdatePort } from "../shared/update-bridge.ts";
 
 function status(overrides: Partial<VibrancyStatus>): VibrancyStatus {
   return {
@@ -13,6 +15,7 @@ function status(overrides: Partial<VibrancyStatus>): VibrancyStatus {
     runningVibrancyBuild: true,
     builtFrom: "0.11.1",
     fingerprintMatches: true,
+    nextFingerprint: "",
     ghostty: {},
     latest: null,
     lastReport: [],
@@ -82,6 +85,33 @@ test("the notice clears once a recheck finds nothing to do", async () => {
     await settle();
     assert.deepEqual([...sidebar], []);
     cleanup();
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test("on the host's own Vibrancy page the update goes to Paseo's card, not the sidebar; another device's page keeps the sidebar notice", async () => {
+  mock.timers.enable({ apis: ["setInterval"] });
+  try {
+    for (const [device, connected, titles] of [
+      ["this-mac", 1, []],
+      ["other-mac", 0, ["Paseo 0.11.2 available"]],
+    ] as const) {
+      const ports = new Set<unknown>();
+      const page = {
+        document: { documentElement: { getAttribute: () => "this-mac" } },
+        [UPDATE_BRIDGE_GLOBAL]: { connect: (port: UpdatePort) => (ports.add(port), () => ports.delete(port)) },
+      };
+      const { client, sidebar } = fakeClient(status({ device, latest: release("0.11.2") }));
+      const cleanup = watchUpdateNotice(client, () => null, RECHECK_INTERVAL_MS, page);
+      await settle();
+      mock.timers.tick(RECHECK_INTERVAL_MS);
+      await settle();
+      assert.equal(ports.size, connected, device);
+      assert.deepEqual([...sidebar], titles, device);
+      cleanup();
+      assert.equal(ports.size, 0);
+    }
   } finally {
     mock.timers.reset();
   }

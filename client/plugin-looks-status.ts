@@ -80,7 +80,7 @@ export function partStatusHint(input: {
   }
 }
 
-type Page = {
+export type Page = {
   readonly document?: { readonly documentElement: { getAttribute(name: string): string | null } };
   readonly location?: { reload(): void };
 };

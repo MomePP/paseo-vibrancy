@@ -11,6 +11,7 @@ import { HOST_PLATFORM } from "../shared/platform.ts";
 import type { HostPlatform } from "../shared/platform.ts";
 import type { TermMetrics } from "./ghostty.ts";
 import { resourcesDir } from "./layout.ts";
+import { UPDATE_BRIDGE_GLOBAL } from "../shared/update-bridge.ts";
 import { Patcher } from "./patch-engine.ts";
 import { PLUGIN_BUNDLE_HOOK, PLUGIN_SOURCE_CALL } from "./plugin-source.ts";
 import {
@@ -29,6 +30,7 @@ import {
   KEBAB_CHIP,
   KEBAB_GUTTER,
   LABELS_LINE,
+  NATIVE_UPDATES,
   NAVIGATOR_BACKDROP,
   OVERLAY_PANEL_FILL,
   PANE,
@@ -45,6 +47,7 @@ import {
   TERMINAL_DAEMON_BACKGROUND,
   TERMINAL_METRICS,
   TERMINAL_METRICS_SYNC,
+  UPDATE_BRIDGE_PREFIX,
   WINDOW_CHROME_PAYLOAD,
 } from "./renderer-patches.ts";
 
@@ -205,6 +208,11 @@ export function patchRenderer(src: string, term: TermMetrics): { src: string; no
     HANDLE_HIGHLIGHT.expect,
   );
   patcher.replaceRe(FILE_TAB_REUSE.label, FILE_TAB_REUSE.pattern, FILE_TAB_REUSE.replacement, FILE_TAB_REUSE.expect);
+  patcher.replaceRe(NATIVE_UPDATES.label, NATIVE_UPDATES.pattern, NATIVE_UPDATES.replacement, NATIVE_UPDATES.expect);
+  // Only with the patch in: the client keeps its own sidebar notice when the page has no bridge.
+  if (patcher.src.includes(`${UPDATE_BRIDGE_GLOBAL}.check(`)) {
+    patcher.src = UPDATE_BRIDGE_PREFIX + patcher.src;
+  }
 
   patcher.replaceRe(
     PLUGIN_BUNDLE_HOOK.label,
