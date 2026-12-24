@@ -1,4 +1,3 @@
-import { PLUGIN_LOOKS } from "../shared/plugin-looks.ts";
 import type { PluginId } from "../shared/plugin-looks.ts";
 
 export type PageTab = "appearance" | "terminal" | "general" | "build" | PluginId;
@@ -15,5 +14,3 @@ export const PLUGIN_TAB_ICONS: Readonly<Record<PluginId, string>> = {
   "better-paseo": "Puzzle",
   genui: "LayoutTemplate",
 };
-
-export const pluginTabTitle = (plugin: PluginId): string => PLUGIN_LOOKS[plugin].label;

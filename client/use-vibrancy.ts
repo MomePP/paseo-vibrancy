@@ -28,7 +28,7 @@ const defaultSettings = (): VibrancySettings => ({
   plugins: PluginLooksSchema.parse(undefined),
 });
 
-export type BuildInput = { version?: string; restart: boolean };
+type BuildInput = { version?: string; restart: boolean };
 
 export function useVibrancy(hostId: string) {
   const toast = useToast();
@@ -79,8 +79,9 @@ export function useVibrancy(hostId: string) {
       })
       .catch((error: unknown) => {
         toast.error(error instanceof Error ? error.message : "Failed to load Vibrancy settings");
-      });
-    refreshStatus();
+      })
+      // After the read, which waits for the last tab's save: the status compares the build with what is saved.
+      .finally(refreshStatus);
     return () => {
       unmountedRef.current = true;
       clearTimeout(debounceRef.current);
@@ -88,11 +89,10 @@ export function useVibrancy(hostId: string) {
       pendingRef.current = null;
       if (pending) {
         saveSettings(hostId, pending, setSettingsRemote).catch((error: unknown) => {
-          console.error("[vibrancy] failed to flush vibrancy settings on unmount", error);
+          toast.error(error instanceof Error ? error.message : "Failed to save vibrancy settings");
         });
       }
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   /** Applies `edit` to the latest settings, not the ones this render closed over. */
@@ -168,7 +168,6 @@ export function useVibrancy(hostId: string) {
       cancelled = true;
       clearTimeout(timer);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [polling]);
 
   async function runBuild(input: BuildInput, successMessage: string) {

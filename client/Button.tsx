@@ -3,7 +3,7 @@
 import { Pressable, Text } from "react-native";
 import type { PluginTheme } from "@getpaseo/plugin";
 
-export type ButtonVariant = "outline" | "primary";
+type ButtonVariant = "outline" | "primary";
 
 type ThemeWithFontSize = PluginTheme & { readonly fontSize?: { readonly base?: number } };
 

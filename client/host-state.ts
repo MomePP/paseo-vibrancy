@@ -52,11 +52,11 @@ export function saveSettings(
   return done;
 }
 
-/** Waits for any save in flight, then reads. An edit made while reading wins over what was read. */
+/** Waits for any save in flight, then reads. An edit made while waiting or reading wins over what was read. */
 export async function loadSettings(hostId: string, read: () => Promise<VibrancySettings>): Promise<VibrancySettings> {
   const host = state(hostId);
-  await host.saves;
   const editsBefore = host.edits;
+  await host.saves;
   const loaded = await read();
   if (host.edits === editsBefore) {
     host.settings = loaded;

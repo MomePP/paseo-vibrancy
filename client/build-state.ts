@@ -2,7 +2,6 @@ import { BUILD_STEPS } from "../shared/build-progress.ts";
 import type { VibrancyStatus } from "../shared/rpc.ts";
 import { pendingUpdate } from "./native-update.ts";
 
-/** A build that restarts Paseo, with the words to ask the user first. */
 export type BuildRequest = {
   title: string;
   actionLabel: string;
@@ -17,7 +16,6 @@ export const REBUILD_REQUEST: BuildRequest = {
   successMessage: "Rebuilt the Vibrancy copy",
 };
 
-/** The one build the Build tab offers: a first build on stock Paseo, else a newer Paseo, else a rebuild of this copy. */
 export function buildAction(status: VibrancyStatus | null): { request: BuildRequest; primary: boolean } {
   if (status === null) {
     return { request: REBUILD_REQUEST, primary: false };
@@ -48,7 +46,6 @@ export function buildAction(status: VibrancyStatus | null): { request: BuildRequ
   return { request: REBUILD_REQUEST, primary: pending !== null };
 }
 
-/** What the Updates row says about this build. */
 export function updatesHint(status: VibrancyStatus | null): string {
   if (status === null) {
     return "Not checked yet";
@@ -79,7 +76,6 @@ type Progress = NonNullable<VibrancyStatus["progress"]>;
 export const stepLabel = (progress: Progress): string =>
   progress.step === "restart" ? "Restarting Paseo" : BUILD_STEPS.find((step) => step.id === progress.step)!.label;
 
-/** The Terminal tab's apply row: whether a rebuild would change anything, or how far the one running has got. */
 export function applyHint(status: VibrancyStatus | null, building: boolean): string {
   if (building) {
     return status?.progress ? `${stepLabel(status.progress)} ${Math.round(status.progress.fraction * 100)}%` : "Building";

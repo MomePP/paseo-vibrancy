@@ -73,6 +73,16 @@ test("the screen the user is on is not re-registered to fix the order", async ()
   assert.deepEqual(shown, ["better-paseo", "genui"], "put in order once the user is elsewhere");
 });
 
+test("a plugin that goes leaves the other's screen alone", async () => {
+  let installed: unknown = { genui: {}, "better-paseo": {} };
+  const { tabs, log } = fakeRegistry(async () => installed);
+  await tabs.sync();
+  installed = { genui: {} };
+  log.length = 0;
+  await tabs.sync();
+  assert.deepEqual(log, ["-better-paseo"]);
+});
+
 test("the screen the user is on goes when its plugin does", async () => {
   let installed: unknown = { genui: {}, "better-paseo": {} };
   const { tabs, shown } = fakeRegistry(async () => installed);

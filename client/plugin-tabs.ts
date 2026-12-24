@@ -15,8 +15,8 @@ export function shownPlugins(installed: unknown): readonly PluginId[] {
   });
 }
 
-export type PluginTabs = {
-  /** Reads the config and registers or removes only the screens that changed. `open` is the screen the user is on. */
+type PluginTabs = {
+  /** Reads the config and reconciles the registered screens with it. `open` stays registered unless its plugin is gone. */
   sync(open?: string | null): Promise<void>;
   dispose(): void;
 };
@@ -31,15 +31,21 @@ export function createPluginTabs(options: {
   let latest = 0;
 
   function reconcile(wanted: readonly PluginId[], open: string | null) {
+    for (const [id, remove] of registered) {
+      if (!wanted.includes(id)) {
+        remove();
+        registered.delete(id);
+      }
+    }
     const order = [...registered.keys()];
     let keep = 0;
     while (keep < order.length && order[keep] === wanted[keep]) {
       keep += 1;
     }
     // Paseo orders tabs by registration, so a plugin that belongs earlier takes the later ones with it.
-    // The screen the user is on stays put unless its plugin is gone.
+    // The screen the user is on stays put.
     for (const id of order.slice(keep).reverse()) {
-      if (id === open && wanted.includes(id)) {
+      if (id === open) {
         continue;
       }
       registered.get(id)!();

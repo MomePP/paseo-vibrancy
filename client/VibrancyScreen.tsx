@@ -1,9 +1,4 @@
-/**
- * One tab of the Vibrancy settings. Paseo draws a native tab per settings
- * screen, so each tab mounts this on its own with `tab` set; `use-vibrancy.ts`
- * holds the settings and build state they share. The wide layouts put a live
- * preview of the open tab beside its sections.
- */
+/** One tab of the Vibrancy settings: `tab` picks its sections, and the wide layouts put a live preview beside them. */
 
 import { useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -31,7 +26,7 @@ const TWO_COLUMN_MIN = 960;
 /** The host's own margin below each section, so the columns sit as far apart as the cards stack. */
 const COLUMN_GAP = 24;
 
-export type VibrancyScreenProps = PluginSurfaceProps & {
+type VibrancyScreenProps = PluginSurfaceProps & {
   tab: PageTab;
   openSettings(id: string): void;
 };

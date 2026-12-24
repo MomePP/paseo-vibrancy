@@ -601,7 +601,7 @@ modules under `client/`, `server/` and `shared/`, which the tests don't show.
   cosmetic patches (the four selection and page-hover glasses, the labels
   line), but a plugin whose floor the running copy fails is not loaded, and
   the Vibrancy copy's own updater is disabled, so raising the floor with the
-  tables would strand 0.20.x users with no Update & restart. Raise it once
+  tables would strand 0.20.x users with no way to update. Raise it once
   the release that needs it has shipped. The 0.19 shapes are gone, and 0.19.3
   misses eight patches, the window chrome repaint among them. There is no
   "absent" note: the `requires` marker that told a bundle without a patch's

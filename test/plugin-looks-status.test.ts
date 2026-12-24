@@ -21,7 +21,7 @@ test("a part that is a style rule has no status line, whatever the page loaded",
   assert.equal(hint("better-paseo", "menus", {}), null);
 });
 
-test("a host page with no report says the build's plugin hook missed, and a transform that has not seen the plugin says it is not loaded", () => {
+test("a host page with no report says the build's plugin hook missed, and a transform that has not seen the plugin says nothing per row", () => {
   assert.match(hint("genui", "code", null)!, /^Not applied: this build's plugin hook missed/);
   assert.equal(hint("genui", "code", { "better-paseo": { tools: "applied" } }), null, "said once on the plugin's switch, not on every row");
   assert.equal(hint("genui", "code", { genui: {} }), "Rebuild to apply", "a plugin recorded by a build that did not know this part");

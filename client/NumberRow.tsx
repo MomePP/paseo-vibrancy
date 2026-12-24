@@ -8,7 +8,7 @@ import { SettingsRow, TextInput } from "@getpaseo/plugin/client/ui";
 import { formatNumber, parseNumberInput, snapToStep } from "./number-input.ts";
 import type { NumberRange } from "./number-input.ts";
 
-export type NumberRowProps = NumberRange & {
+type NumberRowProps = NumberRange & {
   label: string;
   hint?: string;
   unit: string;

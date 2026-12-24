@@ -54,14 +54,14 @@ paseo plugin install github:MomePP/paseo-vibrancy
 ## Build your copy
 
 1. Open **Settings > Plugins**, then `...` next to **paseo-vibrancy**, then its **Build** tab. The Command Center's **Update or rebuild Vibrancy** goes there too.
-2. Press **Build & restart**, then confirm. It builds the newest Paseo release. The build takes under a minute; the first one also downloads Paseo, about 180 MB. Paseo then quits, and the copy opens on its own.
+2. Press **Build & restart**, then confirm. It builds the newest Paseo release it has found, or else the version you are running. The build takes under a minute; the first one also downloads Paseo, about 180 MB. Paseo then quits, and the copy opens on its own.
 3. From now on, launch **Paseo-Vibrancy** instead of Paseo (on Windows, from the **Paseo Vibrancy** Start menu shortcut). Both share the same data, so only run one at a time.
 
 Rebuilding restarts Paseo's daemon, which interrupts any running agents.
 
 ## Settings
 
-Settings are per device: each device's look follows its own settings file, and the Vibrancy screen edits the host picked in its header. If your app is connected to more than one host, changing another host's settings changes that device, not this one.
+Settings are per device: each device's look follows its own settings file, and Vibrancy's settings edit the host picked in the header. If your app is connected to more than one host, changing another host's settings changes that device, not this one.
 
 Vibrancy sits in Paseo's settings as one tab per section: **Appearance**, **Terminal**, **General** and **Build**, then **Better Paseo** and **Generative UI**. Those two tabs show only while that plugin is installed and switched on in Paseo. A tab you switch away from keeps its edits, so you can go back and forth without losing a change. Every tab but Build starts with a row that opens Build when Paseo isn't running the Vibrancy build yet. The Command Center has **Vibrancy settings** (opens Appearance) and **Update or rebuild Vibrancy** (opens Build), and the sidebar's update notice opens Build too.
 

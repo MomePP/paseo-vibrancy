@@ -68,6 +68,18 @@ test("an edit made while settings are being read wins over what was read", async
   assert.equal(lastSettings("edited")?.blurRadius, 33);
 });
 
+test("an edit made while the last save is still landing wins over what was read", async () => {
+  const server = fakeServer(settings(10));
+  rememberEdit("waiting", settings(40));
+  const saving = saveSettings("waiting", settings(40), server.send);
+  const loading = loadSettings("waiting", server.read);
+  await tick();
+  rememberEdit("waiting", settings(55));
+  server.finishNext();
+  await saving;
+  assert.equal((await loading).blurRadius, 55);
+});
+
 test("a read with no edit in between is what the next mount starts from", async () => {
   assert.equal(lastSettings("fresh"), null);
   await loadSettings("fresh", async () => settings(12));
