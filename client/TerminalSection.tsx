@@ -4,16 +4,15 @@ import { SettingsAction, SettingsCard, SettingsSection, SettingsSelect, Settings
 import { TERMINAL_DEFAULTS } from "../shared/vibrancy.ts";
 import { useBuildConfirm } from "./BuildConfirm.tsx";
 import { REBUILD_REQUEST, applyHint } from "./build-state.ts";
+import NumberRow from "./NumberRow.tsx";
 import RangeRow from "./RangeRow.tsx";
 import type { Vibrancy } from "./use-vibrancy.ts";
 
 const range = (min: number, max: number, step: number) =>
   Array.from({ length: Math.round((max - min) / step) + 1 }, (_, i) => Math.round((min + i * step) * 1000) / 1000);
 
-/** Native-platform fallbacks for the terminal range rows (discrete steps). */
-const FONT_SIZE_STEPS = range(8, 32, 0.5);
+/** Native-platform fallback for the line height slider (discrete steps). */
 const LINE_HEIGHT_STEPS = range(1, 2, 0.05);
-const PADDING_STEPS = range(0, 40, 1);
 
 const WEIGHT_OPTIONS = range(100, 900, 100).map((n) => ({ label: String(n), value: String(n) }));
 const CURSOR_OPTIONS = [
@@ -65,27 +64,18 @@ export default function TerminalSection({ vibrancy, theme, isWeb }: { vibrancy: 
             onValueChange={(useCode) => updateTerminal({ fontSize: useCode ? null : TERMINAL_DEFAULTS.fontSize })}
             disabled={terminalDisabled}
           />
-          {isWeb ? (
-            <RangeRow
-              label="Font size"
-              value={terminal.fontSize ?? TERMINAL_DEFAULTS.fontSize}
-              min={8}
-              max={32}
-              step={0.5}
-              disabled={terminalDisabled || terminal.fontSize === null}
-              theme={theme}
-              format={(size) => (terminal.fontSize === null ? "Paseo's Code size" : `${size} pt`)}
-              onChange={(fontSize) => updateTerminal({ fontSize })}
-            />
-          ) : (
-            <SettingsSelect
-              label="Font size"
-              value={String(terminal.fontSize ?? TERMINAL_DEFAULTS.fontSize)}
-              options={FONT_SIZE_STEPS.map((n) => ({ label: `${n} pt`, value: String(n) }))}
-              onValueChange={(v) => updateTerminal({ fontSize: Number(v) })}
-              disabled={terminalDisabled || terminal.fontSize === null}
-            />
-          )}
+          <NumberRow
+            label="Font size"
+            hint={terminal.fontSize === null ? "Paseo's Code size" : undefined}
+            unit="pt"
+            value={terminal.fontSize ?? TERMINAL_DEFAULTS.fontSize}
+            min={8}
+            max={32}
+            step={0.5}
+            disabled={terminalDisabled || terminal.fontSize === null}
+            theme={theme}
+            onChange={(fontSize) => updateTerminal({ fontSize })}
+          />
           {isWeb ? (
             <RangeRow
               label="Line height"
@@ -132,27 +122,17 @@ export default function TerminalSection({ vibrancy, theme, isWeb }: { vibrancy: 
             onValueChange={(cursorStyle) => updateTerminal({ cursorStyle })}
             disabled={terminalDisabled || overridden.has("cursorStyle")}
           />
-          {isWeb ? (
-            <RangeRow
-              label="Left padding"
-              value={terminal.paddingLeft}
-              min={0}
-              max={40}
-              step={1}
-              disabled={terminalDisabled}
-              theme={theme}
-              format={(px) => `${px} px`}
-              onChange={(paddingLeft) => updateTerminal({ paddingLeft })}
-            />
-          ) : (
-            <SettingsSelect
-              label="Left padding"
-              value={String(terminal.paddingLeft)}
-              options={PADDING_STEPS.map((n) => ({ label: `${n} px`, value: String(n) }))}
-              onValueChange={(v) => updateTerminal({ paddingLeft: Number(v) })}
-              disabled={terminalDisabled}
-            />
-          )}
+          <NumberRow
+            label="Left padding"
+            unit="px"
+            value={terminal.paddingLeft}
+            min={0}
+            max={40}
+            step={1}
+            disabled={terminalDisabled}
+            theme={theme}
+            onChange={(paddingLeft) => updateTerminal({ paddingLeft })}
+          />
           <SettingsSelect
             label="Terminal colours"
             value={terminal.ansi}
