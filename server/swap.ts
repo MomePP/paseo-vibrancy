@@ -132,6 +132,10 @@ export function swapScript(opts: SwapOpts): string {
       ? `pgrep -a -f "$PATTERN" >/dev/null 2>&1 || pgrep -a -f "$RUNNING_PATTERN" >/dev/null 2>&1`
       : `pgrep -a -f "$PATTERN" >/dev/null 2>&1`;
     lines.push(
+      // A copy built before 0.11.5 still has Paseo's updater on. Quitting it
+      // with a stock update downloaded starts an installer that crashes in a
+      // loop until logout; without the file it never starts.
+      `rm -rf "$HOME/Library/Caches/@getpaseodesktop-updater/pending"`,
       log("requesting quit"),
       `osascript -e 'tell application id "sh.paseo.desktop" to quit' >/dev/null 2>&1 || true`,
       `i=0`,

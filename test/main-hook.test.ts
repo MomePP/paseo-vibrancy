@@ -53,6 +53,8 @@ interface Sandbox {
   glassVariants: number[];
   glassSupported: boolean;
   nativeTheme: { shouldUseDarkColors: boolean; themeSource?: string };
+  /** Paseo's electron-updater singleton; its stock check finds an update. */
+  autoUpdater: { checkForUpdates: () => Promise<unknown> };
 }
 
 function makeWebContents(): FakeWebContents {
@@ -120,9 +122,12 @@ function loadPvJs(
   const createdListeners: Listener[] = [];
   const webContentsListeners: Listener[] = [];
 
+  const autoUpdater = { checkForUpdates: (): Promise<unknown> => Promise.resolve({ isUpdateAvailable: true }) };
+
   const fakeElectron = {
     app: {
       getPath: (_name: string) => userDataDir,
+      getAppPath: () => "/Paseo/app.asar",
       on: (event: string, listener: Listener) => {
         if (event === "browser-window-created") {
           createdListeners.push(listener);
@@ -155,6 +160,15 @@ function loadPvJs(
     if (name === "fs") return { readFileSync, writeFileSync, watch: trackedWatch };
     if (name === "path") return { join, dirname, basename };
     if (name === "crypto") return nodeCrypto;
+    if (name === "module") {
+      return {
+        createRequire: (from: string) => (id: string) => {
+          assert.equal(from, join("/Paseo/app.asar", "package.json"));
+          assert.equal(id, "electron-updater");
+          return { autoUpdater };
+        },
+      };
+    }
     throw new Error(`unexpected require: ${name}`);
   };
 
@@ -175,6 +189,7 @@ function loadPvJs(
     glassVariants: [],
     glassSupported: true,
     nativeTheme: fakeElectron.nativeTheme,
+    autoUpdater,
     fireWebContentsCreated: (contents) => {
       for (const listener of webContentsListeners) {
         listener({}, contents);
@@ -230,6 +245,11 @@ async function writeUntil(settingsFile: string, payload: string, done: () => boo
     await new Promise((resolve) => setTimeout(resolve, 20));
   }
 }
+
+test("Paseo's own updater finds no update, so stock Paseo cannot replace the copy", async (t) => {
+  const { dir, watchers } = settingsDir(t);
+  assert.equal(await loadPvJs(dir, watchers).autoUpdater.checkForUpdates(), null);
+});
 
 test("applies blur 30 with no material by default (no settings file)", (t) => {
   const { dir, watchers } = settingsDir(t);

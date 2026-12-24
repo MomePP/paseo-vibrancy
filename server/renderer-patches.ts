@@ -11,6 +11,7 @@
  */
 
 import { ANSI_COLOURS, PALETTE_COLOURS } from "../shared/ansi.ts";
+import { UPDATE_BRIDGE_GLOBAL } from "../shared/update-bridge.ts";
 import { OPEN_FILES_IN_NEW_TAB_GLOBAL } from "../shared/vibrancy.ts";
 import { PLUGIN_PATCHES } from "./plugin-patches.ts";
 import { pluginLooksCss } from "./plugin-looks-css.ts";
@@ -331,6 +332,33 @@ export const FILE_TAB_REUSE: ExpectedReTableEntry = {
   replacement: `"file"===$1.nextTarget.kind&&!globalThis.${OPEN_FILES_IN_NEW_TAB_GLOBAL}&&"file"===$1.currentTarget.kind&&`,
   expect: 1,
 };
+
+// Paseo's sidebar update card and its Updates settings share one updater,
+// which asks the main process for stock Paseo. This gives that updater the
+// plugin's port instead (`shared/update-bridge.ts`), so both offer, build and
+// report the Vibrancy copy.
+export const NATIVE_UPDATES: ExpectedReTableEntry = {
+  label: "native update card",
+  pattern:
+    /(return ([A-Za-z_$][\w$]*)\|\|\(\2=\(0,[^(){}]+\([^(){}]+\)\.createDesktopAppUpdater\)\(\{port:)\{checkDesktopAppUpdate:[^,{}]+,installDesktopAppUpdate:[^,{}]+\}/g,
+  replacement:
+    `$1{checkDesktopAppUpdate:o=>${UPDATE_BRIDGE_GLOBAL}.check(o),` +
+    `installDesktopAppUpdate:()=>${UPDATE_BRIDGE_GLOBAL}.install(p=>$2.setDownloadProgress(p))}`,
+  expect: 1,
+};
+
+// Paseo's first check runs before plugins load, and the next is 30 minutes
+// later, so a check waits for the port: up to two minutes in the background,
+// five seconds when the user pressed Check.
+export const UPDATE_BRIDGE_PREFIX = `var ${UPDATE_BRIDGE_GLOBAL}=globalThis.${UPDATE_BRIDGE_GLOBAL}=(function(){
+var port=null,waiting=[],off="Updates come from this device's paseo-vibrancy plugin, which is not connected.";
+return{
+connect:function(p){port=p;waiting.splice(0).forEach(function(go){go()});return function(){if(port===p)port=null}},
+check:function(options){
+return(port?Promise.resolve():new Promise(function(go){waiting.push(go);setTimeout(go,options.intent==="manual"?5e3:12e4)})).then(function(){
+return port?port.check(options):{hasUpdate:false,readyToInstall:false,downloading:false,currentVersion:null,latestVersion:null,body:null,date:null,errorMessage:off}})},
+install:function(onProgress){return port?port.install(onProgress):Promise.resolve({installed:false,version:null,message:off,errorMessage:off})}}})();
+`;
 
 // Two places re-assert an opaque background after the window is constructed;
 // either alone hides `transparent: true` completely. This is the runtime IPC
@@ -738,6 +766,8 @@ export const BUILD_TABLES = {
   HANDLE_HIGHLIGHT_TOKEN,
   HANDLE_HIGHLIGHT,
   FILE_TAB_REUSE,
+  NATIVE_UPDATES,
+  UPDATE_BRIDGE_PREFIX,
   WINDOW_CHROME_PAYLOAD,
   ALPHA_HELPER,
   PLUGIN_BUNDLE_HOOK,

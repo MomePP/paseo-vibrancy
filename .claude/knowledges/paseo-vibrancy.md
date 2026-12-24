@@ -316,11 +316,20 @@ version being built (`cachedPristine`).
    A failed compile reports `MISSED window blur: <reason>` but the vibrancy
    materials keep working — blur and Liquid Glass are best-effort, not
    load-bearing.
-5. `app-update.yml` → `DEAD_UPDATE_YML`, a neutered `provider: generic`
-   pointing at `https://127.0.0.1:1/paseo-vibrancy-disabled/`, an address
-   that cannot resolve. Asserted (the file must exist first), not written
-   blind — if Paseo ever moves or renames this file, a blind write would
-   silently fail to disable the real updater.
+5. The stock updater is switched off at launch, by `pv.js` replacing
+   `checkForUpdates` on electron-updater's `autoUpdater` with one that
+   resolves `null`; every check, download and install in Paseo's
+   `app-update-service.js` starts from it. The build only asserts that the
+   asar still makes that call (`stock updater off`). Pointing
+   `app-update.yml` at a dead address stopped working: Paseo calls
+   `setFeedURL` for GitHub in code (seen in 0.22.3), so the file is never
+   read. A 0.22.3 copy downloaded stock 0.22.4 that way. In Paseo's default
+   "Auto" mode quitting then runs Squirrel's installer. Tested on a throwaway
+   copy: it accepts the update, but `ShipIt` dies in dyld (library validation
+   rejects `Mantle` in an ad-hoc signed bundle), so nothing is installed and
+   launchd restarts it every ~10 s until logout (`launchctl bootout
+   gui/$UID/sh.paseo.desktop.ShipIt`). The swap script deletes the staged
+   download before it quits an older copy, which stops that.
 6. `PlistBuddy -c 'Set :ElectronAsarIntegrity:Resources/app.asar:hash …'`
    (not `plutil -replace` — the key name contains a dot, which `plutil`
    would read as two nested keys).
@@ -340,7 +349,7 @@ renderer/html patch table and constant), the asar hook anchor/line, `pv.js`,
 the blur source and its clang flags, `DEAD_UPDATE_YML`, and the resolved
 terminal metrics (`TermMetrics`, which includes `ansi` and the Ghostty
 overrides actually applied) — so any edit to a patch, the main-process hook,
-blur, the updater-neutering text, the saved terminal settings, or the Ghostty
+blur, the saved terminal settings, or the Ghostty
 config changes the stamp. `vibrancy.status`'s `fingerprintMatches` compares
 the *running* bundle's stamped fingerprint against a fresh
 `buildFingerprint(resolveTerm(readSettings().terminal).term)`, so "Rebuild
@@ -373,7 +382,7 @@ fraction times its weight, over the planned total. Only the download
 reports progress inside a step (its byte fraction, `detail` like
 `"84 / 186 MB"`); every other step reports its start through
 `downloadVerified`'s `onProgress` or `buildStaging`'s `onStep`. `patch`
-covers asar, renderer, html and `pv.js`; the updater and plist edits
+covers asar, renderer, html and `pv.js`; the updater check and plist edit
 (milliseconds) run after `compile` starts. Measured on beta.4: copy
 ~0.3 s, patch ~1.9 s, compile ~0.7 s, sign ~1.6 s. `patchRenderer` is
 synchronous, so `vibrancy.status` cannot answer for those ~1.7 s. On
@@ -450,6 +459,18 @@ imperative/global toast API, so the launch-time notice is `addSidebarItem` +
 of "Vibrancy"), registered/removed imperatively from `contribute()`;
 `useToast` is used only for in-screen action results (a build finishing, an
 update completing).
+
+On the host's own Vibrancy page the notice is Paseo's card instead.
+`NATIVE_UPDATES` hands Paseo's shared updater (sidebar card and Settings >
+About) a port on the page global `__paseoVibrancyUpdates`, and
+`client/native-update.ts` connects to it once `vibrancy.status` shows the page
+is this host's (`pageRelation`). A new release shows
+Paseo's progress bar during the download; a rebuild reads "v<Paseo>
+(Vibrancy <fingerprint>) is ready to install". Paseo remembers a dismissed
+card by that version text, so any later change shows again. Paseo's first
+check runs before plugins load, so the bridge holds it until the port
+connects. Client code cannot import `package.json`: Paseo compiles only
+modules under `client/`, `server/` and `shared/`, which the tests don't show.
 
 ## Gotchas found during implementation
 
@@ -786,9 +807,9 @@ update completing).
   (`codesign --verify -R='identifier "sh.paseo.desktop"'` passes on it);
   the accepted cost is that any ad-hoc app claiming that id matches the
   grant. A second cost: Squirrel.Mac accepts an update that satisfies the
-  running app's DR, and a Developer ID-signed stock Paseo update does, so
-  the dead `app-update.yml` feed (`DEAD_UPDATE_YML`) is now the only thing
-  keeping an update from overwriting the patched copy.
+  running app's DR, and a Developer ID-signed stock Paseo update does. Only
+  its installer failing to start in the re-signed bundle keeps such an update
+  from replacing the copy, so `pv.js` switches the updater off.
   `codesign --deep -r=…` is wrong here: it stamps the outer identifier onto
   the helpers (`sh.paseo.desktop.helper`, …) and
   `codesign --verify --deep --strict` then fails with "nested code is

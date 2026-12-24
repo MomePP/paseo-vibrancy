@@ -30,6 +30,8 @@ const VibrancyStatusSchema = z.object({
   runningVibrancyBuild: z.boolean(),
   builtFrom: z.string().nullable(),
   fingerprintMatches: z.boolean(),
+  /** The fingerprint a build made now would carry. */
+  nextFingerprint: z.string(),
   /** What the host's Ghostty config sets, while the saved settings follow it. */
   ghostty: GhosttyTerminalSchema,
   latest: ReleaseSchema.nullable(),

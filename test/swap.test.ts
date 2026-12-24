@@ -174,6 +174,8 @@ test("swapScript quits the running copy and waits for it to clear, but omits tha
   const withQuit = swapScript({ ...opts, quit: true });
   assert.match(withQuit, /tell application id "sh\.paseo\.desktop" to quit/);
   assert.match(withQuit, /pgrep -a -f "\$PATTERN"/);
+  const discardsStagedUpdate = withQuit.indexOf("@getpaseodesktop-updater/pending");
+  assert.ok(discardsStagedUpdate !== -1 && discardsStagedUpdate < withQuit.indexOf("osascript"));
   assert.match(withQuit, /PATTERN='\^\/tmp\/target\\\.app\/Contents\/MacOS\/Paseo\$'/);
   assert.match(withQuit, /^if pgrep -a -f "\$PATTERN".*\n {2}echo .*\n {2}exit 1\nfi$/m);
 

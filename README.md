@@ -159,13 +159,13 @@ The **Build** card shows the running and latest Paseo versions, plus the report 
 
 While an update or rebuild runs, a progress bar in the card shows the current step.
 
-A sidebar notice appears when a newer Paseo release exists, or when the plugin has changed since your copy was built. The plugin checks at launch and then every hour, so a release published while Paseo stays open still shows up.
+Paseo's own **Update available** card appears in the sidebar when a newer Paseo release exists, or when the plugin has changed since your copy was built. Its button does the same as **Update & restart** or **Rebuild & restart**, and so does **App updates** in Paseo's About settings. The plugin checks at launch and then every hour, so a release published while Paseo stays open still shows up. **Automatic updates: Off** in About hides the card. A page that isn't this computer's Vibrancy copy, such as a browser or stock Paseo, gets a plain sidebar notice instead.
 
 ## How it works
 
 - The plugin's server half downloads the matching Paseo release and verifies it. On macOS that is twice: by checksum, and by Paseo's Developer ID signature. Paseo's Windows builds are unsigned, so on Windows the only check is the SHA-256 checksum GitHub records for the release file.
 - It then patches a copy and adds a small main-process hook. On macOS it also adds a native blur module and signs the copy ad-hoc; on Windows the hook sets a Windows 11 backdrop material, and the build first checks that Paseo still loads a modified `app.asar`.
-- macOS refuses to launch a modified bundle that still carries Paseo's original signature, and on Windows the installed Paseo would undo the patches the next time it updates itself, so the copy lives separately and updates through the plugin. Paseo's own updater is switched off inside the copy.
+- macOS refuses to launch a modified bundle that still carries Paseo's original signature, and on Windows the installed Paseo would undo the patches the next time it updates itself, so the copy lives separately and updates through the plugin. Paseo's own updater is switched off inside the copy, and its update card builds the copy instead.
 - Every patch is matched by content. If a Paseo release moves one, the build report lists it as `MISSED` and the rest still apply.
 
 ## Files
