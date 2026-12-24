@@ -165,7 +165,7 @@ const GENUI_RUNTIME_COMPONENTS = {
   tables: ["Table", "EditableTable"],
   inputs: [
     "Editor", "SmallButton", "Other", "Slider", "Stepper", "Toggle", "Choice", "Radio", "Checklist", "ListEditor",
-    "Input", "TextArea", "OptionCards", "Button", "Form", "FollowUps",
+    "Input", "TextArea", "OptionCards", "Button", "ButtonGroup", "Select", "Form", "FollowUps",
   ],
   badges: ["Badge", "File"],
   "app-blocks": [],
@@ -175,7 +175,7 @@ const GENUI_RUNTIME_COMPONENTS = {
 
 const GENUI_THEME_PARAM_COMPONENTS = {
   card: [],
-  panels: ["NodeView", "EdgeView", "SequenceView"],
+  panels: ["NodeView", "EdgeView", "SequenceView", "DetailPanel", "PopOut"],
   code: ["BlockView", "Spans", "SourceFooter"],
   tables: [],
   inputs: [],
@@ -185,6 +185,9 @@ const GENUI_THEME_PARAM_COMPONENTS = {
   callouts: [],
 } as const satisfies Record<PartKey<"genui">, readonly string[]>;
 
+/** The parts of a chart, which read their theme from `usePlotRuntime`. */
+const GENUI_PLOT_COMPONENTS = ["Cartesian", "Controls"] as const;
+
 export const GENUI_STOCK_COMPONENTS = ["ErrorLine", "LoadingPlaceholder", "GalleryBody", "GalleryExampleCard"] as const;
 
 export const GENUI_COMPONENT_PARTS: ReadonlyMap<string, PartKey<"genui">> = new Map([
@@ -193,6 +196,7 @@ export const GENUI_COMPONENT_PARTS: ReadonlyMap<string, PartKey<"genui">> = new 
       names.map((name): [string, PartKey<"genui">] => [name, part]),
     ),
   ),
+  ...GENUI_PLOT_COMPONENTS.map((name): [string, PartKey<"genui">] => [name, "panels"]),
   ["Card", "card"],
   ["SpecBlockView", "card"],
   ["AppBlockView", "app-blocks"],
@@ -267,6 +271,13 @@ const GENUI_PATCHES: readonly PluginPatch<"genui">[] = [
     label: "the app's own card and muted colours",
     pattern: /(--card:\$\{)([\w$]+\.surface1)(\}[^]{0,40}--muted:\$\{)([\w$]+\.surface2)(\})/g,
     replacement: `$1__paseoPluginApp(${gu("app-blocks")},$2)$3__paseoPluginApp(${gu("app-blocks")},$4)$5`,
+    expect: 1,
+  },
+  {
+    parts: ["panels"],
+    label: "a chart's plot reads its surfaces through panels",
+    pattern: /(function usePlotRuntime\(\)\{const\{[^}]*\}=)useUiRuntime\(\)/g,
+    replacement: `$1__paseoPluginRuntime(${gu("panels")},useUiRuntime())`,
     expect: 1,
   },
   ...genuiRuntimePatches,

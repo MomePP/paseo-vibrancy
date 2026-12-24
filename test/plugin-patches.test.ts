@@ -13,7 +13,7 @@ const fixture = (name: string) => readFileSync(join(import.meta.dirname, "fixtur
 
 const EXCERPTS = {
   "better-paseo": fixture("better-paseo-1.10.1.excerpts.js"),
-  genui: fixture("genui-0.3.3.excerpts.js"),
+  genui: fixture("genui-0.4.1.excerpts.js"),
 };
 
 function page(attributes: Record<string, string> = {}, globals: Record<string, unknown> = {}) {
@@ -149,7 +149,7 @@ test("better-paseo: a flat tool call's output body reads the tool output part's 
 test("genui: a component that reads its theme from the runtime gets that part's variable for both surface colours", () => {
   const { transform, run } = page();
   const patched = transform("genui", EXCERPTS.genui);
-  const header = patched.match(/function Code\(\{props\}\)\{const\{theme\}=__paseoPluginRuntime\(\d+,useUiRuntime\(\)\)/)![0];
+  const header = patched.match(/function Code\(\{props\}\)\{const\{theme[^}]*\}=__paseoPluginRuntime\(\d+,useUiRuntime\(\)\)/)![0];
   const runtime = { theme: { colors: { surface1: "#111", surface2: "#222", border: "#333" } } };
   const context = vm.createContext({ useUiRuntime: () => runtime, __paseoPluginRuntime: undefined });
   void context;
@@ -160,6 +160,13 @@ test("genui: a component that reads its theme from the runtime gets that part's 
     `var(--pv-genui-code, #222)`,
     "#333",
   ]);
+});
+
+test("genui: a chart's plot runtime gives its buttons the panels part's fill", () => {
+  const { transform, run } = page();
+  const plotRuntime = transform("genui", EXCERPTS.genui).match(/function usePlotRuntime\(\)\{[^}]*\}=__paseoPluginRuntime\(\d+,useUiRuntime\(\)\)/)![0];
+  run('var useUiRuntime=function(){return {theme:{colors:{surface1:"#111",surface2:"#222"}}}}');
+  assert.equal(run(`${plotRuntime};return theme.colors.surface1};usePlotRuntime()`), "var(--pv-genui-panels, #111)");
 });
 
 test("genui: the card's own fill is the outer part at depth 0 and the panels part below it, and only the outer one loses its border", () => {
