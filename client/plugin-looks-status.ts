@@ -35,6 +35,11 @@ export function pageRelation(root: { getAttribute(name: string): string | null }
   return hostDevice !== "" && device === hostDevice ? "host" : "other";
 }
 
+/** The host's page loaded its transform but never saw this plugin: installed, not loaded in this app. */
+export function pluginNotLoaded(input: { plugin: PluginId; report: PluginPatchReport | null; page: PageRelation }): boolean {
+  return input.page === "host" && input.report !== null && input.report[input.plugin] === undefined;
+}
+
 export function partStatusHint(input: {
   plugin: PluginId;
   part: string;
@@ -64,7 +69,7 @@ export function partStatusHint(input: {
   }
   const plugin = input.report[input.plugin];
   if (plugin === undefined) {
-    return "Plugin not loaded";
+    return null;
   }
   switch (plugin[input.part]) {
     case "applied":

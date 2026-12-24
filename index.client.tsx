@@ -6,6 +6,7 @@
  * file.
  */
 
+import { useEffect } from "react";
 import type { ComponentType } from "react";
 import type { PluginClientContext, PluginSurfaceProps } from "@getpaseo/plugin/client";
 import type { PluginCleanup } from "@getpaseo/plugin";
@@ -13,7 +14,7 @@ import { ScrollView } from "@getpaseo/plugin/client/ui";
 
 import { watchUpdateNotice } from "./client/update-notice.ts";
 import VibrancyScreen from "./client/VibrancyScreen.tsx";
-import { PLUGIN_IDS } from "./shared/plugin-looks.ts";
+import { createPluginTabs } from "./client/plugin-tabs.ts";
 import { BASE_TABS, PLUGIN_TAB_ICONS, pluginTabTitle } from "./client/tabs.ts";
 import type { PageTab } from "./client/tabs.ts";
 
@@ -23,7 +24,13 @@ export default function contribute(client: PluginClientContext): PluginCleanup {
   const screenFor = (tab: PageTab) => {
     let screen = screens.get(tab);
     if (screen === undefined) {
-      screen = (props) => <VibrancyScreen {...props} tab={tab} openSettings={openSettings} />;
+      screen = (props) => {
+        useEffect(() => {
+          void pluginTabs.sync(tab);
+          // eslint-disable-next-line react-hooks/exhaustive-deps
+        }, []);
+        return <VibrancyScreen {...props} tab={tab} openSettings={openSettings} />;
+      };
       screens.set(tab, screen);
     }
     return screen;
@@ -33,16 +40,18 @@ export default function contribute(client: PluginClientContext): PluginCleanup {
     client.addSettingsScreen({ id: tab.id, title: tab.title, icon: tab.icon, Component: screenFor(tab.id) }),
   );
 
-  for (const plugin of PLUGIN_IDS) {
-    cleanups.push(
+  // Another plugin's tab shows only while that plugin is installed, so the list is checked at load and on every mount.
+  const pluginTabs = createPluginTabs({
+    read: async () => (await client.paseo.config.get()).config.plugins,
+    add: (plugin) =>
       client.addSettingsScreen({
         id: plugin,
         title: pluginTabTitle(plugin),
         icon: PLUGIN_TAB_ICONS[plugin],
         Component: screenFor(plugin),
       }),
-    );
-  }
+  });
+  void pluginTabs.sync();
 
   // A plain screen gets no scroll container from the host, unlike a settings screen, so it brings its own.
   const noticeCleanup = watchUpdateNotice(client, (props) => (
@@ -53,6 +62,7 @@ export default function contribute(client: PluginClientContext): PluginCleanup {
 
   return () => {
     noticeCleanup();
+    pluginTabs.dispose();
     for (const cleanup of cleanups.reverse()) {
       cleanup();
     }
