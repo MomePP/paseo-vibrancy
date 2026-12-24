@@ -1,8 +1,8 @@
 /**
  * Ports the build half of the former paseo-repatch script's `main`: copy a
  * pristine source into staging, apply every patch from
- * `asar.ts`/`patch-renderer.ts`/`main-hook.ts`/`blur.ts`, neuter the updater,
- * and stamp. On macOS also set the asar-integrity hash and ad-hoc sign; on
+ * `asar.ts`/`patch-renderer.ts`/`main-hook.ts`/`blur.ts`, and stamp. On
+ * macOS also set the asar-integrity hash and ad-hoc sign; on
  * Windows there is no signature to redo, and the asar-integrity fuse is
  * checked to be off instead. Release fetch/verify (`server/release.ts`) and
  * the staging-to-live swap (`server/swap.ts`) are separate modules; this one
@@ -41,19 +41,9 @@ export const DEFAULT_STAGING =
 
 export const STAMP_NAME = ".vibrancy-build";
 
-// electron-updater reads this from the bundle. Pointing it at an address that
-// cannot resolve turns the update check into a logged failure instead of a
-// download that would overwrite the patches. Nothing else stops one on macOS:
-// Squirrel.Mac only checks an update against the running copy's designated
-// requirement, and `DESIGNATED_REQUIREMENT` names just the bundle id, which
-// a Developer ID-signed stock Paseo update satisfies. Rebuilding happens from
-// the paseo-vibrancy plugin's settings screen, not a standalone script.
-export const DEAD_UPDATE_YML = `# neutered by the paseo-vibrancy plugin: this copy must never self-update.
-# Updates come from Settings -> Plugins -> paseo-vibrancy -> Vibrancy -> Update & restart.
-provider: generic
-url: https://127.0.0.1:1/paseo-vibrancy-disabled/
-updaterCacheDirName: '@getpaseodesktop-updater'
-`;
+// The one call every update in Paseo's main process starts from. `PV_JS`
+// replaces the method, which only works while Paseo still calls it.
+const UPDATE_CHECK_CALL = "electron_updater_1.autoUpdater.checkForUpdates()";
 
 const BUNDLE_ID_SLOT = "<CFBundleIdentifier>";
 
@@ -65,9 +55,9 @@ export const DESIGNATED_REQUIREMENT = `designated => identifier "${BUNDLE_ID_SLO
  * `BUILD_TABLES` (every renderer/index.html patch table and constant),
  * `ASAR_HOOK_LINE`/`ASAR_HOOK_ANCHOR` (the anchor's length decides the
  * asar's space-padding), `PV_JS`, `BLUR_M`/`BLUR_CLANG_ARGS`,
- * `DEAD_UPDATE_YML`, `DESIGNATED_REQUIREMENT`, and the resolved terminal
+ * `DESIGNATED_REQUIREMENT`, and the resolved terminal
  * metrics — an edit to a patch, the main-process hook, the blur addon or its
- * compiler flags, the updater neutering text, the signing requirement, or the
+ * compiler flags, the signing requirement, or the
  * Ghostty derivation all land here. RegExp values
  * serialise as `{source, flags}` — plain `JSON.stringify` otherwise drops
  * them as `{}`. `overrides` exists only so tests can prove each field is
@@ -78,7 +68,6 @@ export function serialiseFingerprintInputs(
   term: TermMetrics,
   overrides: {
     asarHookAnchor?: string;
-    deadUpdateYml?: string;
     blurClangArgs?: readonly string[];
     designatedRequirement?: string;
   } = {},
@@ -91,7 +80,6 @@ export function serialiseFingerprintInputs(
       PV_JS,
       BLUR_M,
       BLUR_CLANG_ARGS: overrides.blurClangArgs ?? BLUR_CLANG_ARGS,
-      DEAD_UPDATE_YML: overrides.deadUpdateYml ?? DEAD_UPDATE_YML,
       DESIGNATED_REQUIREMENT: overrides.designatedRequirement ?? DESIGNATED_REQUIREMENT,
       term,
     },
@@ -259,18 +247,13 @@ export async function buildStaging(opts: {
       report.push(await compileBlur(join(resources, "blur.node")));
     }
 
-    // 5. app-update.yml -> dead provider. Asserted like every other patch
-    // rather than written blind: if Paseo ever moves this file into the
-    // asar or renames it, a blind write would leave a stray file at the
-    // dead path, report success, and let the real updater go on
-    // overwriting the copy.
-    const updaterPath = join(resources, "app-update.yml");
-    if (existsSync(updaterPath)) {
-      await writeFile(updaterPath, DEAD_UPDATE_YML, "utf8");
-      report.push("ok      updater neutered");
-    } else {
-      report.push("MISSED  updater neutered: app-update.yml not found");
-    }
+    // 5. pv.js switches Paseo's updater off at launch; report whether Paseo
+    // still updates through the call it replaces.
+    report.push(
+      asarData.includes(UPDATE_CHECK_CALL)
+        ? "ok      stock updater off"
+        : "MISSED  stock updater off: Paseo no longer checks through electron-updater, so it may offer its own updates",
+    );
 
     const missed = report.some((note) => note.startsWith("MISSED"));
 

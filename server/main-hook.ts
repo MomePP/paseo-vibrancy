@@ -141,6 +141,19 @@ try {
     return false;
   }
 
+  // Paseo's updater offers stock Paseo and hands it to macOS's installer, on
+  // "Install" and also on quit. That installer cannot start from a re-signed
+  // copy: Paseo would quit, install nothing, and leave it crashing in a loop.
+  // null is electron-updater's own answer for "updates are off".
+  try {
+    var requireFromPaseo = require("module").createRequire(path.join(app.getAppPath(), "package.json"));
+    requireFromPaseo("electron-updater").autoUpdater.checkForUpdates = function () {
+      return Promise.resolve(null);
+    };
+  } catch (updaterErr) {
+    console.error("[paseo-vibrancy] failed to switch off Paseo's updater", updaterErr);
+  }
+
   var settingsPath = path.join(app.getPath("userData"), "paseo-vibrancy.json");
 
   // Names this device, so the Vibrancy screen can tell its host from another one (see server/device.ts).
