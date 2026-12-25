@@ -29,7 +29,6 @@ import {
   HTML_WASH_REPLACEMENT,
   INK_SURFACE0,
   KEBAB_CHIP,
-  KEBAB_GUTTER,
   LABELS_LINE,
   NATIVE_UPDATES,
   NAVIGATOR_BACKDROP,
@@ -38,6 +37,7 @@ import {
   PLUGIN_LOOKS_CSS,
   PLUGIN_SOURCE_PREFIX,
   RENDERER_PATCHES,
+  ROW_SHORTCUT,
   SCRIM_COLOURS,
   SELECTION_FILLS,
   SOLID_BACKDROP_SVG,
@@ -191,7 +191,7 @@ export function patchRenderer(src: string, term: TermMetrics): { src: string; no
   patcher.sweepRe(BACKDROP_MASKS.label, BACKDROP_MASKS.pattern, BACKDROP_MASKS.replacement);
   patcher.replaceRe(SCRIM_COLOURS.label, SCRIM_COLOURS.pattern, SCRIM_COLOURS.replacement, SCRIM_COLOURS.expect);
   patcher.sweepRe(KEBAB_CHIP.label, KEBAB_CHIP.pattern, KEBAB_CHIP.replacement);
-  patcher.replaceRe(KEBAB_GUTTER.label, KEBAB_GUTTER.pattern, KEBAB_GUTTER.replacement, KEBAB_GUTTER.expect);
+  patcher.replaceRe(ROW_SHORTCUT.label, ROW_SHORTCUT.pattern, ROW_SHORTCUT.replacement, ROW_SHORTCUT.expect);
   patcher.replaceRe(
     ARCHIVE_HIDES_STAT.label,
     ARCHIVE_HIDES_STAT.pattern,

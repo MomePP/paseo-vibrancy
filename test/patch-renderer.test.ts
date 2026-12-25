@@ -650,22 +650,32 @@ for (const [paseo, code, before, after] of [
   });
 }
 
-for (const [paseo, code] of [
-  [
-    "0.22.3",
-    'trailingActionSlot:{position:"relative",minHeight:20,flexShrink:0,alignItems:"flex-end",justifyContent:"flex-start"},trailingActionSlotReserved:{position:"relative",minWidth:18,minHeight:20,flexShrink:0,alignItems:"flex-end",justifyContent:"flex-start"},trailingActionOverlay:{position:"absolute"}',
-  ],
-  [
-    "the 0.22.3 nightlies",
-    'trailingActionSlot:{position:"relative",minHeight:t.titleLine,flexShrink:0,alignItems:"flex-end",justifyContent:1===t.scale?"flex-start":"center"},trailingActionSlotReserved:{minWidth:18},trailingActionOverlay:{position:"absolute"}',
-  ],
-] as const) {
-  test(`both sidebar trailing slot styles on ${paseo} reserve the kebab gutter, and nothing else changes`, () => {
-    const { src, notes } = patchRenderer(code, DEFAULT_TERM);
-    assert.ok(notes.includes("ok      kebab gutter (1x)"), notes.join("\n"));
-    assert.ok(src.endsWith(`\n${code.replace(/(trailingActionSlot(?:Reserved)?:\{[^{}]*)\}/g, "$1,paddingRight:22}")}`), src);
-  });
-}
+test("a sidebar row fades its title and hides its counts under every control Paseo draws over its end", () => {
+  const badge = '(0,u.jsx)(r(d[20]).View,{style:A.shortcutBadgeOverlay,pointerEvents:"none",children:C})';
+  const { src, notes } = patchRenderer(badge, DEFAULT_TERM);
+  assert.ok(notes.includes("ok      row shortcut id (1x)"), notes.join("\n"));
+  const shortcutId = src.match(/shortcutBadgeOverlay,testID:"([^"]+)",pointerEvents:"none"/)?.[1];
+  assert.ok(shortcutId, src);
+
+  const id = (prefix: string) => `:is([data-testid^="${prefix}"])`;
+  const row = `[data-testid="wide-shell"] ${id("sidebar-workspace-row-")}`;
+  const title = id("sidebar-workspace-title-");
+  const body = (selector: string) => floatingSurfaceRules().find(([s]) => s === selector)?.[1] ?? "";
+  const covered = `${row}:has(:is([data-testid^="sidebar-workspace-kebab-"], [data-testid^="workspace-archive-pending-indicator"], [data-testid^="${shortcutId}"]))`;
+
+  assert.match(body(`${row} :has(> ${title})`), /container-type: inline-size/);
+  const { html } = patchIndexHtml("<head></head><body></body>", "0");
+  assert.ok(html.includes(`@media (hover: hover) and (pointer: fine) {\n        ${row} :has(> ${title})`), "applies with a mouse");
+  assert.match(body(`${covered} ${title}`), /mask-image: linear-gradient\(to right, #000 calc\(100cqw - var\(--paseo-row-end, 22px\) - 24px\), transparent calc\(100cqw - var\(--paseo-row-end, 22px\)\)\)/);
+  const archiveClear = body(`${row}:has(${id("sidebar-workspace-archive-button-")})`).match(/--paseo-row-end: (\d+)px/)?.[1];
+  const ARCHIVE_AND_KEBAB_PX = 26 + 18;
+  assert.ok(Number(archiveClear) >= ARCHIVE_AND_KEBAB_PX, `the title clears both buttons (${archiveClear}px)`);
+  const counts = floatingSurfaceRules().find(([s]) => s.startsWith(covered) && s.includes("sidebar-workspace-diff-stat"));
+  assert.match(counts?.[1] ?? "", /opacity: 0/);
+  for (const count of ["timestamp", "waiting-count-", "heartbeat-count-"]) {
+    assert.ok(counts?.[0].includes(`[data-testid^="sidebar-workspace-${count}"]`), count);
+  }
+});
 
 test("the composer on the 0.22.3 nightlies, whose gap and border come from constants, is glass", () => {
   const code =
