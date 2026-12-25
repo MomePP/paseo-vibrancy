@@ -12,7 +12,8 @@
 
 import { ANSI_COLOURS, PALETTE_COLOURS } from "../shared/ansi.ts";
 import { UPDATE_BRIDGE_GLOBAL } from "../shared/update-bridge.ts";
-import { OPEN_FILES_IN_NEW_TAB_GLOBAL } from "../shared/vibrancy.ts";
+import { OPEN_FILES_IN_NEW_TAB_GLOBAL, TOP_BAR_ATTRIBUTE } from "../shared/vibrancy.ts";
+import type { TopBar } from "../shared/vibrancy.ts";
 import { PLUGIN_PATCHES } from "./plugin-patches.ts";
 import { pluginLooksCss } from "./plugin-looks-css.ts";
 import { PLUGIN_BUNDLE_HOOK, pluginSourcePrefix } from "./plugin-source.ts";
@@ -736,6 +737,55 @@ const FADED_SCROLLERS = [
   .map((id) => `[data-testid="${id}"]`)
   .join(",\n      ");
 
+// Drawn once behind a panel's header rows, so any number of rows shares one
+// shape. The title row comes first in the main panel, split or not, so what
+// hangs from it paints under the tabs and the chat that follow. Settings has
+// the same row without a workspace title.
+const TITLE_ROW = '[data-testid="composer-dock-header"]:has([data-testid="workspace-header-title"])';
+const EXPLORER = '[data-testid="workspace-explorer-sidebar"]';
+const topBar = (value: TopBar) => `:root[${TOP_BAR_ATTRIBUTE}="${value}"]`;
+/** One header row in Paseo's desktop layout (HEADER_INNER_HEIGHT, WORKSPACE_SECONDARY_HEADER_HEIGHT). */
+const HEADER_ROW = "36px";
+
+const TOP_BAR_CSS = `
+      ${topBar("fade")} :is(${TITLE_ROW}, ${EXPLORER})::before {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        inset: 0 0 auto;
+        height: 168px;
+        pointer-events: none;
+        /* black, by how light the theme's text is: about 43% in a dark theme
+           and 5% in a light one, whichever theme is picked */
+        background: oklch(from var(--colors-foreground, #fafafa) 0 0 0 / calc(l * 0.5 - 0.06));
+        mask-image: linear-gradient(to bottom, #000, rgb(0 0 0 / 0.74) 26%, rgb(0 0 0 / 0.38) 55%, rgb(0 0 0 / 0.11) 80%, transparent);
+      }
+      ${topBar("card")} :is(${TITLE_ROW}, ${EXPLORER})::before {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        top: 4px;
+        left: 4px;
+        right: 4px;
+        pointer-events: none;
+        border: 1px solid var(--colors-border-accent);
+        border-radius: 12px;
+        background: var(--paseo-frost-fill);
+        box-shadow: 0 2px 10px rgb(0 0 0 / 0.18);
+      }
+      ${topBar("card")} ${TITLE_ROW}::before {
+        bottom: -${HEADER_ROW};
+      }
+      /* The Explorer's card ends at the open tab's last toolbar row. A hidden
+         tab stays mounted, but what is not displayed cannot be an anchor. A tab
+         with no toolbar leaves the card one row tall. */
+      ${EXPLORER} :is([data-testid="changes-header"], [data-testid="files-pane-header"]) {
+        anchor-name: --paseo-top-bar-end;
+      }
+      ${topBar("card")} ${EXPLORER}::before {
+        bottom: anchor(--paseo-top-bar-end bottom, calc(100% - ${HEADER_ROW}));
+      }`;
+
 // Floating surfaces (menus, dialogs, listboxes, tooltips) inherit `surface0`
 // rather than `popover`, so zeroing that token took them with it. Fixed with
 // a stylesheet rather than a bundle patch: Paseo emits its theme as CSS
@@ -830,7 +880,7 @@ export const FLOATING_SURFACES_CSS = `
       /* better-paseo's copy button on a long table: stick below the fade */
       [data-testid="agent-chat-scroll"] [data-testid="table-sticky-corner"] {
         top: ${SCROLL_FADE} !important;
-      }
+      }${TOP_BAR_CSS}
     </style>
 `;
 

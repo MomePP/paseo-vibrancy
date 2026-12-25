@@ -88,6 +88,13 @@ test("parseVibrancy reads openFilesInNewTab, defaulting to false for missing or 
   assert.equal(parseVibrancy({ openFilesInNewTab: 1 }).openFilesInNewTab, false);
 });
 
+test("parseVibrancy reads the top bar, defaulting to the fade for missing or unknown values", () => {
+  assert.equal(parseVibrancy({}).topBar, "fade");
+  assert.equal(parseVibrancy({ topBar: "card" }).topBar, "card");
+  assert.equal(parseVibrancy({ topBar: "none" }).topBar, "none");
+  assert.equal(parseVibrancy({ topBar: "stripes" }).topBar, "fade");
+});
+
 test("parseVibrancy reads appearance, defaulting to system for missing or unknown values", () => {
   assert.equal(parseVibrancy({}).appearance, "system");
   assert.equal(parseVibrancy({ appearance: "dark" }).appearance, "dark");

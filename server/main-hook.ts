@@ -5,6 +5,8 @@ import {
   GLASS_MATERIALS,
   MAC_MATERIALS,
   OPEN_FILES_IN_NEW_TAB_GLOBAL,
+  TOP_BARS,
+  TOP_BAR_ATTRIBUTE,
   WINDOWS_MATERIALS,
 } from "../shared/vibrancy.ts";
 
@@ -38,6 +40,8 @@ var GLASS_MATERIALS = ${JSON.stringify(GLASS_MATERIALS)};
 
 var APPEARANCES = ${JSON.stringify(APP_APPEARANCES)};
 
+var TOP_BARS = ${JSON.stringify(TOP_BARS)};
+
 var DEFAULTS = {
   material: IS_WINDOWS ? "acrylic" : "none",
   blurRadius: 30,
@@ -46,6 +50,7 @@ var DEFAULTS = {
   openFilesInNewTab: false,
   webHidChooser: true,
   appearance: "system",
+  topBar: "fade",
 };
 
 function clampNumber(value, fallback, min, max) {
@@ -88,6 +93,7 @@ function parseVibrancy(raw) {
     openFilesInNewTab: typeof input.openFilesInNewTab === "boolean" ? input.openFilesInNewTab : DEFAULTS.openFilesInNewTab,
     webHidChooser: typeof input.webHidChooser === "boolean" ? input.webHidChooser : DEFAULTS.webHidChooser,
     appearance: APPEARANCES.indexOf(input.appearance) !== -1 ? input.appearance : DEFAULTS.appearance,
+    topBar: TOP_BARS.indexOf(input.topBar) !== -1 ? input.topBar : DEFAULTS.topBar,
     plugins: parsePluginLooks(input.plugins),
   };
 }
@@ -232,6 +238,7 @@ try {
 
   var NEW_TAB_GLOBAL = ${JSON.stringify(OPEN_FILES_IN_NEW_TAB_GLOBAL)};
   var DEVICE_ATTRIBUTE = ${JSON.stringify(DEVICE_ATTRIBUTE)};
+  var TOP_BAR_ATTRIBUTE = ${JSON.stringify(TOP_BAR_ATTRIBUTE)};
 
   // One attribute per plugin ("on"/"off") and one per part (its mode) on <html>;
   // the stylesheet and the patched plugins' own code read them, so a change shows without a rebuild.
@@ -251,6 +258,7 @@ try {
       "(function () {" +
       "var style = document.documentElement.style;" +
       "document.documentElement.setAttribute(" + JSON.stringify(DEVICE_ATTRIBUTE) + ", " + JSON.stringify(deviceToken) + ");" +
+      "document.documentElement.setAttribute(" + JSON.stringify(TOP_BAR_ATTRIBUTE) + ", " + JSON.stringify(settings.topBar) + ");" +
       pluginAttributes(settings.plugins)
         .map(function (attribute) {
           return "document.documentElement.setAttribute(" + JSON.stringify(attribute[0]) + ", " + JSON.stringify(attribute[1]) + ");";

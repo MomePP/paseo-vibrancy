@@ -15,7 +15,7 @@ import type { AnsiColour, AnsiColours } from "../shared/ansi.ts";
 import type { HostPlatform } from "../shared/platform.ts";
 import { PLUGIN_LOOKS } from "../shared/plugin-looks.ts";
 import type { LookMode, PluginId } from "../shared/plugin-looks.ts";
-import type { GhosttyTerminal, VibrancySettings } from "../shared/vibrancy.ts";
+import type { GhosttyTerminal, TopBar, VibrancySettings } from "../shared/vibrancy.ts";
 
 export type PreviewKind = "window" | "terminal" | PluginId;
 
@@ -90,7 +90,7 @@ export default function Preview({ theme, settings, ghostty, platform, runningVib
         <View style={{ padding: 12 }}>
           <GlassWindow theme={theme} settings={settings} platform={platform} showSidebar={kind === "window"} tall={kind !== "window" && kind !== "terminal"}>
             {kind === "window" ? (
-              <ChatPane theme={theme} />
+              <ChatPane theme={theme} topBar={settings.topBar} />
             ) : kind === "terminal" ? (
               <TerminalPane
                 theme={theme}
@@ -420,9 +420,31 @@ function GenuiPane({ theme, look }: { theme: PluginTheme; look: PartLooks }) {
   );
 }
 
-function ChatPane({ theme }: { theme: PluginTheme }) {
+function topBarStyle(theme: PluginTheme, topBar: TopBar): CSSProperties {
+  switch (topBar) {
+    case "fade":
+      return { inset: "0 0 auto", height: 96, background: `linear-gradient(to bottom, rgba(0, 0, 0, ${isLightTheme(theme) ? 0.05 : 0.43}), transparent)` };
+    case "card":
+      return {
+        inset: "4px 4px auto",
+        height: 44,
+        borderRadius: 8,
+        background: mix(theme.colors.surface2, 35),
+        border: `1px solid ${mix(theme.colors.foreground, 10)}`,
+      };
+    case "none":
+      return { display: "none" };
+  }
+}
+
+function ChatPane({ theme, topBar }: { theme: PluginTheme; topBar: TopBar }) {
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 10, height: "100%", boxSizing: "border-box", padding: 12, fontSize: 11 }}>
+    <div style={{ position: "relative", display: "flex", flexDirection: "column", gap: 10, height: "100%", boxSizing: "border-box", padding: 12, fontSize: 11 }}>
+      <div style={{ position: "absolute", boxSizing: "border-box", ...topBarStyle(theme, topBar) }} />
+      <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 8, height: 28 }}>
+        <span style={{ padding: "4px 8px", borderRadius: 5, background: mix(theme.colors.foreground, 12) }}>Chat</span>
+        <span style={{ color: theme.colors.foregroundMuted }}>Diff</span>
+      </div>
       <div
         style={{
           alignSelf: "flex-end",
