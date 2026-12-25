@@ -719,6 +719,8 @@ export const HTML_WASH_REPLACEMENT =
   "body { --paseo-wash-base: var(--colors-surface1, #ffffff); background-color: color-mix(in srgb, var(--paseo-wash-base) calc(var(--paseo-tint, 0.85) * 100%), transparent); }\n" +
   "      @media (prefers-color-scheme: dark) { body { --paseo-wash-base: var(--colors-surface1, #$1); } }";
 
+const FROST_TONE = "var(--colors-surface2, #262626) 35%";
+
 const SCROLL_FADE = "24px";
 
 // The diff is left out: its file header sticks to the top edge and would fade.
@@ -746,7 +748,7 @@ export const FLOATING_SURFACES_CSS = `
          what is behind them stays unreadable */
       :root {
         --paseo-glass-fill: var(--colors-interaction-highlight, rgba(255, 255, 255, 0.08));
-        --paseo-frost-fill: color-mix(in srgb, var(--colors-surface2, #262626) 35%, transparent);
+        --paseo-frost-fill: color-mix(in srgb, ${FROST_TONE}, transparent);
         --paseo-overlay-fill: color-mix(in srgb, var(--colors-surface2, #262626) 60%, transparent);
       }
       [aria-modal="true"],
@@ -793,9 +795,10 @@ export const FLOATING_SURFACES_CSS = `
       [data-testid="sidebar-nav-separator"] {
         border-color: transparent !important;
       }
-      /* Paseo's own list fade paints the sidebar colour, which is clear here,
-         so a mask fades the content instead. A list too short to scroll has no
-         active scroll timeline, so the 0px initial values leave it unfaded. */
+      /* Paseo fades the sidebar list by painting the sidebar colour, which is
+         clear here, so these fade by a mask instead. A list too short to
+         scroll has no active scroll timeline, so the 0px initial values leave
+         it unfaded. */
       @property --paseo-scroll-fade-top {
         syntax: "<length>";
         inherits: false;
@@ -818,11 +821,15 @@ export const FLOATING_SURFACES_CSS = `
         animation-timeline: scroll(self);
         animation-range: 0 ${SCROLL_FADE}, calc(100% - ${SCROLL_FADE}) 100%;
       }
-      /* A mask hides the window's tint from the backdrop-filter of what is
-         inside, which left message bubbles clearer. This is the frosted fill
-         over that tint, mixed in one step. */
+      /* The chat's mask hides the window tint from the backdrop-filter of the
+         message bubbles and expanded tool calls inside it, which left them
+         clearer. So their frosted fill carries the tint itself. */
       [data-testid="agent-chat-scroll"] {
-        --paseo-frost-fill: color-mix(in srgb, var(--colors-surface2, #262626) 35%, var(--paseo-wash-base) calc(var(--paseo-tint, 0.85) * 65%));
+        --paseo-frost-fill: color-mix(in srgb, ${FROST_TONE}, var(--paseo-wash-base) calc(var(--paseo-tint, 0.85) * 65%));
+      }
+      /* better-paseo's copy button on a long table: stick below the fade */
+      [data-testid="agent-chat-scroll"] [data-testid="table-sticky-corner"] {
+        top: ${SCROLL_FADE} !important;
       }
     </style>
 `;

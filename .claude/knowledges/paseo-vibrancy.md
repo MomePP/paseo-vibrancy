@@ -541,10 +541,13 @@ modules under `client/`, `server/` and `shared/`, which the tests don't show.
   root: a `backdrop-filter` inside no longer sees the window tint, and message
   bubbles went from alpha 214 to 172 (of 255, tint 0.5). The chat scroller
   redefines `--paseo-frost-fill` with the tint mixed in, which brings back 214.
-  Plugin cards are unaffected: their fill has no `backdrop-filter`. Measure it
-  with a transparent capture (`Emulation.setDefaultBackgroundColorOverride`,
-  alpha 0); over an opaque page the difference is invisible. A scroller with a
-  sticky header at its top edge (the diff) must not get the fade.
+  Plugin parts are unaffected: a card's fill has no `backdrop-filter`, a
+  floating part blurs over an opaque fill, and both take their colour from
+  `:root`. Measure it with a transparent capture
+  (`Emulation.setDefaultBackgroundColorOverride`, alpha 0); over an opaque page
+  the difference is invisible. Anything sticky at a faded edge fades with it:
+  the diff (sticky file header) gets no fade, and better-paseo's table copy
+  button (`table-sticky-corner`) sticks below the chat's.
 - **RPC names must be lowercase** — see above; `defineRpc` throws otherwise.
 - **Theme tokens differ from Paseo's internal names** — see above; map by
   position (`buildDarkSemanticColors`'s own order), not by matching names.
