@@ -819,7 +819,7 @@ const TOP_BAR_CSS = `
       ${topBar("card")} {
         --paseo-top-row-drop: ${CARD_GAP};
       }
-      ${topBar("card")} :is([data-testid="composer-dock-header"], [data-testid="new-workspace-header"]) > div > div {
+      ${topBar("card")} :is([data-testid="composer-dock-header"], [data-testid="new-workspace-header"]) > div > div:has(> [data-window-drag-region]) {
         padding-top: ${CARD_GAP};
       }
       /* focus mode has no title row: the tabs are the top line */
