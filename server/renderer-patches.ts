@@ -628,6 +628,53 @@ export const GLASS_SURFACES: ExpectedReTableEntry[] = [
   },
 ];
 
+// The lines under and over the panels' header rows. Their 1px stays, so nothing
+// moves. The vertical dividers between panels are kept: with no fill of their
+// own, nothing else tells two glass panels apart.
+export const CLEAR_LINES: readonly ExpectedReTableEntry[] = [
+  {
+    label: "clear screen header line",
+    pattern:
+      /(justifyContent:"space-between",borderBottomWidth:([A-Za-z_$][\w$]*)\.borderWidth\[1\],borderBottomColor:)\2\.colors\.border(,userSelect:"none")/g,
+    replacement: '$1"transparent"$3',
+    expect: 1,
+  },
+  {
+    label: "clear settings sidebar line",
+    pattern:
+      /(justifyContent:"center",borderBottomWidth:1,borderBottomColor:)[A-Za-z_$][\w$]*\.colors\.border(,userSelect:"none")/g,
+    replacement: '$1"transparent"$2',
+    expect: 1,
+  },
+  {
+    label: "clear tab strip line",
+    pattern:
+      /(tabsContainer:\{minWidth:0,height:[^{},]+\.WORKSPACE_SECONDARY_HEADER_HEIGHT,borderBottomWidth:1,borderBottomColor:)[A-Za-z_$][\w$]*\.colors\.border\b/g,
+    replacement: '$1"transparent"',
+    expect: 1,
+  },
+  {
+    label: "clear Explorer tab line",
+    pattern: /(tabRailDivider:\{[^{}]*,backgroundColor:)[A-Za-z_$][\w$]*\.colors\.border\b/g,
+    replacement: '$1"transparent"',
+    expect: 1,
+  },
+  {
+    label: "clear pane toolbar line",
+    pattern:
+      /(toolbar:\{height:[^{},]+\.WORKSPACE_SECONDARY_HEADER_HEIGHT,backgroundColor:[^{},]+,borderBottomWidth:1,borderBottomColor:)[A-Za-z_$][\w$]*\.colors\.border\b/g,
+    replacement: '$1"transparent"',
+    expect: 1,
+  },
+  {
+    label: "clear Commits line",
+    pattern:
+      /(container:\{maxHeight:"50%",flexShrink:1,minHeight:0,borderTopWidth:([A-Za-z_$][\w$]*)\.borderWidth\[1\],borderTopColor:)\2\.colors\.border\b/g,
+    replacement: '$1"transparent"',
+    expect: 1,
+  },
+];
+
 // --- terminal metrics --------------------------------------------------------
 
 // In the terminal chunk the font resolvers are reached through a module
@@ -672,8 +719,20 @@ export const HTML_WASH_REPLACEMENT =
   "body { --paseo-wash-base: var(--colors-surface1, #ffffff); background-color: color-mix(in srgb, var(--paseo-wash-base) calc(var(--paseo-tint, 0.85) * 100%), transparent); }\n" +
   "      @media (prefers-color-scheme: dark) { body { --paseo-wash-base: var(--colors-surface1, #$1); } }";
 
-/** How far the sidebar's workspace list fades at an edge; less than one row. */
-const LIST_FADE = "24px";
+const SCROLL_FADE = "24px";
+
+// The diff is left out: its file header sticks to the top edge and would fade.
+const FADED_SCROLLERS = [
+  "sidebar-project-workspace-list-scroll",
+  "sidebar-status-list-scroll",
+  "agent-chat-scroll",
+  "changes-file-tree",
+  "file-explorer-tree-scroll",
+  "settings-sidebar-scroll-body",
+  "settings-detail-scroll-body",
+]
+  .map((id) => `[data-testid="${id}"]`)
+  .join(",\n      ");
 
 // Floating surfaces (menus, dialogs, listboxes, tooltips) inherit `surface0`
 // rather than `popover`, so zeroing that token took them with it. Fixed with
@@ -734,32 +793,36 @@ export const FLOATING_SURFACES_CSS = `
       [data-testid="sidebar-nav-separator"] {
         border-color: transparent !important;
       }
-      /* The workspace list fades out at an edge while rows are hidden past it.
-         Paseo's own fade paints the sidebar colour, which is clear here; a
-         mask fades the rows themselves, so any tint shows through. A list
-         too short to scroll has no scroll timeline and so no fade. */
-      @property --paseo-list-fade-top {
+      /* Paseo's own list fade paints the sidebar colour, which is clear here,
+         so a mask fades the content instead. A list too short to scroll has no
+         active scroll timeline, so the 0px initial values leave it unfaded. */
+      @property --paseo-scroll-fade-top {
         syntax: "<length>";
         inherits: false;
         initial-value: 0px;
       }
-      @property --paseo-list-fade-bottom {
+      @property --paseo-scroll-fade-bottom {
         syntax: "<length>";
         inherits: false;
         initial-value: 0px;
       }
-      @keyframes paseo-list-fade-top {
-        to { --paseo-list-fade-top: ${LIST_FADE}; }
+      @keyframes paseo-scroll-fade-top {
+        to { --paseo-scroll-fade-top: ${SCROLL_FADE}; }
       }
-      @keyframes paseo-list-fade-bottom {
-        from { --paseo-list-fade-bottom: ${LIST_FADE}; }
+      @keyframes paseo-scroll-fade-bottom {
+        from { --paseo-scroll-fade-bottom: ${SCROLL_FADE}; }
       }
-      [data-testid="sidebar-project-workspace-list-scroll"],
-      [data-testid="sidebar-status-list-scroll"] {
-        mask-image: linear-gradient(to bottom, transparent, #000 var(--paseo-list-fade-top), #000 calc(100% - var(--paseo-list-fade-bottom)), transparent);
-        animation: paseo-list-fade-top linear both, paseo-list-fade-bottom linear both;
+      ${FADED_SCROLLERS} {
+        mask-image: linear-gradient(to bottom, transparent, #000 var(--paseo-scroll-fade-top), #000 calc(100% - var(--paseo-scroll-fade-bottom)), transparent);
+        animation: paseo-scroll-fade-top linear both, paseo-scroll-fade-bottom linear both;
         animation-timeline: scroll(self);
-        animation-range: 0 ${LIST_FADE}, calc(100% - ${LIST_FADE}) 100%;
+        animation-range: 0 ${SCROLL_FADE}, calc(100% - ${SCROLL_FADE}) 100%;
+      }
+      /* A mask hides the window's tint from the backdrop-filter of what is
+         inside, which left message bubbles clearer. This is the frosted fill
+         over that tint, mixed in one step. */
+      [data-testid="agent-chat-scroll"] {
+        --paseo-frost-fill: color-mix(in srgb, var(--colors-surface2, #262626) 35%, var(--paseo-wash-base) calc(var(--paseo-tint, 0.85) * 65%));
       }
     </style>
 `;
@@ -782,6 +845,7 @@ export const SOLID_BACKDROP_SVG = `
 // patch rewrite (anchor, replacement, or constant) should change the
 // fingerprint the same way a Ghostty-derived term value does.
 export const BUILD_TABLES = {
+  CLEAR_LINES,
   RENDERER_PATCHES,
   NAVIGATOR_BACKDROP,
   PANE,
