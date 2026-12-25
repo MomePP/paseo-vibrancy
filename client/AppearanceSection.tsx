@@ -110,8 +110,8 @@ export default function AppearanceSection({ vibrancy, theme, isWeb }: { vibrancy
           disabled={appearanceDisabled}
         />
         <SettingsSelect
-          label="Top bar"
-          hint="Behind the main panel's title and tabs, and the Explorer's tabs and toolbars"
+          label="Panel bars"
+          hint="Behind the tabs and toolbars at the top of each panel. Glass card also covers the sidebar's bottom and Commits"
           value={settings.topBar}
           options={TOP_BAR_OPTIONS}
           onValueChange={(topBar) => update({ topBar })}

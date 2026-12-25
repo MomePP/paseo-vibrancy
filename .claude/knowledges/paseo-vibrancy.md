@@ -559,6 +559,8 @@ modules under `client/`, `server/` and `shared/`, which the tests don't show.
   Windows' own buttons stay flush with the top, as on any Windows app. Add
   anything new on that line to one of these. Do not select the sidebar's row
   by `sidebar-search`: the phone layout nests it the same way in its bottom bar.
+  The setting is `topBar` in code and in the file, "Panel bars" on screen: its
+  card also covers `sidebar-footer` and the Commits section.
 - **RPC names must be lowercase** — see above; `defineRpc` throws otherwise.
 - **Theme tokens differ from Paseo's internal names** — see above; map by
   position (`buildDarkSemanticColors`'s own order), not by matching names.

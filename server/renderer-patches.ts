@@ -780,6 +780,12 @@ const LAST_TOOLBAR_ROWS = ["changes-header", "files-pane-header", "pr-pane-toolb
   .map((id) => `[data-testid="${id}"]`)
   .join(", ");
 
+const COMMITS = 'div:has(> [data-testid="commits-section-header"])';
+const CARD_SURFACE = `border: 1px solid var(--colors-border-accent);
+        border-radius: 12px;
+        background: var(--paseo-frost-fill);
+        box-shadow: 0 2px 10px rgb(0 0 0 / 0.18);`;
+
 const TOP_BAR_CSS = `
       ${topBar("fade")} :is(${WORKSPACE_TITLE_ROW}, ${EXPLORER})::before {
         content: "";
@@ -801,10 +807,7 @@ const TOP_BAR_CSS = `
         left: 4px;
         right: 4px;
         pointer-events: none;
-        border: 1px solid var(--colors-border-accent);
-        border-radius: 12px;
-        background: var(--paseo-frost-fill);
-        box-shadow: 0 2px 10px rgb(0 0 0 / 0.18);
+        ${CARD_SURFACE}
       }
       ${topBar("card")} ${WORKSPACE_TITLE_ROW}::before {
         bottom: calc(-2px - ${PASEO_HEADER_ROW});
@@ -848,6 +851,18 @@ const TOP_BAR_CSS = `
       }
       ${topBar("card")} ${EXPLORER}::before {
         bottom: anchor(--paseo-top-bar-end bottom, calc(100% - ${PASEO_HEADER_ROW} - ${CARD_GAP} - 2px));
+      }
+      ${topBar("card")} :is([data-testid="sidebar-footer"], ${COMMITS}) {
+        ${CARD_SURFACE}
+      }
+      /* in line with the workspace rows and better-paseo's tasks card */
+      ${topBar("card")} [data-testid="sidebar-footer"] {
+        margin: 0 8px 8px;
+      }
+      /* in line with the Explorer's top card; its rows are clipped to the corners */
+      ${topBar("card")} ${COMMITS} {
+        margin: 0 4px 4px;
+        overflow: hidden;
       }`;
 
 // Floating surfaces (menus, dialogs, listboxes, tooltips) inherit `surface0`
