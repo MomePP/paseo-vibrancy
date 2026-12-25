@@ -679,9 +679,9 @@ export const CLEAR_LINES: readonly ExpectedReTableEntry[] = [
 
 const TOP_ROW_DROP = "var(--paseo-top-row-drop, 0px)";
 
-// The rest of the window's top line, which drops with the title row in card
-// mode. The two sidebar toggles are drawn over the window, not in a row, so
-// moving the rows does not move them.
+// Parts of the window's top line the stylesheet has no test id for: the
+// sidebar's row, and the two sidebar toggles, which are drawn over the window
+// rather than in a row.
 export const TOP_ROW_DROPS: readonly ExpectedReTableEntry[] = [
   {
     label: "sidebar top row drop",
@@ -770,6 +770,7 @@ const FADED_SCROLLERS = [
 const WORKSPACE_TITLE_ROW = '[data-testid="composer-dock-header"]:has([data-testid="workspace-header-title"])';
 const EXPLORER = '[data-testid="workspace-explorer-sidebar"]';
 const TITLE_SIBLINGS = '[data-testid="composer-dock-header"] ~ *';
+// Between stacked panes the separator lies flat, so its orientation is horizontal.
 const UNDER_A_STACKED_PANE = '[data-testid="workspace-split-resize-handle"]:has(> [aria-orientation="horizontal"]) + *';
 const TOP_TAB_ROW = `[data-testid="workspace-tabs-row"]:not(${EXPLORER} *, ${UNDER_A_STACKED_PANE} *)`;
 const topBar = (value: TopBar) => `:root[${TOP_BAR_ATTRIBUTE}="${value}"]`;
@@ -812,13 +813,13 @@ const TOP_BAR_CSS = `
       ${topBar("card")} ${WORKSPACE_TITLE_ROW}::before {
         bottom: calc(-2px - ${PASEO_HEADER_ROW});
       }
-      /* The top line drops on every screen, card or not, to stay level with the
-         window buttons. It drops by padding inside each row's drag surface, so
+      /* The top line drops on every screen, with a card or without, to stay level
+         with the window buttons. It drops by padding inside each row's drag surface, so
          the window can still be dragged by its top edge. */
       ${topBar("card")} {
         --paseo-top-row-drop: ${CARD_GAP};
       }
-      ${topBar("card")} [data-testid="composer-dock-header"] > div > div {
+      ${topBar("card")} :is([data-testid="composer-dock-header"], [data-testid="new-workspace-header"]) > div > div {
         padding-top: ${CARD_GAP};
       }
       /* focus mode has no title row: the tabs are the top line */
