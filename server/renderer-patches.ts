@@ -737,30 +737,32 @@ const FADED_SCROLLERS = [
   .map((id) => `[data-testid="${id}"]`)
   .join(",\n      ");
 
-// Drawn once behind a panel's header rows, so any number of rows shares one
-// shape. The title row comes first in the main panel, split or not, so what
-// hangs from it paints under the tabs and the chat that follow. Settings has
-// the same row without a workspace title.
-const TITLE_ROW = '[data-testid="composer-dock-header"]:has([data-testid="workspace-header-title"])';
+// The main panel's first row, split or not, so what hangs from it paints under
+// the tabs and the chat after it. Settings has the same row but no workspace
+// title, so it is left out.
+const WORKSPACE_TITLE_ROW = '[data-testid="composer-dock-header"]:has([data-testid="workspace-header-title"])';
 const EXPLORER = '[data-testid="workspace-explorer-sidebar"]';
 const topBar = (value: TopBar) => `:root[${TOP_BAR_ATTRIBUTE}="${value}"]`;
-/** One header row in Paseo's desktop layout (HEADER_INNER_HEIGHT, WORKSPACE_SECONDARY_HEADER_HEIGHT). */
-const HEADER_ROW = "36px";
+const PASEO_HEADER_ROW = "36px";
+/** The toolbar row nearest a tab's content, one per kind of tab that has one. */
+const LAST_TOOLBAR_ROWS = ["changes-header", "files-pane-header", "pr-pane-toolbar", "file-panel-bar", "commit-diff-header"]
+  .map((id) => `[data-testid="${id}"]`)
+  .join(", ");
 
 const TOP_BAR_CSS = `
-      ${topBar("fade")} :is(${TITLE_ROW}, ${EXPLORER})::before {
+      ${topBar("fade")} :is(${WORKSPACE_TITLE_ROW}, ${EXPLORER})::before {
         content: "";
         position: absolute;
         z-index: -1;
         inset: 0 0 auto;
         height: 168px;
         pointer-events: none;
-        /* black, by how light the theme's text is: about 43% in a dark theme
-           and 5% in a light one, whichever theme is picked */
+        /* black, by how light the theme's text is: strong in dark themes,
+           faint in light ones */
         background: oklch(from var(--colors-foreground, #fafafa) 0 0 0 / calc(l * 0.5 - 0.06));
         mask-image: linear-gradient(to bottom, #000, rgb(0 0 0 / 0.74) 26%, rgb(0 0 0 / 0.38) 55%, rgb(0 0 0 / 0.11) 80%, transparent);
       }
-      ${topBar("card")} :is(${TITLE_ROW}, ${EXPLORER})::before {
+      ${topBar("card")} :is(${WORKSPACE_TITLE_ROW}, ${EXPLORER})::before {
         content: "";
         position: absolute;
         z-index: -1;
@@ -773,17 +775,17 @@ const TOP_BAR_CSS = `
         background: var(--paseo-frost-fill);
         box-shadow: 0 2px 10px rgb(0 0 0 / 0.18);
       }
-      ${topBar("card")} ${TITLE_ROW}::before {
-        bottom: -${HEADER_ROW};
+      ${topBar("card")} ${WORKSPACE_TITLE_ROW}::before {
+        bottom: -${PASEO_HEADER_ROW};
       }
-      /* The Explorer's card ends at the open tab's last toolbar row. A hidden
-         tab stays mounted, but what is not displayed cannot be an anchor. A tab
-         with no toolbar leaves the card one row tall. */
-      ${EXPLORER} :is([data-testid="changes-header"], [data-testid="files-pane-header"]) {
+      /* The card ends at the open tab's last toolbar row. Hidden tabs stay
+         mounted, but an element that is not displayed cannot be an anchor. A
+         tab with no toolbar leaves the card one row tall. */
+      ${EXPLORER} :is(${LAST_TOOLBAR_ROWS}) {
         anchor-name: --paseo-top-bar-end;
       }
       ${topBar("card")} ${EXPLORER}::before {
-        bottom: anchor(--paseo-top-bar-end bottom, calc(100% - ${HEADER_ROW}));
+        bottom: anchor(--paseo-top-bar-end bottom, calc(100% - ${PASEO_HEADER_ROW}));
       }`;
 
 // Floating surfaces (menus, dialogs, listboxes, tooltips) inherit `surface0`

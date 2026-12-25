@@ -77,7 +77,7 @@ export const APP_APPEARANCES = ["system", "light", "dark"] as const;
 
 export type AppAppearance = (typeof APP_APPEARANCES)[number];
 
-/** What sits behind the title, tab and toolbar rows at the top of the main panel and the Explorer. */
+/** What sits behind the main panel's title and tabs, and the Explorer's tabs and toolbars. */
 export const TOP_BARS = ["fade", "card", "none"] as const;
 
 export type TopBar = (typeof TOP_BARS)[number];

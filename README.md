@@ -79,7 +79,7 @@ Applied live on that host's device, without a restart. The first build after upd
 | Blur radius | 0 - 60 | 30 | macOS only: background blur behind the window, used when Material is `none`. A Liquid Glass variant on macOS older than 26 falls back to the radius last set here. Windows' materials have a fixed blur. |
 | Tint | 0 - 100% | 85% | How much of the theme colour washes over the blur. Off with `none` on Windows, where nothing shows through. |
 | Main pane glass | on / off | on | Extends the glass behind chats and editors; off keeps the main pane solid. |
-| Top bar | Fade, Glass card, None | Fade | What sits behind the title, tab and toolbar rows of the main panel and the Explorer. Fade is a darker shade that dissolves into the panel. Glass card puts the rows on one rounded frosted card. |
+| Top bar | Fade, Glass card, None | Fade | What sits behind the main panel's title and tabs, and the Explorer's tabs and toolbars. Fade is a darker shade that dissolves into the panel. Glass card puts the rows on one rounded frosted card. |
 
 ### Better Paseo
 

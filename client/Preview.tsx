@@ -439,9 +439,9 @@ function topBarStyle(theme: PluginTheme, topBar: TopBar): CSSProperties {
 
 function ChatPane({ theme, topBar }: { theme: PluginTheme; topBar: TopBar }) {
   return (
-    <div style={{ position: "relative", display: "flex", flexDirection: "column", gap: 10, height: "100%", boxSizing: "border-box", padding: 12, fontSize: 11 }}>
-      <div style={{ position: "absolute", boxSizing: "border-box", ...topBarStyle(theme, topBar) }} />
-      <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 8, height: 28 }}>
+    <div style={{ position: "relative", isolation: "isolate", display: "flex", flexDirection: "column", gap: 10, height: "100%", boxSizing: "border-box", padding: 12, fontSize: 11 }}>
+      <div style={{ position: "absolute", zIndex: -1, boxSizing: "border-box", ...topBarStyle(theme, topBar) }} />
+      <div style={{ display: "flex", alignItems: "center", gap: 8, height: 28 }}>
         <span style={{ padding: "4px 8px", borderRadius: 5, background: mix(theme.colors.foreground, 12) }}>Chat</span>
         <span style={{ color: theme.colors.foregroundMuted }}>Diff</span>
       </div>

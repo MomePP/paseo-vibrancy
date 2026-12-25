@@ -111,7 +111,7 @@ export default function AppearanceSection({ vibrancy, theme, isWeb }: { vibrancy
         />
         <SettingsSelect
           label="Top bar"
-          hint="Behind the title, tabs and toolbars of the main panel and the Explorer"
+          hint="Behind the main panel's title and tabs, and the Explorer's tabs and toolbars"
           value={settings.topBar}
           options={TOP_BAR_OPTIONS}
           onValueChange={(topBar) => update({ topBar })}
