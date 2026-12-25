@@ -841,8 +841,8 @@ const TOP_BAR_CSS = `
       ${topBar("card")} ${WORKSPACE_TITLE_ROW} > div > div > :last-child:has([data-testid="workspace-explorer-toggle"]) {
         margin-right: 6px;
       }
-      /* Windows' and Linux's window buttons, which Paseo draws: still flush with
-         the window's corner, with their icons level with the row */
+      /* Windows' window buttons, which Paseo draws: still flush with the
+         window's corner, with their icons level with the row */
       ${topBar("card")} [data-testid="desktop-window-controls"] {
         height: calc(${PASEO_HEADER_ROW} - 1px + ${CARD_GAP});
       }
@@ -888,7 +888,7 @@ const sidebarEdge = (value: SidebarEdge) => `:root[${SIDEBAR_EDGE_ATTRIBUTE}="${
 const DOCKED = '[data-testid="wide-shell"]';
 /** The left sidebar and Settings' own: each draws its edge as its right border. */
 const LEFT_SIDEBARS = `${DOCKED} :is(:has(> [data-testid="sidebar-footer"]), [data-testid="settings-sidebar"])`;
-/** The Explorer's edge is its resize handle, filled inline; what shows on hover is a child of it. */
+/** The Explorer's edge is its resize handle's fill; what shows on hover is a child of it. */
 const EXPLORER_EDGE = '[data-testid="workspace-explorer-sidebar-resize-handle"]';
 const FADED_LINE = "linear-gradient(to bottom, transparent, var(--colors-border) 30%, var(--colors-border) 70%, transparent)";
 /** Zero at the edge, so the shade meets the main panel without a step; the stops ease it in and out. */
@@ -902,7 +902,7 @@ const SIDEBAR_EDGE_CSS = `
         border-right-color: transparent;
       }
       :is(${sidebarEdge("shade")}, ${sidebarEdge("none")}) ${EXPLORER_EDGE} {
-        background: none !important;
+        background: none;
       }
       ${sidebarEdge("shade")} {
         /* black, by how light the theme's text is, as the top bar's fade */
@@ -920,7 +920,7 @@ const SIDEBAR_EDGE_CSS = `
         border-image: ${FADED_LINE} 1;
       }
       ${sidebarEdge("ends")} ${EXPLORER_EDGE} {
-        background: ${FADED_LINE} !important;
+        background: ${FADED_LINE};
       }`;
 
 // Floating surfaces (menus, dialogs, listboxes, tooltips) inherit `surface0`
