@@ -565,6 +565,14 @@ modules under `client/`, `server/` and `shared/`, which the tests don't show.
   by `sidebar-search`: the phone layout nests it the same way in its bottom bar.
   The setting is `topBar` in code and in the file, "Panel bars" on screen: its
   card also covers `sidebar-footer` and the Commits section.
+- **Paseo sizes tabs from the panel's width, not the row's**
+  (`computeWorkspaceTabLayout`, fed `availableWidth` or `tabRailWidth`), so an
+  inset added around a tab row pushes the end of its "+" under the scroller's
+  clip: 6px of 28 in the Explorer on Windows, 4-6px in a full main row on any
+  OS (0.15.0). In card mode the empty padding after the "+" gives way first,
+  then the tabs (`FITTED_TABS`), and on Windows the Explorer's row drops its
+  right inset, since the window buttons already have their width reserved.
+  Rows that overflow drop the inline "+" and scroll as in stock.
 - **Three elements draw the sidebars' edges** (`sidebarEdge`, "Sidebar edges").
   The left sidebar's is the right border of the unnamed parent of
   `sidebar-footer`; Settings' is the border of `settings-sidebar` itself; the
