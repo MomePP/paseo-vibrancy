@@ -12,7 +12,7 @@
 
 import { ANSI_COLOURS, PALETTE_COLOURS } from "../shared/ansi.ts";
 import { UPDATE_BRIDGE_GLOBAL } from "../shared/update-bridge.ts";
-import { OPEN_FILES_IN_NEW_TAB_GLOBAL, TOP_BAR_ATTRIBUTE } from "../shared/vibrancy.ts";
+import { OPEN_FILES_IN_NEW_TAB_GLOBAL, TOP_BAR_ATTRIBUTE, TOP_BAR_CARD_GAP } from "../shared/vibrancy.ts";
 import type { TopBar } from "../shared/vibrancy.ts";
 import { PLUGIN_PATCHES } from "./plugin-patches.ts";
 import { pluginLooksCss } from "./plugin-looks-css.ts";
@@ -677,6 +677,32 @@ export const CLEAR_LINES: readonly ExpectedReTableEntry[] = [
   },
 ];
 
+const TOP_ROW_DROP = "var(--paseo-top-row-drop, 0px)";
+
+// What stays level with the main panel's title row when the card top bar drops
+// it: the sidebar's own top row, and the two sidebar toggles, which Paseo
+// draws over the window rather than in a row.
+export const TOP_ROW_DROPS: readonly ExpectedReTableEntry[] = [
+  {
+    label: "sidebar top row drop",
+    pattern: /(desktopChromeRow:\{position:"relative",)/g,
+    replacement: `$1marginTop:"${TOP_ROW_DROP}",`,
+    expect: 1,
+  },
+  {
+    label: "sidebar toggle drop",
+    pattern: /(windowSidebarToggle:\{position:"absolute",top:)1,/g,
+    replacement: `$1"calc(1px + ${TOP_ROW_DROP})",`,
+    expect: 1,
+  },
+  {
+    label: "Explorer toggle drop",
+    pattern: /(titlebarSlot:\{position:"absolute",top:)0,right:([A-Za-z_$][\w$]*\.spacing\[1\]),/g,
+    replacement: `$1"${TOP_ROW_DROP}",right:"calc("+$2+"px + ${TOP_ROW_DROP})",`,
+    expect: 1,
+  },
+];
+
 // --- terminal metrics --------------------------------------------------------
 
 // In the terminal chunk the font resolvers are reached through a module
@@ -745,6 +771,7 @@ const WORKSPACE_TITLE_ROW = '[data-testid="composer-dock-header"]:has([data-test
 const EXPLORER = '[data-testid="workspace-explorer-sidebar"]';
 const topBar = (value: TopBar) => `:root[${TOP_BAR_ATTRIBUTE}="${value}"]`;
 const PASEO_HEADER_ROW = "36px";
+const CARD_GAP = `${TOP_BAR_CARD_GAP}px`;
 /** Each kind of tab's own toolbar row. A browser tab's address row is left out: it has no test id and keeps its line. */
 const LAST_TOOLBAR_ROWS = ["changes-header", "files-pane-header", "pr-pane-toolbar", "file-panel-bar", "commit-diff-header"]
   .map((id) => `[data-testid="${id}"]`)
@@ -777,7 +804,28 @@ const TOP_BAR_CSS = `
         box-shadow: 0 2px 10px rgb(0 0 0 / 0.18);
       }
       ${topBar("card")} ${WORKSPACE_TITLE_ROW}::before {
-        bottom: -${PASEO_HEADER_ROW};
+        bottom: calc(-2px - ${PASEO_HEADER_ROW});
+      }
+      /* Paseo sets its rows closer to the panel's edges than the card, so the
+         tabs and buttons met its border. These margins leave ${CARD_GAP} from the
+         card to whatever is nearest on each side. */
+      ${topBar("card")} {
+        --paseo-top-row-drop: ${CARD_GAP};
+      }
+      ${topBar("card")} ${WORKSPACE_TITLE_ROW} > div {
+        margin: ${CARD_GAP} -2px 0 4px;
+      }
+      ${topBar("card")} [data-testid="workspace-tabs-row"]:not(${EXPLORER} *) {
+        margin: 0 5px ${CARD_GAP} 4px;
+      }
+      ${topBar("card")} ${EXPLORER} > div:first-child {
+        margin: ${CARD_GAP} ${CARD_GAP} 0 4px;
+      }
+      ${topBar("card")} ${EXPLORER} :is([data-testid="changes-repository-header"], ${LAST_TOOLBAR_ROWS}) {
+        margin-inline: 4px 5px;
+      }
+      ${topBar("card")} ${EXPLORER} :is(${LAST_TOOLBAR_ROWS}) {
+        margin-bottom: 4px;
       }
       /* The card ends at the open tab's last toolbar row. Hidden tabs stay
          mounted, but an element that is not displayed cannot be an anchor. A
@@ -786,7 +834,7 @@ const TOP_BAR_CSS = `
         anchor-name: --paseo-top-bar-end;
       }
       ${topBar("card")} ${EXPLORER}::before {
-        bottom: anchor(--paseo-top-bar-end bottom, calc(100% - ${PASEO_HEADER_ROW}));
+        bottom: anchor(--paseo-top-bar-end bottom, calc(100% - ${PASEO_HEADER_ROW} - ${CARD_GAP} - 2px));
       }`;
 
 // Floating surfaces (menus, dialogs, listboxes, tooltips) inherit `surface0`
@@ -905,6 +953,7 @@ export const SOLID_BACKDROP_SVG = `
 // patch rewrite (anchor, replacement, or constant) should change the
 // fingerprint the same way a Ghostty-derived term value does.
 export const BUILD_TABLES = {
+  TOP_ROW_DROPS,
   CLEAR_LINES,
   RENDERER_PATCHES,
   NAVIGATOR_BACKDROP,

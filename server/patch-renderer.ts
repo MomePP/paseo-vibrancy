@@ -48,6 +48,7 @@ import {
   TERMINAL_DAEMON_BACKGROUND,
   TERMINAL_METRICS,
   TERMINAL_METRICS_SYNC,
+  TOP_ROW_DROPS,
   UPDATE_BRIDGE_PREFIX,
   WINDOW_CHROME_PAYLOAD,
 } from "./renderer-patches.ts";
@@ -182,7 +183,7 @@ export function patchRenderer(src: string, term: TermMetrics): { src: string; no
     DIFF_SCROLL_CLEAR.replacement,
     DIFF_SCROLL_CLEAR.expect,
   );
-  for (const { label, pattern, replacement, expect } of [...GLASS_SURFACES, ...CLEAR_LINES]) {
+  for (const { label, pattern, replacement, expect } of [...GLASS_SURFACES, ...CLEAR_LINES, ...TOP_ROW_DROPS]) {
     patcher.replaceRe(label, pattern, replacement, expect);
   }
   patcher.replaceRe(INK_SURFACE0.label, INK_SURFACE0.pattern, INK_SURFACE0.replacement, INK_SURFACE0.expect);

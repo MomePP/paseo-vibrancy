@@ -7,6 +7,7 @@ import {
   OPEN_FILES_IN_NEW_TAB_GLOBAL,
   TOP_BARS,
   TOP_BAR_ATTRIBUTE,
+  TOP_BAR_CARD_GAP,
   WINDOWS_MATERIALS,
 } from "../shared/vibrancy.ts";
 
@@ -206,6 +207,27 @@ try {
 
   applyAppearance();
 
+  // Paseo places macOS's window buttons itself, level with its top row; the
+  // card style drops that row. Its placement is kept so either can change.
+  var placeWindowButtons = new WeakMap();
+
+  function dropWindowButtons(win) {
+    if (IS_WINDOWS || !win || typeof win.setWindowButtonPosition !== "function") {
+      return;
+    }
+    var setPosition = win.setWindowButtonPosition.bind(win);
+    var stock = win.getWindowButtonPosition();
+    var place = function () {
+      setPosition(stock && current.topBar === "card" ? { x: stock.x, y: stock.y + ${TOP_BAR_CARD_GAP} } : stock);
+    };
+    win.setWindowButtonPosition = function (position) {
+      stock = position;
+      place();
+    };
+    placeWindowButtons.set(win, place);
+    place();
+  }
+
   function apply(win) {
     if (IS_WINDOWS) {
       if (win && typeof win.setBackgroundMaterial === "function") {
@@ -285,6 +307,7 @@ try {
 
   app.on("browser-window-created", function (_event, win) {
     apply(win);
+    dropWindowButtons(win);
     // Paseo creates its main window with show: false and shows it on
     // ready-to-show; an NSWindow that has never been ordered on screen
     // has no window-server number yet, so the blur call issued above
@@ -376,6 +399,10 @@ try {
         BrowserWindow.getAllWindows().forEach(function (win) {
           apply(win);
           applyRenderer(win);
+          var place = placeWindowButtons.get(win);
+          if (place) {
+            place();
+          }
         });
       }, 50);
     });
