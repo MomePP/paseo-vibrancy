@@ -548,6 +548,11 @@ modules under `client/`, `server/` and `shared/`, which the tests don't show.
   the difference is invisible. Anything sticky at a faded edge fades with it:
   the diff (sticky file header) gets no fade, and better-paseo's table copy
   button (`table-sticky-corner`) sticks below the chat's.
+- **A tab row that overflows fades by the same mask, sideways.** Stock lays an
+  SVG gradient in `surface0` over each end (`HorizontalScrollBoundaryShades`),
+  which `INK_SURFACE0` turns into opaque `surface1`: a dark block on glass, in
+  every Panel bars style. The composer's pills (`composer-track-scroll-shade`)
+  still have it: a mask there would stop their own blur.
 - **The card top bar moves Paseo's top row.** Stock rows are 36px with 28px
   tabs, 2-4px from the panel's edges, so no card fits around them. In card
   mode everything on the top line drops by `TOP_BAR_CARD_GAP` (6), on every
