@@ -427,10 +427,11 @@ export const SURFACE_PATCHES: ExpectedReTableEntry[] = [
     expect: 2,
   },
   {
+    // The dark factory reads surface1, the light one surface0.
     label: "workspace pane background",
-    pattern: /surfaceWorkspace:([A-Za-z_$][\w$]*)\.surface1,surfaceSegmentThumb:/g,
-    replacement: "surfaceWorkspace:__paseoAlpha($1.surface1,0.0),surfaceSegmentThumb:",
-    expect: 1,
+    pattern: /surfaceWorkspace:([A-Za-z_$][\w$]*\.surface[01]),surfaceSegmentThumb:/g,
+    replacement: "surfaceWorkspace:__paseoAlpha($1,0.0),surfaceSegmentThumb:",
+    expect: 2,
   },
 ];
 

@@ -651,6 +651,10 @@ modules under `client/`, `server/` and `shared/`, which the tests don't show.
   and fixed builds of 0.20.0 over CDP: the pane reads `rgba(30, 33, 32, 0)`,
   the focused tab `rgba(67, 70, 69, 0.8)`, a hovered project row
   `rgba(255, 255, 255, 0.08)`, and no large opaque surface remains.
+  Those checks were in dark mode only: the light factory sets
+  `surfaceWorkspace` from `surface0`, not `surface1`, so the pane and the
+  Explorer stayed solid white in light mode until 0.13.0. A surface patch must
+  hit both factories (`expect: 2`), and a new Paseo is checked in both modes.
 - **Idle frame rate is Paseo's own.** Paseo 0.19 runs the status ring, synced
   loader and tool-call shimmer as Web Animations stepped on a shared 30
   frames/s grid (`INDICATOR_STEP_MS`, upstream #11456, #11474, #11564), and
