@@ -776,6 +776,7 @@ const TOP_TAB_ROW = `[data-testid="workspace-tabs-row"]:not(${EXPLORER} *, ${UND
 const topBar = (value: TopBar) => `:root[${TOP_BAR_ATTRIBUTE}="${value}"]`;
 /** Paseo keeps the "+" inside this scroller only while the tabs fit, so this matches fitted rows only. */
 const FITTED_TABS = '[data-testid="workspace-tabs-scroll"]:has([data-testid="workspace-new-tab-button"])';
+const SCROLLING_TABS = '[data-testid="workspace-tabs-scroll"]:not(:has([data-testid="workspace-new-tab-button"]))';
 const PASEO_HEADER_ROW = "36px";
 const CARD_GAP = `${TOP_BAR_CARD_GAP}px`;
 /** Each kind of tab's own toolbar row. A browser tab's address row is left out: it has no test id and keeps its line. */
@@ -1043,26 +1044,37 @@ export const FLOATING_SURFACES_CSS = `
          clear here, so these fade by a mask instead. A list too short to
          scroll has no active scroll timeline, so the 0px initial values leave
          it unfaded. */
-      @property --paseo-scroll-fade-top {
+      @property --paseo-scroll-fade-start {
         syntax: "<length>";
         inherits: false;
         initial-value: 0px;
       }
-      @property --paseo-scroll-fade-bottom {
+      @property --paseo-scroll-fade-end {
         syntax: "<length>";
         inherits: false;
         initial-value: 0px;
       }
-      @keyframes paseo-scroll-fade-top {
-        to { --paseo-scroll-fade-top: ${SCROLL_FADE}; }
+      @keyframes paseo-scroll-fade-start {
+        to { --paseo-scroll-fade-start: ${SCROLL_FADE}; }
       }
-      @keyframes paseo-scroll-fade-bottom {
-        from { --paseo-scroll-fade-bottom: ${SCROLL_FADE}; }
+      @keyframes paseo-scroll-fade-end {
+        from { --paseo-scroll-fade-end: ${SCROLL_FADE}; }
       }
       ${FADED_SCROLLERS} {
-        mask-image: linear-gradient(to bottom, transparent, #000 var(--paseo-scroll-fade-top), #000 calc(100% - var(--paseo-scroll-fade-bottom)), transparent);
-        animation: paseo-scroll-fade-top linear both, paseo-scroll-fade-bottom linear both;
+        mask-image: linear-gradient(to bottom, transparent, #000 var(--paseo-scroll-fade-start), #000 calc(100% - var(--paseo-scroll-fade-end)), transparent);
+        animation: paseo-scroll-fade-start linear both, paseo-scroll-fade-end linear both;
         animation-timeline: scroll(self);
+        animation-range: 0 ${SCROLL_FADE}, calc(100% - ${SCROLL_FADE}) 100%;
+      }
+      /* Tabs too many for their row fade by the same mask, sideways: Paseo's own
+         shades are surface0, which shows as opaque surface1 on glass. */
+      [data-testid^="workspace-tabs-scroll-shade-"] {
+        display: none;
+      }
+      ${SCROLLING_TABS} {
+        mask-image: linear-gradient(to right, transparent, #000 var(--paseo-scroll-fade-start), #000 calc(100% - var(--paseo-scroll-fade-end)), transparent);
+        animation: paseo-scroll-fade-start linear both, paseo-scroll-fade-end linear both;
+        animation-timeline: scroll(self inline);
         animation-range: 0 ${SCROLL_FADE}, calc(100% - ${SCROLL_FADE}) 100%;
       }
       /* The chat's mask hides the window tint from the backdrop-filter of the

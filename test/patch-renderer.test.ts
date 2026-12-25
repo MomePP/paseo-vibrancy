@@ -677,6 +677,19 @@ test("a sidebar row fades its title and hides its counts under every control Pas
   }
 });
 
+test("tabs that overflow their row fade at its ends instead of under Paseo's opaque shades, and tabs that fit do not", () => {
+  const body = (selector: string) => floatingSurfaceRules().find(([s]) => s === selector)?.[1] ?? "";
+  assert.match(body('[data-testid^="workspace-tabs-scroll-shade-"]'), /display: none;/);
+  const scrolling = body('[data-testid="workspace-tabs-scroll"]:not(:has([data-testid="workspace-new-tab-button"]))');
+  assert.match(scrolling, /mask-image: linear-gradient\(to right,/);
+  // the shorthand resets the timeline and the range, so they come after it
+  assert.match(scrolling, /animation: [^;]*fade-start[^;]*fade-end[^;]*;\s*animation-timeline: scroll\(self inline\);\s*animation-range: /);
+  const { html } = patchIndexHtml("<head></head><body></body>", "0");
+  for (const [name] of html.matchAll(/--paseo-scroll-fade-\w+/g)) {
+    assert.ok(html.includes(`@property ${name} {`) && html.includes(`@keyframes ${name.slice(2)} {`), `${name} is animated`);
+  }
+});
+
 test("the card's tabs give up its insets, and the \"+\" after them keeps its width", () => {
   const fitted = ':root[data-pv-top-bar="card"] [data-testid="workspace-tabs-scroll"]:has([data-testid="workspace-new-tab-button"])';
   const body = (selector: string) => floatingSurfaceRules().find(([s]) => s === selector)?.[1] ?? "";
