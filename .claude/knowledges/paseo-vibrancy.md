@@ -556,8 +556,12 @@ modules under `client/`, `server/` and `shared/`, which the tests don't show.
   and focus mode's tabs drop by padding inside their drag surface: a margin
   outside it leaves a band the window cannot be dragged by. The sidebar's row
   and both sidebar toggles (overlays, not in a row) drop by `TOP_ROW_DROPS`.
-  Windows' own buttons stay flush with the top, as on any Windows app. Add
-  anything new on that line to one of these. Do not select the sidebar's row
+  Windows' and Linux's window buttons (`desktop-window-controls`, drawn by
+  Paseo) stay flush with the corner and grow by the gap, so only their icons
+  drop. There the title row also holds both sidebar toggles. To see that layout
+  on a Mac, make `getDesktopWindowChromeMode` return `"custom-windows"` in a
+  test copy's bundle.
+  Add anything new on the top line to one of these. Do not select the sidebar's row
   by `sidebar-search`: the phone layout nests it the same way in its bottom bar.
   The setting is `topBar` in code and in the file, "Panel bars" on screen: its
   card also covers `sidebar-footer` and the Commits section.

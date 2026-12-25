@@ -833,6 +833,22 @@ const TOP_BAR_CSS = `
       ${topBar("card")} ${WORKSPACE_TITLE_ROW} > div > div > :last-child {
         margin: 0 -2px 0 4px;
       }
+      /* without macOS's window buttons, the sidebar toggles are in this row,
+         pulled 8px past its padding */
+      ${topBar("card")} ${WORKSPACE_TITLE_ROW} > div > div > :last-child:has([data-testid="menu-button"]) {
+        margin-left: 6px;
+      }
+      ${topBar("card")} ${WORKSPACE_TITLE_ROW} > div > div > :last-child:has([data-testid="workspace-explorer-toggle"]) {
+        margin-right: 6px;
+      }
+      /* Windows' and Linux's window buttons, which Paseo draws: still flush with
+         the window's corner, with their icons level with the row */
+      ${topBar("card")} [data-testid="desktop-window-controls"] {
+        height: calc(${PASEO_HEADER_ROW} - 1px + ${CARD_GAP});
+      }
+      ${topBar("card")} [data-testid="desktop-window-controls"] > * > * {
+        padding-top: ${CARD_GAP};
+      }
       ${topBar("card")} ${TITLE_SIBLINGS} ${TOP_TAB_ROW} {
         margin: 0 5px ${CARD_GAP} 4px;
       }
