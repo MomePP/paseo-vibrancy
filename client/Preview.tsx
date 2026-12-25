@@ -186,7 +186,7 @@ function GlassWindow({
         </div>
         <div style={{ flex: 1, display: "flex", minHeight: 0 }}>
           {showSidebar && (
-            <div style={{ width: "32%", padding: "2px 6px", borderRight: `1px solid ${hairline}`, fontSize: 11 }}>
+            <div style={{ display: "flex", flexDirection: "column", width: "32%", padding: "2px 6px 6px", borderRight: `1px solid ${hairline}`, fontSize: 11 }}>
               {PROJECTS.map((name, index) => (
                 <div
                   key={name}
@@ -203,6 +203,9 @@ function GlassWindow({
                   {name}
                 </div>
               ))}
+              <div style={{ marginTop: "auto", padding: 8, ...(settings.topBar === "card" ? cardSurface(theme) : null) }}>
+                <div style={skeletonLine(theme, "60%")} />
+              </div>
             </div>
           )}
           <div style={{ flex: 1, minWidth: 0, background: settings.paneGlass ? "transparent" : theme.colors.surface1 }}>
@@ -420,6 +423,12 @@ function GenuiPane({ theme, look }: { theme: PluginTheme; look: PartLooks }) {
   );
 }
 
+const cardSurface = (theme: PluginTheme): CSSProperties => ({
+  borderRadius: 8,
+  background: mix(theme.colors.surface2, 35),
+  border: `1px solid ${mix(theme.colors.foreground, 10)}`,
+});
+
 /** The sample's row of window buttons, 9px tall with 9px of padding; Paseo's own panels start above theirs. */
 const WINDOW_BUTTONS_ROW = 27;
 
@@ -431,9 +440,7 @@ function topBarStyle(theme: PluginTheme, topBar: TopBar): CSSProperties {
       return {
         inset: "4px 4px auto",
         height: 44,
-        borderRadius: 8,
-        background: mix(theme.colors.surface2, 35),
-        border: `1px solid ${mix(theme.colors.foreground, 10)}`,
+        ...cardSurface(theme),
       };
     case "none":
       return { display: "none" };

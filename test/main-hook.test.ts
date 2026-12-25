@@ -522,6 +522,28 @@ test("renderer: the top bar follows the file in open windows; an unknown one is 
   assert.equal(pageAfter(win).attributes["data-pv-top-bar"], "card", "timed out after 2s waiting for the settings watcher");
 });
 
+test("macOS: the card top bar drops the window buttons, and any other puts them back where Paseo last set them", async (t) => {
+  const { dir, watchers } = settingsDir(t);
+  const file = join(dir, "paseo-vibrancy.json");
+  writeFileSync(file, JSON.stringify({ topBar: "card" }));
+  const sandbox = loadPvJs(dir, watchers);
+  let buttons = { x: 16, y: 14 };
+  const win = Object.assign(makeWindow(), {
+    getWindowButtonPosition: () => buttons,
+    setWindowButtonPosition: (position: { x: number; y: number }) => {
+      buttons = position;
+    },
+  });
+  sandbox.fireBrowserWindowCreated(win);
+  assert.deepEqual({ ...buttons }, { x: 16, y: 20 });
+
+  win.setWindowButtonPosition({ x: 16, y: 10 });
+  assert.deepEqual({ ...buttons }, { x: 16, y: 16 });
+
+  await writeUntil(file, JSON.stringify({ topBar: "fade" }), () => buttons.y === 10);
+  assert.deepEqual({ ...buttons }, { x: 16, y: 10 });
+});
+
 test("renderer: pane glass off uses the surface1 token; no settings file gives the defaults", (t) => {
   const { dir, watchers } = settingsDir(t);
   const empty = settingsDir(t);

@@ -12,7 +12,7 @@
 
 import { ANSI_COLOURS, PALETTE_COLOURS } from "../shared/ansi.ts";
 import { UPDATE_BRIDGE_GLOBAL } from "../shared/update-bridge.ts";
-import { OPEN_FILES_IN_NEW_TAB_GLOBAL, TOP_BAR_ATTRIBUTE } from "../shared/vibrancy.ts";
+import { OPEN_FILES_IN_NEW_TAB_GLOBAL, TOP_BAR_ATTRIBUTE, TOP_BAR_CARD_GAP } from "../shared/vibrancy.ts";
 import type { TopBar } from "../shared/vibrancy.ts";
 import { PLUGIN_PATCHES } from "./plugin-patches.ts";
 import { pluginLooksCss } from "./plugin-looks-css.ts";
@@ -677,6 +677,32 @@ export const CLEAR_LINES: readonly ExpectedReTableEntry[] = [
   },
 ];
 
+const TOP_ROW_DROP = "var(--paseo-top-row-drop, 0px)";
+
+// Parts of the window's top line the stylesheet has no test id for: the
+// sidebar's row, and the two sidebar toggles, which are drawn over the window
+// rather than in a row.
+export const TOP_ROW_DROPS: readonly ExpectedReTableEntry[] = [
+  {
+    label: "sidebar top row drop",
+    pattern: /(desktopChromeRow:\{position:"relative",height:)([^{},]+\.HEADER_INNER_HEIGHT),/g,
+    replacement: `$1"calc("+$2+"px + ${TOP_ROW_DROP})",paddingTop:"${TOP_ROW_DROP}",`,
+    expect: 1,
+  },
+  {
+    label: "sidebar toggle drop",
+    pattern: /(windowSidebarToggle:\{position:"absolute",top:)1,/g,
+    replacement: `$1"calc(1px + ${TOP_ROW_DROP})",`,
+    expect: 1,
+  },
+  {
+    label: "Explorer toggle drop",
+    pattern: /(titlebarSlot:\{position:"absolute",top:)0,right:([A-Za-z_$][\w$]*\.spacing\[1\]),/g,
+    replacement: `$1"${TOP_ROW_DROP}",right:"calc("+$2+"px + ${TOP_ROW_DROP})",`,
+    expect: 1,
+  },
+];
+
 // --- terminal metrics --------------------------------------------------------
 
 // In the terminal chunk the font resolvers are reached through a module
@@ -743,12 +769,23 @@ const FADED_SCROLLERS = [
 // title, so it is left out.
 const WORKSPACE_TITLE_ROW = '[data-testid="composer-dock-header"]:has([data-testid="workspace-header-title"])';
 const EXPLORER = '[data-testid="workspace-explorer-sidebar"]';
+const TITLE_SIBLINGS = '[data-testid="composer-dock-header"] ~ *';
+// Between stacked panes the separator lies flat, so its orientation is horizontal.
+const UNDER_A_STACKED_PANE = '[data-testid="workspace-split-resize-handle"]:has(> [aria-orientation="horizontal"]) + *';
+const TOP_TAB_ROW = `[data-testid="workspace-tabs-row"]:not(${EXPLORER} *, ${UNDER_A_STACKED_PANE} *)`;
 const topBar = (value: TopBar) => `:root[${TOP_BAR_ATTRIBUTE}="${value}"]`;
 const PASEO_HEADER_ROW = "36px";
+const CARD_GAP = `${TOP_BAR_CARD_GAP}px`;
 /** Each kind of tab's own toolbar row. A browser tab's address row is left out: it has no test id and keeps its line. */
 const LAST_TOOLBAR_ROWS = ["changes-header", "files-pane-header", "pr-pane-toolbar", "file-panel-bar", "commit-diff-header"]
   .map((id) => `[data-testid="${id}"]`)
   .join(", ");
+
+const COMMITS = 'div:has(> [data-testid="commits-section-header"])';
+const CARD_SURFACE = `border: 1px solid var(--colors-border-accent);
+        border-radius: 12px;
+        background: var(--paseo-frost-fill);
+        box-shadow: 0 2px 10px rgb(0 0 0 / 0.18);`;
 
 const TOP_BAR_CSS = `
       ${topBar("fade")} :is(${WORKSPACE_TITLE_ROW}, ${EXPLORER})::before {
@@ -771,13 +808,41 @@ const TOP_BAR_CSS = `
         left: 4px;
         right: 4px;
         pointer-events: none;
-        border: 1px solid var(--colors-border-accent);
-        border-radius: 12px;
-        background: var(--paseo-frost-fill);
-        box-shadow: 0 2px 10px rgb(0 0 0 / 0.18);
+        ${CARD_SURFACE}
       }
       ${topBar("card")} ${WORKSPACE_TITLE_ROW}::before {
-        bottom: -${PASEO_HEADER_ROW};
+        bottom: calc(-2px - ${PASEO_HEADER_ROW});
+      }
+      /* The top line drops on every screen, with a card or without, to stay level
+         with the window buttons. It drops by padding inside each row's drag surface, so
+         the window can still be dragged by its top edge. */
+      ${topBar("card")} {
+        --paseo-top-row-drop: ${CARD_GAP};
+      }
+      ${topBar("card")} :is([data-testid="composer-dock-header"], [data-testid="new-workspace-header"]) > div > div:has(> [data-window-drag-region]) {
+        padding-top: ${CARD_GAP};
+      }
+      /* focus mode has no title row: the tabs are the top line */
+      ${topBar("card")} ${TOP_TAB_ROW}:not(${TITLE_SIBLINGS} *) {
+        height: calc(${PASEO_HEADER_ROW} + ${CARD_GAP});
+        padding-top: ${CARD_GAP};
+      }
+      /* These bring the nearest tab or button on each side to ${CARD_GAP} from the
+         card. They differ because Paseo pads each row differently. */
+      ${topBar("card")} ${WORKSPACE_TITLE_ROW} > div > div > :last-child {
+        margin: 0 -2px 0 4px;
+      }
+      ${topBar("card")} ${TITLE_SIBLINGS} ${TOP_TAB_ROW} {
+        margin: 0 5px ${CARD_GAP} 4px;
+      }
+      ${topBar("card")} ${EXPLORER} > div:first-child {
+        padding: ${CARD_GAP} ${CARD_GAP} 0 4px;
+      }
+      ${topBar("card")} ${EXPLORER} :is([data-testid="changes-repository-header"], ${LAST_TOOLBAR_ROWS}) {
+        margin-inline: 4px 5px;
+      }
+      ${topBar("card")} ${EXPLORER} :is(${LAST_TOOLBAR_ROWS}) {
+        margin-bottom: 4px;
       }
       /* The card ends at the open tab's last toolbar row. Hidden tabs stay
          mounted, but an element that is not displayed cannot be an anchor. A
@@ -786,7 +851,19 @@ const TOP_BAR_CSS = `
         anchor-name: --paseo-top-bar-end;
       }
       ${topBar("card")} ${EXPLORER}::before {
-        bottom: anchor(--paseo-top-bar-end bottom, calc(100% - ${PASEO_HEADER_ROW}));
+        bottom: anchor(--paseo-top-bar-end bottom, calc(100% - ${PASEO_HEADER_ROW} - ${CARD_GAP} - 2px));
+      }
+      ${topBar("card")} :is([data-testid="sidebar-footer"], ${COMMITS}) {
+        ${CARD_SURFACE}
+      }
+      /* in line with the workspace rows and better-paseo's tasks card */
+      ${topBar("card")} [data-testid="sidebar-footer"] {
+        margin: 0 8px 8px;
+      }
+      /* in line with the Explorer's top card; its rows are clipped to the corners */
+      ${topBar("card")} ${COMMITS} {
+        margin: 0 4px 4px;
+        overflow: hidden;
       }`;
 
 // Floating surfaces (menus, dialogs, listboxes, tooltips) inherit `surface0`
@@ -905,6 +982,7 @@ export const SOLID_BACKDROP_SVG = `
 // patch rewrite (anchor, replacement, or constant) should change the
 // fingerprint the same way a Ghostty-derived term value does.
 export const BUILD_TABLES = {
+  TOP_ROW_DROPS,
   CLEAR_LINES,
   RENDERER_PATCHES,
   NAVIGATOR_BACKDROP,

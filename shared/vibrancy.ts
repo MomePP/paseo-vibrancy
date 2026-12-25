@@ -77,13 +77,20 @@ export const APP_APPEARANCES = ["system", "light", "dark"] as const;
 
 export type AppAppearance = (typeof APP_APPEARANCES)[number];
 
-/** What sits behind the main panel's title and tabs, and the Explorer's tabs and toolbars. */
+/** What sits behind the main panel's title and tabs, and the Explorer's tabs and toolbars. "card" also covers the sidebar's footer and Commits. */
 export const TOP_BARS = ["fade", "card", "none"] as const;
 
 export type TopBar = (typeof TOP_BARS)[number];
 
 /** On `<html>`: the chosen top bar, which the build's stylesheet reads. */
 export const TOP_BAR_ATTRIBUTE = "data-pv-top-bar";
+
+/**
+ * The space the "card" top bar keeps around its rows, in px. The top row, and
+ * the window buttons level with it, drop by as much. It also nests the
+ * corners: 16 for the window, 12 for the card, 6 for the tabs on it.
+ */
+export const TOP_BAR_CARD_GAP = 6;
 
 const CURSOR_STYLES = ["bar", "block", "underline"] as const;
 const ANSI_PALETTES = ["oxocarbon", "paseo"] as const;
