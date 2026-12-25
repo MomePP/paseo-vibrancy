@@ -550,10 +550,13 @@ modules under `client/`, `server/` and `shared/`, which the tests don't show.
   button (`table-sticky-corner`) sticks below the chat's.
 - **The card top bar moves Paseo's top row.** Stock rows are 36px with 28px
   tabs, 2-4px from the panel's edges, so no card fits around them. In card
-  mode everything on the top line drops by `TOP_BAR_CARD_GAP` (6): the title
-  row and the Explorer's tabs by margins, the sidebar's row and both sidebar
-  toggles (overlays, not in a row) by `TOP_ROW_DROPS`, and macOS's window
-  buttons by a wrapper around `setWindowButtonPosition` in `pv.js`. Add
+  mode everything on the top line drops by `TOP_BAR_CARD_GAP` (6), on every
+  screen, since `pv.js` moves macOS's window buttons without knowing which one
+  shows (it wraps `setWindowButtonPosition`). Title rows, the Explorer's tabs
+  and focus mode's tabs drop by padding inside their drag surface: a margin
+  outside it leaves a band the window cannot be dragged by. The sidebar's row
+  and both sidebar toggles (overlays, not in a row) drop by `TOP_ROW_DROPS`.
+  Windows' own buttons stay flush with the top, as on any Windows app. Add
   anything new on that line to one of these. Do not select the sidebar's row
   by `sidebar-search`: the phone layout nests it the same way in its bottom bar.
 - **RPC names must be lowercase** — see above; `defineRpc` throws otherwise.

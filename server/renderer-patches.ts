@@ -679,14 +679,14 @@ export const CLEAR_LINES: readonly ExpectedReTableEntry[] = [
 
 const TOP_ROW_DROP = "var(--paseo-top-row-drop, 0px)";
 
-// What stays level with the main panel's title row when the card top bar drops
-// it: the sidebar's own top row, and the two sidebar toggles, which Paseo
-// draws over the window rather than in a row.
+// The rest of the window's top line, which drops with the title row in card
+// mode. The two sidebar toggles are drawn over the window, not in a row, so
+// moving the rows does not move them.
 export const TOP_ROW_DROPS: readonly ExpectedReTableEntry[] = [
   {
     label: "sidebar top row drop",
-    pattern: /(desktopChromeRow:\{position:"relative",)/g,
-    replacement: `$1marginTop:"${TOP_ROW_DROP}",`,
+    pattern: /(desktopChromeRow:\{position:"relative",height:)([^{},]+\.HEADER_INNER_HEIGHT),/g,
+    replacement: `$1"calc("+$2+"px + ${TOP_ROW_DROP})",paddingTop:"${TOP_ROW_DROP}",`,
     expect: 1,
   },
   {
@@ -769,6 +769,9 @@ const FADED_SCROLLERS = [
 // title, so it is left out.
 const WORKSPACE_TITLE_ROW = '[data-testid="composer-dock-header"]:has([data-testid="workspace-header-title"])';
 const EXPLORER = '[data-testid="workspace-explorer-sidebar"]';
+const TITLE_SIBLINGS = '[data-testid="composer-dock-header"] ~ *';
+const UNDER_A_STACKED_PANE = '[data-testid="workspace-split-resize-handle"]:has(> [aria-orientation="horizontal"]) + *';
+const TOP_TAB_ROW = `[data-testid="workspace-tabs-row"]:not(${EXPLORER} *, ${UNDER_A_STACKED_PANE} *)`;
 const topBar = (value: TopBar) => `:root[${TOP_BAR_ATTRIBUTE}="${value}"]`;
 const PASEO_HEADER_ROW = "36px";
 const CARD_GAP = `${TOP_BAR_CARD_GAP}px`;
@@ -806,20 +809,30 @@ const TOP_BAR_CSS = `
       ${topBar("card")} ${WORKSPACE_TITLE_ROW}::before {
         bottom: calc(-2px - ${PASEO_HEADER_ROW});
       }
-      /* Paseo sets its rows closer to the panel's edges than the card, so the
-         tabs and buttons met its border. These margins leave ${CARD_GAP} from the
-         card to whatever is nearest on each side. */
+      /* The top line drops on every screen, card or not, to stay level with the
+         window buttons. It drops by padding inside each row's drag surface, so
+         the window can still be dragged by its top edge. */
       ${topBar("card")} {
         --paseo-top-row-drop: ${CARD_GAP};
       }
-      ${topBar("card")} ${WORKSPACE_TITLE_ROW} > div {
-        margin: ${CARD_GAP} -2px 0 4px;
+      ${topBar("card")} [data-testid="composer-dock-header"] > div > div {
+        padding-top: ${CARD_GAP};
       }
-      ${topBar("card")} [data-testid="workspace-tabs-row"]:not(${EXPLORER} *) {
+      /* focus mode has no title row: the tabs are the top line */
+      ${topBar("card")} ${TOP_TAB_ROW}:not(${TITLE_SIBLINGS} *) {
+        height: calc(${PASEO_HEADER_ROW} + ${CARD_GAP});
+        padding-top: ${CARD_GAP};
+      }
+      /* These bring the nearest tab or button on each side to ${CARD_GAP} from the
+         card. They differ because Paseo pads each row differently. */
+      ${topBar("card")} ${WORKSPACE_TITLE_ROW} > div > div > :last-child {
+        margin: 0 -2px 0 4px;
+      }
+      ${topBar("card")} ${TITLE_SIBLINGS} ${TOP_TAB_ROW} {
         margin: 0 5px ${CARD_GAP} 4px;
       }
       ${topBar("card")} ${EXPLORER} > div:first-child {
-        margin: ${CARD_GAP} ${CARD_GAP} 0 4px;
+        padding: ${CARD_GAP} ${CARD_GAP} 0 4px;
       }
       ${topBar("card")} ${EXPLORER} :is([data-testid="changes-repository-header"], ${LAST_TOOLBAR_ROWS}) {
         margin-inline: 4px 5px;

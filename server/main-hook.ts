@@ -207,8 +207,8 @@ try {
 
   applyAppearance();
 
-  // Paseo places macOS's window buttons itself, level with its top row; the
-  // card style drops that row. Its placement is kept so either can change.
+  // Paseo sets the position of macOS's window buttons itself, level with its
+  // top row, so its setter is wrapped to drop them with that row in card mode.
   var placeWindowButtons = new WeakMap();
 
   function dropWindowButtons(win) {
