@@ -420,10 +420,13 @@ function GenuiPane({ theme, look }: { theme: PluginTheme; look: PartLooks }) {
   );
 }
 
+/** The sample's row of window buttons, 9px tall with 9px of padding; Paseo's own panels start above theirs. */
+const WINDOW_BUTTONS_ROW = 27;
+
 function topBarStyle(theme: PluginTheme, topBar: TopBar): CSSProperties {
   switch (topBar) {
     case "fade":
-      return { inset: "0 0 auto", height: 96, background: `linear-gradient(to bottom, rgba(0, 0, 0, ${isLightTheme(theme) ? 0.05 : 0.43}), transparent)` };
+      return { inset: `-${WINDOW_BUTTONS_ROW}px 0 auto`, height: 110, background: `linear-gradient(to bottom, rgba(0, 0, 0, ${isLightTheme(theme) ? 0.05 : 0.43}), transparent)` };
     case "card":
       return {
         inset: "4px 4px auto",
