@@ -47,6 +47,7 @@ test("writeSettings then readSettings round-trips", () => {
       openFilesInNewTab: false,
       webHidChooser: false,
       appearance: "dark" as const,
+      topBar: "card" as const,
       terminal: { ...TERMINAL_DEFAULTS, cursorStyle: "block" as const, paddingLeft: 3 },
       plugins: {
         ...PLUGIN_LOOK_DEFAULTS,
@@ -453,6 +454,7 @@ test("getSettings/setSettings round-trip through the handlers", async () => {
       openFilesInNewTab: false,
       webHidChooser: false,
       appearance: "light" as const,
+      topBar: "none" as const,
       terminal: { ...TERMINAL_DEFAULTS, ansi: "paseo" as const, fontSize: null },
       plugins: {
         ...PLUGIN_LOOK_DEFAULTS,

@@ -25,6 +25,7 @@ Paseo's window is opaque, and Electron gives plugins no way to change that. Pase
 - **Self-updating**: checks Paseo's GitHub releases, verifies each download (against Paseo's Developer ID signature on macOS, against GitHub's checksum on Windows), and rebuilds the copy.
 - **Glass all the way through**: selected rows and tabs, hover states, menus, dialogs, tooltips, toasts and the diff view are translucent and blurred instead of opaque slabs. Your messages, the composer, its autocomplete and chips, and expanded tool calls share one frosted fill.
 - **Workspace labels on their own line**: label chips sit under the branch in the sidebar instead of squeezing it.
+- **Soft edges instead of lines**: the lines under the header rows are gone. The chat, the workspace list, the Files and Changes trees and Settings fade out at an edge while there is more to scroll.
 - **Readable workspace title**: the workspace header title uses Medium weight instead of stock Paseo's thin Light weight.
 - **Looks for better-paseo and Generative UI**: each plugin gets its own tab with a switch and a row per part. Choose card, glass or flat for better-paseo's tool calls and thoughts, and glass or solid for its code blocks, menus and message bubbles and for Generative UI's cards, code, tables and controls.
 - **WebHID in browser tabs**: when a page in a Paseo browser tab calls `navigator.hid.requestDevice()`, a native dialog lists the matching devices and only the one you pick is granted. Stock Paseo shows no chooser, so the request finds nothing. On by default; switch it off on the **General** tab.
@@ -78,6 +79,7 @@ Applied live on that host's device, without a restart. The first build after upd
 | Blur radius | 0 - 60 | 30 | macOS only: background blur behind the window, used when Material is `none`. A Liquid Glass variant on macOS older than 26 falls back to the radius last set here. Windows' materials have a fixed blur. |
 | Tint | 0 - 100% | 85% | How much of the theme colour washes over the blur. Off with `none` on Windows, where nothing shows through. |
 | Main pane glass | on / off | on | Extends the glass behind chats and editors; off keeps the main pane solid. |
+| Top bar | Fade, Glass card, None | Fade | What sits behind the main panel's title and tabs, and the Explorer's tabs and toolbars. Fade is a darker shade that dissolves into the panel. Glass card puts the rows on one rounded frosted card. |
 
 ### Better Paseo
 

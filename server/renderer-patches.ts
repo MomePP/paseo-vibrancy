@@ -12,7 +12,8 @@
 
 import { ANSI_COLOURS, PALETTE_COLOURS } from "../shared/ansi.ts";
 import { UPDATE_BRIDGE_GLOBAL } from "../shared/update-bridge.ts";
-import { OPEN_FILES_IN_NEW_TAB_GLOBAL } from "../shared/vibrancy.ts";
+import { OPEN_FILES_IN_NEW_TAB_GLOBAL, TOP_BAR_ATTRIBUTE } from "../shared/vibrancy.ts";
+import type { TopBar } from "../shared/vibrancy.ts";
 import { PLUGIN_PATCHES } from "./plugin-patches.ts";
 import { pluginLooksCss } from "./plugin-looks-css.ts";
 import { PLUGIN_BUNDLE_HOOK, pluginSourcePrefix } from "./plugin-source.ts";
@@ -628,6 +629,53 @@ export const GLASS_SURFACES: ExpectedReTableEntry[] = [
   },
 ];
 
+// The lines under and over the panels' header rows. Their 1px stays, so nothing
+// moves. The vertical dividers between panels are kept: with no fill of their
+// own, nothing else tells two glass panels apart.
+export const CLEAR_LINES: readonly ExpectedReTableEntry[] = [
+  {
+    label: "clear screen header line",
+    pattern:
+      /(justifyContent:"space-between",borderBottomWidth:([A-Za-z_$][\w$]*)\.borderWidth\[1\],borderBottomColor:)\2\.colors\.border(,userSelect:"none")/g,
+    replacement: '$1"transparent"$3',
+    expect: 1,
+  },
+  {
+    label: "clear settings sidebar line",
+    pattern:
+      /(justifyContent:"center",borderBottomWidth:1,borderBottomColor:)[A-Za-z_$][\w$]*\.colors\.border(,userSelect:"none")/g,
+    replacement: '$1"transparent"$2',
+    expect: 1,
+  },
+  {
+    label: "clear tab strip line",
+    pattern:
+      /(tabsContainer:\{minWidth:0,height:[^{},]+\.WORKSPACE_SECONDARY_HEADER_HEIGHT,borderBottomWidth:1,borderBottomColor:)[A-Za-z_$][\w$]*\.colors\.border\b/g,
+    replacement: '$1"transparent"',
+    expect: 1,
+  },
+  {
+    label: "clear Explorer tab line",
+    pattern: /(tabRailDivider:\{[^{}]*,backgroundColor:)[A-Za-z_$][\w$]*\.colors\.border\b/g,
+    replacement: '$1"transparent"',
+    expect: 1,
+  },
+  {
+    label: "clear pane toolbar line",
+    pattern:
+      /(toolbar:\{height:[^{},]+\.WORKSPACE_SECONDARY_HEADER_HEIGHT,backgroundColor:[^{},]+,borderBottomWidth:1,borderBottomColor:)[A-Za-z_$][\w$]*\.colors\.border\b/g,
+    replacement: '$1"transparent"',
+    expect: 1,
+  },
+  {
+    label: "clear Commits line",
+    pattern:
+      /(container:\{maxHeight:"50%",flexShrink:1,minHeight:0,borderTopWidth:([A-Za-z_$][\w$]*)\.borderWidth\[1\],borderTopColor:)\2\.colors\.border\b/g,
+    replacement: '$1"transparent"',
+    expect: 1,
+  },
+];
+
 // --- terminal metrics --------------------------------------------------------
 
 // In the terminal chunk the font resolvers are reached through a module
@@ -672,6 +720,74 @@ export const HTML_WASH_REPLACEMENT =
   "body { --paseo-wash-base: var(--colors-surface1, #ffffff); background-color: color-mix(in srgb, var(--paseo-wash-base) calc(var(--paseo-tint, 0.85) * 100%), transparent); }\n" +
   "      @media (prefers-color-scheme: dark) { body { --paseo-wash-base: var(--colors-surface1, #$1); } }";
 
+const FROST_TONE = "var(--colors-surface2, #262626) 35%";
+
+const SCROLL_FADE = "24px";
+
+// The diff is left out: its file header sticks to the top edge and would fade.
+const FADED_SCROLLERS = [
+  "sidebar-project-workspace-list-scroll",
+  "sidebar-status-list-scroll",
+  "agent-chat-scroll",
+  "changes-file-tree",
+  "file-explorer-tree-scroll",
+  "settings-sidebar-scroll-body",
+  "settings-detail-scroll-body",
+]
+  .map((id) => `[data-testid="${id}"]`)
+  .join(",\n      ");
+
+// The main panel's first row, split or not, so what hangs from it paints under
+// the tabs and the chat after it. Settings has the same row but no workspace
+// title, so it is left out.
+const WORKSPACE_TITLE_ROW = '[data-testid="composer-dock-header"]:has([data-testid="workspace-header-title"])';
+const EXPLORER = '[data-testid="workspace-explorer-sidebar"]';
+const topBar = (value: TopBar) => `:root[${TOP_BAR_ATTRIBUTE}="${value}"]`;
+const PASEO_HEADER_ROW = "36px";
+/** Each kind of tab's own toolbar row. A browser tab's address row is left out: it has no test id and keeps its line. */
+const LAST_TOOLBAR_ROWS = ["changes-header", "files-pane-header", "pr-pane-toolbar", "file-panel-bar", "commit-diff-header"]
+  .map((id) => `[data-testid="${id}"]`)
+  .join(", ");
+
+const TOP_BAR_CSS = `
+      ${topBar("fade")} :is(${WORKSPACE_TITLE_ROW}, ${EXPLORER})::before {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        inset: 0 0 auto;
+        height: 168px;
+        pointer-events: none;
+        /* black, by how light the theme's text is: strong in dark themes,
+           faint in light ones */
+        background: oklch(from var(--colors-foreground, #fafafa) 0 0 0 / calc(l * 0.5 - 0.06));
+        mask-image: linear-gradient(to bottom, #000, rgb(0 0 0 / 0.74) 26%, rgb(0 0 0 / 0.38) 55%, rgb(0 0 0 / 0.11) 80%, transparent);
+      }
+      ${topBar("card")} :is(${WORKSPACE_TITLE_ROW}, ${EXPLORER})::before {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        top: 4px;
+        left: 4px;
+        right: 4px;
+        pointer-events: none;
+        border: 1px solid var(--colors-border-accent);
+        border-radius: 12px;
+        background: var(--paseo-frost-fill);
+        box-shadow: 0 2px 10px rgb(0 0 0 / 0.18);
+      }
+      ${topBar("card")} ${WORKSPACE_TITLE_ROW}::before {
+        bottom: -${PASEO_HEADER_ROW};
+      }
+      /* The card ends at the open tab's last toolbar row. Hidden tabs stay
+         mounted, but an element that is not displayed cannot be an anchor. A
+         tab with no toolbar leaves the card one row tall. */
+      ${EXPLORER} :is(${LAST_TOOLBAR_ROWS}) {
+        anchor-name: --paseo-top-bar-end;
+      }
+      ${topBar("card")} ${EXPLORER}::before {
+        bottom: anchor(--paseo-top-bar-end bottom, calc(100% - ${PASEO_HEADER_ROW}));
+      }`;
+
 // Floating surfaces (menus, dialogs, listboxes, tooltips) inherit `surface0`
 // rather than `popover`, so zeroing that token took them with it. Fixed with
 // a stylesheet rather than a bundle patch: Paseo emits its theme as CSS
@@ -684,7 +800,7 @@ export const FLOATING_SURFACES_CSS = `
          what is behind them stays unreadable */
       :root {
         --paseo-glass-fill: var(--colors-interaction-highlight, rgba(255, 255, 255, 0.08));
-        --paseo-frost-fill: color-mix(in srgb, var(--colors-surface2, #262626) 35%, transparent);
+        --paseo-frost-fill: color-mix(in srgb, ${FROST_TONE}, transparent);
         --paseo-overlay-fill: color-mix(in srgb, var(--colors-surface2, #262626) 60%, transparent);
       }
       [aria-modal="true"],
@@ -726,6 +842,47 @@ export const FLOATING_SURFACES_CSS = `
       [data-testid="workspace-header-title"] {
         font-weight: 500 !important;
       }
+      /* the line between the sidebar's top area and its workspace list; the
+         list has none above the footer either */
+      [data-testid="sidebar-nav-separator"] {
+        border-color: transparent !important;
+      }
+      /* Paseo fades the sidebar list by painting the sidebar colour, which is
+         clear here, so these fade by a mask instead. A list too short to
+         scroll has no active scroll timeline, so the 0px initial values leave
+         it unfaded. */
+      @property --paseo-scroll-fade-top {
+        syntax: "<length>";
+        inherits: false;
+        initial-value: 0px;
+      }
+      @property --paseo-scroll-fade-bottom {
+        syntax: "<length>";
+        inherits: false;
+        initial-value: 0px;
+      }
+      @keyframes paseo-scroll-fade-top {
+        to { --paseo-scroll-fade-top: ${SCROLL_FADE}; }
+      }
+      @keyframes paseo-scroll-fade-bottom {
+        from { --paseo-scroll-fade-bottom: ${SCROLL_FADE}; }
+      }
+      ${FADED_SCROLLERS} {
+        mask-image: linear-gradient(to bottom, transparent, #000 var(--paseo-scroll-fade-top), #000 calc(100% - var(--paseo-scroll-fade-bottom)), transparent);
+        animation: paseo-scroll-fade-top linear both, paseo-scroll-fade-bottom linear both;
+        animation-timeline: scroll(self);
+        animation-range: 0 ${SCROLL_FADE}, calc(100% - ${SCROLL_FADE}) 100%;
+      }
+      /* The chat's mask hides the window tint from the backdrop-filter of the
+         message bubbles and expanded tool calls inside it, which left them
+         clearer. So their frosted fill carries the tint itself. */
+      [data-testid="agent-chat-scroll"] {
+        --paseo-frost-fill: color-mix(in srgb, ${FROST_TONE}, var(--paseo-wash-base) calc(var(--paseo-tint, 0.85) * 65%));
+      }
+      /* better-paseo's copy button on a long table: stick below the fade */
+      [data-testid="agent-chat-scroll"] [data-testid="table-sticky-corner"] {
+        top: ${SCROLL_FADE} !important;
+      }${TOP_BAR_CSS}
     </style>
 `;
 
@@ -747,6 +904,7 @@ export const SOLID_BACKDROP_SVG = `
 // patch rewrite (anchor, replacement, or constant) should change the
 // fingerprint the same way a Ghostty-derived term value does.
 export const BUILD_TABLES = {
+  CLEAR_LINES,
   RENDERER_PATCHES,
   NAVIGATOR_BACKDROP,
   PANE,

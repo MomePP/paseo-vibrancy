@@ -77,6 +77,14 @@ export const APP_APPEARANCES = ["system", "light", "dark"] as const;
 
 export type AppAppearance = (typeof APP_APPEARANCES)[number];
 
+/** What sits behind the main panel's title and tabs, and the Explorer's tabs and toolbars. */
+export const TOP_BARS = ["fade", "card", "none"] as const;
+
+export type TopBar = (typeof TOP_BARS)[number];
+
+/** On `<html>`: the chosen top bar, which the build's stylesheet reads. */
+export const TOP_BAR_ATTRIBUTE = "data-pv-top-bar";
+
 const CURSOR_STYLES = ["bar", "block", "underline"] as const;
 const ANSI_PALETTES = ["oxocarbon", "paseo"] as const;
 
@@ -101,6 +109,7 @@ export const VIBRANCY_DEFAULTS = {
   openFilesInNewTab: false,
   webHidChooser: true,
   appearance: "system",
+  topBar: "fade",
   terminal: TERMINAL_DEFAULTS,
   plugins: PLUGIN_LOOK_DEFAULTS,
 } as const;
@@ -173,6 +182,7 @@ function vibrancySettingsSchema(platform: HostPlatform) {
     openFilesInNewTab: z.boolean().catch(VIBRANCY_DEFAULTS.openFilesInNewTab),
     webHidChooser: z.boolean().catch(VIBRANCY_DEFAULTS.webHidChooser),
     appearance: z.enum(APP_APPEARANCES).catch(VIBRANCY_DEFAULTS.appearance),
+    topBar: z.enum(TOP_BARS).catch(VIBRANCY_DEFAULTS.topBar),
     // Missing or non-object `terminal` fails the object parse and lands on the
     // defaults; each field inside falls back on its own.
     terminal: TerminalSettingsSchema.catch({ ...TERMINAL_DEFAULTS }),

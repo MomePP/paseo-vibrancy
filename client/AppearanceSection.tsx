@@ -2,7 +2,7 @@ import type { PluginTheme } from "@getpaseo/plugin";
 import { SettingsCard, SettingsSection, SettingsSelect, SettingsSwitch } from "@getpaseo/plugin/client/ui";
 
 import { LIQUID_GLASS, materialsFor } from "../shared/vibrancy.ts";
-import type { AppAppearance, Material, VibrancySettings } from "../shared/vibrancy.ts";
+import type { AppAppearance, Material, TopBar, VibrancySettings } from "../shared/vibrancy.ts";
 import RangeRow from "./RangeRow.tsx";
 import type { Vibrancy } from "./use-vibrancy.ts";
 
@@ -13,6 +13,12 @@ const APPEARANCE_OPTIONS: { label: string; value: AppAppearance }[] = [
   { label: "System", value: "system" },
   { label: "Light", value: "light" },
   { label: "Dark", value: "dark" },
+];
+
+const TOP_BAR_OPTIONS: { label: string; value: TopBar }[] = [
+  { label: "Fade", value: "fade" },
+  { label: "Glass card", value: "card" },
+  { label: "None", value: "none" },
 ];
 
 const GLASS_LABELS = new Map<Material, string>(LIQUID_GLASS);
@@ -101,6 +107,14 @@ export default function AppearanceSection({ vibrancy, theme, isWeb }: { vibrancy
           label="Main pane glass"
           value={settings.paneGlass}
           onValueChange={(paneGlass) => update({ paneGlass })}
+          disabled={appearanceDisabled}
+        />
+        <SettingsSelect
+          label="Top bar"
+          hint="Behind the main panel's title and tabs, and the Explorer's tabs and toolbars"
+          value={settings.topBar}
+          options={TOP_BAR_OPTIONS}
+          onValueChange={(topBar) => update({ topBar })}
           disabled={appearanceDisabled}
         />
       </SettingsCard>
