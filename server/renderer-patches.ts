@@ -631,9 +631,9 @@ export const GLASS_SURFACES: ExpectedReTableEntry[] = [
 ];
 
 // The lines under and over the panels' header rows. Their 1px stays, so nothing
-// moves. The vertical lines beside the sidebars have a setting of their own
-// (`SIDEBAR_EDGE_CSS`), and the ones between split panes are kept: with no fill
-// of their own, nothing else tells two glass panes apart.
+// moves. The lines between split panes stay visible: with no fill of their own,
+// nothing else tells two glass panes apart. `SIDEBAR_EDGE_CSS` styles the
+// sidebars' edges.
 export const CLEAR_LINES: readonly ExpectedReTableEntry[] = [
   {
     label: "clear screen header line",
@@ -868,8 +868,10 @@ const TOP_BAR_CSS = `
       }`;
 
 const sidebarEdge = (value: SidebarEdge) => `:root[${SIDEBAR_EDGE_ATTRIBUTE}="${value}"]`;
-/** The left sidebar and Settings' own, docked: each draws its edge as its right border. */
-const LEFT_SIDEBARS = '[data-testid="wide-shell"] :is(:has(> [data-testid="sidebar-footer"]), [data-testid="settings-sidebar"])';
+/** At phone width the shell has another test id, and its sidebars cover the window, with no edge to mark. */
+const DOCKED = '[data-testid="wide-shell"]';
+/** The left sidebar and Settings' own: each draws its edge as its right border. */
+const LEFT_SIDEBARS = `${DOCKED} :is(:has(> [data-testid="sidebar-footer"]), [data-testid="settings-sidebar"])`;
 /** The Explorer's edge is its resize handle, filled inline; what shows on hover is a child of it. */
 const EXPLORER_EDGE = '[data-testid="workspace-explorer-sidebar-resize-handle"]';
 const FADED_LINE = "linear-gradient(to bottom, transparent, var(--colors-border) 30%, var(--colors-border) 70%, transparent)";
@@ -895,7 +897,7 @@ const SIDEBAR_EDGE_CSS = `
         background-origin: border-box;
         background-image: ${edgeShade("to left")};
       }
-      ${sidebarEdge("shade")} ${EXPLORER} {
+      ${sidebarEdge("shade")} ${DOCKED} ${EXPLORER} {
         background-image: ${edgeShade("to right")};
       }
       ${sidebarEdge("ends")} ${LEFT_SIDEBARS} {
