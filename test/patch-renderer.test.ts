@@ -345,9 +345,10 @@ test("patchRenderer makes the page hover the factory's hover glass and glasses t
   assert.equal(light({ ...SELECTION_PALETTE, surfaceSelected: "#123456" }).surfaceSelected, "rgba(18, 52, 86, 0.8)");
 });
 
-test("patchRenderer clears the dark workspace pane", () => {
-  const { dark } = patchedFactories(FACTORIES);
+test("patchRenderer clears the workspace pane in both themes", () => {
+  const { light, dark } = patchedFactories(FACTORIES);
   assert.equal(dark(SELECTION_PALETTE).surfaceWorkspace, "rgba(30, 33, 32, 0)");
+  assert.equal(light(SELECTION_PALETTE).surfaceWorkspace, "rgba(24, 27, 26, 0)");
 });
 
 const META_LINE = String.raw`e.WorkspaceMetaLine=function(e){const t=(0,r(d[11]).c)(11),{items:n,hostBadge:s,workspace:l}=e,c=void 0===l?null:l,u=(0,r(d[14]).usePluginWorkspaceRowBadgeItems)(c?.serverId??null);if(0===n.length&&(!c||0===u.length))return null;let f,h,p;if(t[0]!==s||t[1]!==n){let e;t[3]!==s?(e=(e,t)=>(0,o.jsx)(b,{item:e,hostBadge:s,leading:0===t},e.kind),t[3]=s,t[4]=e):e=t[4],f=n.map(e),t[0]=s,t[1]=n,t[2]=f}else f=t[2];return t[5]!==u||t[6]!==c?(h=c?(0,o.jsx)(r(d[14]).PluginWorkspaceRowBadgeItems,{targets:u,workspaceId:c.workspaceId}):null,t[5]=u,t[6]=c,t[7]=h):h=t[7],t[8]!==f||t[9]!==h?(p=(0,o.jsxs)(r(d[15]).View,{style:H.row,children:[f,h]}),t[8]=f,t[9]=h,t[10]=p):p=t[10],p}`;
