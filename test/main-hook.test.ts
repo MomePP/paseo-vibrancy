@@ -440,7 +440,7 @@ test("renderer: every plugin and part gets an attribute on <html>, defaults for 
 
   const { attributes } = pageAfter(win);
   assert.match(readDeviceToken(dir), /^[0-9a-f]{16}$/, "pv.js made the device file");
-  const expected: Record<string, string> = { [DEVICE_ATTRIBUTE]: readDeviceToken(dir), "data-pv-top-bar": "fade" };
+  const expected: Record<string, string> = { [DEVICE_ATTRIBUTE]: readDeviceToken(dir), "data-pv-top-bar": "fade", "data-pv-sidebar-edge": "line" };
   for (const plugin of PLUGIN_IDS) {
     expected[pluginAttribute(plugin)] = "on";
     for (const part of partSpecs(plugin)) {
@@ -520,6 +520,19 @@ test("renderer: the top bar follows the file in open windows; an unknown one is 
 
   await writeUntil(join(dir, "paseo-vibrancy.json"), JSON.stringify({ topBar: "card" }), () => pageAfter(win).attributes["data-pv-top-bar"] === "card");
   assert.equal(pageAfter(win).attributes["data-pv-top-bar"], "card", "timed out after 2s waiting for the settings watcher");
+});
+
+test("renderer: the sidebar edge follows the file in open windows; an unknown one is the line", async (t) => {
+  const { dir, watchers } = settingsDir(t);
+  writeFileSync(join(dir, "paseo-vibrancy.json"), JSON.stringify({ sidebarEdge: "stripes" }));
+  const sandbox = loadPvJs(dir, watchers);
+  const win = makeWindow();
+  sandbox.fireBrowserWindowCreated(win);
+  win.webContents.emit("dom-ready");
+  assert.equal(pageAfter(win).attributes["data-pv-sidebar-edge"], "line");
+
+  await writeUntil(join(dir, "paseo-vibrancy.json"), JSON.stringify({ sidebarEdge: "shade" }), () => pageAfter(win).attributes["data-pv-sidebar-edge"] === "shade");
+  assert.equal(pageAfter(win).attributes["data-pv-sidebar-edge"], "shade", "timed out after 2s waiting for the settings watcher");
 });
 
 test("macOS: the card top bar drops the window buttons, and any other puts them back where Paseo last set them", async (t) => {

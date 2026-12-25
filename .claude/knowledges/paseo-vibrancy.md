@@ -561,6 +561,14 @@ modules under `client/`, `server/` and `shared/`, which the tests don't show.
   by `sidebar-search`: the phone layout nests it the same way in its bottom bar.
   The setting is `topBar` in code and in the file, "Panel bars" on screen: its
   card also covers `sidebar-footer` and the Commits section.
+- **Three elements draw the sidebars' edges** (`sidebarEdge`, "Sidebar edges").
+  The left sidebar's is the right border of the unnamed parent of
+  `sidebar-footer`; Settings' is the border of `settings-sidebar` itself; the
+  Explorer's is its resize handle's fill, set inline, so only `!important`
+  beats it. The split panes' handles are the same component under another test
+  id. The shade is a background of the sidebar, so it paints under the content
+  and ends at the edge: both panels that hold a sidebar clip, and a shade that
+  reached past the Explorer's edge would paint over the chat.
 - **RPC names must be lowercase** — see above; `defineRpc` throws otherwise.
 - **Theme tokens differ from Paseo's internal names** — see above; map by
   position (`buildDarkSemanticColors`'s own order), not by matching names.

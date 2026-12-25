@@ -2,7 +2,7 @@ import type { PluginTheme } from "@getpaseo/plugin";
 import { SettingsCard, SettingsSection, SettingsSelect, SettingsSwitch } from "@getpaseo/plugin/client/ui";
 
 import { LIQUID_GLASS, materialsFor } from "../shared/vibrancy.ts";
-import type { AppAppearance, Material, TopBar, VibrancySettings } from "../shared/vibrancy.ts";
+import type { AppAppearance, Material, SidebarEdge, TopBar, VibrancySettings } from "../shared/vibrancy.ts";
 import RangeRow from "./RangeRow.tsx";
 import type { Vibrancy } from "./use-vibrancy.ts";
 
@@ -18,6 +18,13 @@ const APPEARANCE_OPTIONS: { label: string; value: AppAppearance }[] = [
 const TOP_BAR_OPTIONS: { label: string; value: TopBar }[] = [
   { label: "Fade", value: "fade" },
   { label: "Glass card", value: "card" },
+  { label: "None", value: "none" },
+];
+
+const SIDEBAR_EDGE_OPTIONS: { label: string; value: SidebarEdge }[] = [
+  { label: "Line", value: "line" },
+  { label: "Soft shade", value: "shade" },
+  { label: "Faded ends", value: "ends" },
   { label: "None", value: "none" },
 ];
 
@@ -115,6 +122,14 @@ export default function AppearanceSection({ vibrancy, theme, isWeb }: { vibrancy
           value={settings.topBar}
           options={TOP_BAR_OPTIONS}
           onValueChange={(topBar) => update({ topBar })}
+          disabled={appearanceDisabled}
+        />
+        <SettingsSelect
+          label="Sidebar edges"
+          hint="Between each sidebar and the main panel. Works with every Panel bars style"
+          value={settings.sidebarEdge}
+          options={SIDEBAR_EDGE_OPTIONS}
+          onValueChange={(sidebarEdge) => update({ sidebarEdge })}
           disabled={appearanceDisabled}
         />
       </SettingsCard>

@@ -12,8 +12,8 @@
 
 import { ANSI_COLOURS, PALETTE_COLOURS } from "../shared/ansi.ts";
 import { UPDATE_BRIDGE_GLOBAL } from "../shared/update-bridge.ts";
-import { OPEN_FILES_IN_NEW_TAB_GLOBAL, TOP_BAR_ATTRIBUTE, TOP_BAR_CARD_GAP } from "../shared/vibrancy.ts";
-import type { TopBar } from "../shared/vibrancy.ts";
+import { OPEN_FILES_IN_NEW_TAB_GLOBAL, SIDEBAR_EDGE_ATTRIBUTE, TOP_BAR_ATTRIBUTE, TOP_BAR_CARD_GAP } from "../shared/vibrancy.ts";
+import type { SidebarEdge, TopBar } from "../shared/vibrancy.ts";
 import { PLUGIN_PATCHES } from "./plugin-patches.ts";
 import { pluginLooksCss } from "./plugin-looks-css.ts";
 import { PLUGIN_BUNDLE_HOOK, pluginSourcePrefix } from "./plugin-source.ts";
@@ -631,8 +631,9 @@ export const GLASS_SURFACES: ExpectedReTableEntry[] = [
 ];
 
 // The lines under and over the panels' header rows. Their 1px stays, so nothing
-// moves. The vertical dividers between panels are kept: with no fill of their
-// own, nothing else tells two glass panels apart.
+// moves. The vertical lines beside the sidebars have a setting of their own
+// (`SIDEBAR_EDGE_CSS`), and the ones between split panes are kept: with no fill
+// of their own, nothing else tells two glass panes apart.
 export const CLEAR_LINES: readonly ExpectedReTableEntry[] = [
   {
     label: "clear screen header line",
@@ -866,6 +867,44 @@ const TOP_BAR_CSS = `
         overflow: hidden;
       }`;
 
+const sidebarEdge = (value: SidebarEdge) => `:root[${SIDEBAR_EDGE_ATTRIBUTE}="${value}"]`;
+/** The left sidebar and Settings' own, docked: each draws its edge as its right border. */
+const LEFT_SIDEBARS = '[data-testid="wide-shell"] :is(:has(> [data-testid="sidebar-footer"]), [data-testid="settings-sidebar"])';
+/** The Explorer's edge is its resize handle, filled inline; what shows on hover is a child of it. */
+const EXPLORER_EDGE = '[data-testid="workspace-explorer-sidebar-resize-handle"]';
+const FADED_LINE = "linear-gradient(to bottom, transparent, var(--colors-border) 30%, var(--colors-border) 70%, transparent)";
+/** Zero at the edge, so the shade meets the main panel without a step; the stops ease it in and out. */
+const edgeShade = (direction: "to left" | "to right") =>
+  `linear-gradient(${direction}, transparent, ${[16, 50, 84, 100]
+    .map((percent, index) => `color-mix(in srgb, var(--paseo-edge-shade) ${percent}%, transparent) ${(index + 1) * 16}px`)
+    .join(", ")})`;
+
+const SIDEBAR_EDGE_CSS = `
+      :is(${sidebarEdge("shade")}, ${sidebarEdge("none")}) ${LEFT_SIDEBARS} {
+        border-right-color: transparent;
+      }
+      :is(${sidebarEdge("shade")}, ${sidebarEdge("none")}) ${EXPLORER_EDGE} {
+        background: none !important;
+      }
+      ${sidebarEdge("shade")} {
+        /* black, by how light the theme's text is, as the top bar's fade */
+        --paseo-edge-shade: oklch(from var(--colors-foreground, #fafafa) 0 0 0 / calc(l * 0.3));
+      }
+      ${sidebarEdge("shade")} ${LEFT_SIDEBARS} {
+        /* from the border's outer edge: from the padding it would repeat into the border */
+        background-origin: border-box;
+        background-image: ${edgeShade("to left")};
+      }
+      ${sidebarEdge("shade")} ${EXPLORER} {
+        background-image: ${edgeShade("to right")};
+      }
+      ${sidebarEdge("ends")} ${LEFT_SIDEBARS} {
+        border-image: ${FADED_LINE} 1;
+      }
+      ${sidebarEdge("ends")} ${EXPLORER_EDGE} {
+        background: ${FADED_LINE} !important;
+      }`;
+
 // Floating surfaces (menus, dialogs, listboxes, tooltips) inherit `surface0`
 // rather than `popover`, so zeroing that token took them with it. Fixed with
 // a stylesheet rather than a bundle patch: Paseo emits its theme as CSS
@@ -960,7 +999,7 @@ export const FLOATING_SURFACES_CSS = `
       /* better-paseo's copy button on a long table: stick below the fade */
       [data-testid="agent-chat-scroll"] [data-testid="table-sticky-corner"] {
         top: ${SCROLL_FADE} !important;
-      }${TOP_BAR_CSS}
+      }${TOP_BAR_CSS}${SIDEBAR_EDGE_CSS}
     </style>
 `;
 
