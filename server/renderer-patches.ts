@@ -118,7 +118,7 @@ function scrimTable(pane: string): string {
 // literal text the build fingerprint hashes, so a change to PANE or to
 // the scrim shape has to show up here to invalidate a stale build. Sidebar-
 // row tiers go fully transparent; the kebab gets its own background instead
-// (see KEBAB_CHIP/KEBAB_GUTTER).
+// (see KEBAB_CHIP) and the row's title fades itself out (see ROW_TITLE_CSS).
 export const SCRIM_COLOURS: ExpectedReTableEntry = {
   label: "trailing scrim per caller",
   pattern:
@@ -141,14 +141,13 @@ export const KEBAB_CHIP: ReTableEntry = {
     "kebabButtonHovered:{backgroundColor:$1.colors.",
 };
 
-// A gutter so the kebab sits beside the diff stats rather than on them; 22px
-// is Paseo's own `kebabSlot` width. Constant rather than hover-only, so
-// nothing shifts when the pointer arrives.
-export const KEBAB_GUTTER_PX = 22;
-export const KEBAB_GUTTER: ExpectedReTableEntry = {
-  label: "kebab gutter",
-  pattern: /(trailingActionSlot:\{position:"relative",[^{}]*)\}(,trailingActionSlotReserved:\{[^{}]*)\}/g,
-  replacement: `$1,paddingRight:${KEBAB_GUTTER_PX}}$2,paddingRight:${KEBAB_GUTTER_PX}}`,
+// A row's shortcut number, drawn over the end of its title while the shortcut
+// modifier is held. Paseo gives it no test id for ROW_TITLE_CSS to find it by.
+const ROW_SHORTCUT_ID = "paseo-vibrancy-row-shortcut";
+export const ROW_SHORTCUT: ExpectedReTableEntry = {
+  label: "row shortcut id",
+  pattern: /(\{style:[\w$]+\.shortcutBadgeOverlay,)(pointerEvents:)/g,
+  replacement: `$1testID:"${ROW_SHORTCUT_ID}",$2`,
   expect: 1,
 };
 
@@ -208,14 +207,14 @@ const FLOATING_BLUR = `${GLASS_BLUR} url(#${SOLID_BACKDROP_ID})`;
 // the close button with an opaque scrim, which shows as a solid block on a
 // glass fill, so the scrim is cleared and a tab that has a close button
 // keeps its label in a constant gutter clear of it (18px, the button's own
-// width), the way KEBAB_GUTTER does for sidebar rows; constant so the label
-// does not reflow on hover. Tabs without one (the explorer's Files and
-// Changes) get no gutter. Paseo sizes each tab from an off-screen measurement
-// of its label plus a per-tab extra (12px for the modified dot) and reserves
-// nothing for the overlaid close button, so closable tabs get the 18px added
-// the same way: without it they came out 18px too narrow and truncated their
-// own label. The row-hover patch in TAB_GLASS runs after HOVER_HIGHLIGHT,
-// which has already turned `workspaceRowHovered` into `interactionHighlight`.
+// width); constant so the label does not reflow on hover. Tabs without one
+// (the explorer's Files and Changes) get no gutter. Paseo sizes each tab from
+// an off-screen measurement of its label plus a per-tab extra (12px for the
+// modified dot) and reserves nothing for the overlaid close button, so
+// closable tabs get the 18px added the same way: without it they came out
+// 18px too narrow and truncated their own label. The row-hover patch in
+// TAB_GLASS runs after HOVER_HIGHLIGHT, which has already turned
+// `workspaceRowHovered` into `interactionHighlight`.
 //
 // Paseo styles a tab through one `tabFill(backdrop)` keyed by the chip's
 // surface token: `surfaceSelected` focused, `surfaceHover` hovered or active
@@ -923,6 +922,39 @@ const SIDEBAR_EDGE_CSS = `
         background: ${FADED_LINE};
       }`;
 
+const testIdStarts = (...ids: string[]) => `:is(${ids.map((id) => `[data-testid^="${id}"]`).join(", ")})`;
+/** Docked only, and with a mouse: otherwise the kebab always shows, and Paseo keeps room for it beside the title. */
+const WORKSPACE_ROW = `${DOCKED} ${testIdStarts("sidebar-workspace-row-")}`;
+const ROW_TITLE = testIdStarts("sidebar-workspace-title-");
+const ROW_ARCHIVE = testIdStarts("sidebar-workspace-archive-button-");
+/** Drawn over the row's end. The kebab shows alone while its menu is open and the pointer has left the row. */
+const ROW_CONTROLS = testIdStarts("sidebar-workspace-kebab-", "workspace-archive-pending-indicator", ROW_SHORTCUT_ID);
+const ROW_COUNTS = testIdStarts(
+  "sidebar-workspace-diff-stat",
+  "sidebar-workspace-timestamp",
+  "sidebar-workspace-waiting-count-",
+  "sidebar-workspace-heartbeat-count-",
+);
+
+const ROW_TITLE_CSS = `
+      /* Paseo hides the end of a row under its controls with an opaque scrim,
+         which shows as a solid block on glass, so the title fades itself out
+         instead. 22px is one control, 48px the archive button and the kebab. */
+      @media (hover: hover) and (pointer: fine) {
+        ${WORKSPACE_ROW} :has(> ${ROW_TITLE}) {
+          container-type: inline-size;
+        }
+        ${WORKSPACE_ROW}:has(${ROW_ARCHIVE}) {
+          --paseo-row-end: 48px;
+        }
+        ${WORKSPACE_ROW}:has(${ROW_CONTROLS}) ${ROW_TITLE} {
+          mask-image: linear-gradient(to right, #000 calc(100cqw - var(--paseo-row-end, 22px) - 24px), transparent calc(100cqw - var(--paseo-row-end, 22px)));
+        }
+        ${WORKSPACE_ROW}:has(${ROW_CONTROLS}) ${ROW_COUNTS} {
+          opacity: 0;
+        }
+      }`;
+
 // Floating surfaces (menus, dialogs, listboxes, tooltips) inherit `surface0`
 // rather than `popover`, so zeroing that token took them with it. Fixed with
 // a stylesheet rather than a bundle patch: Paseo emits its theme as CSS
@@ -1017,7 +1049,7 @@ export const FLOATING_SURFACES_CSS = `
       /* better-paseo's copy button on a long table: stick below the fade */
       [data-testid="agent-chat-scroll"] [data-testid="table-sticky-corner"] {
         top: ${SCROLL_FADE} !important;
-      }${TOP_BAR_CSS}${SIDEBAR_EDGE_CSS}
+      }${ROW_TITLE_CSS}${TOP_BAR_CSS}${SIDEBAR_EDGE_CSS}
     </style>
 `;
 
@@ -1051,8 +1083,7 @@ export const BUILD_TABLES = {
   SCRIM_COLOURS,
   KEBAB_CHIP_TOKEN,
   KEBAB_CHIP,
-  KEBAB_GUTTER_PX,
-  KEBAB_GUTTER,
+  ROW_SHORTCUT,
   LABELS_LINE,
   ARCHIVE_HIDES_STAT,
   TAB_FILLS,

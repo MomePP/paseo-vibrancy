@@ -318,7 +318,7 @@ version being built (`cachedPristine`).
    payload, terminal metrics + sync,
    diff scroll clear, overlay surfaces (annotate card, toast pill), readable
    surface0 foregrounds, hover fills, backdrop masks,
-   trailing scrim, kebab chip/gutter, resize handle, file tab reuse guard
+   trailing scrim, kebab chip, row shortcut id, resize handle, file tab reuse guard
    (`"file"===…nextTarget.kind&&!globalThis.__paseoOpenFilesInNewTab&&…`),
    navigator backdrop
    (now `var(--paseo-pane-bg, transparent)`), oxocarbon ANSI, floating-surfaces
@@ -688,11 +688,20 @@ modules under `client/`, `server/` and `shared/`, which the tests don't show.
   M5 Mac (two hidden isolated 0.19.0-beta.1 instances, one agent running): a
   75 ms step instead of the stock 33.3 ms took 16.3-17.6% CPU per instance to
   11.8-12.8% and 37.5 frames/s to 20.8; the owner kept upstream's step.
-- **A hovered sidebar row's archive button sits left of the kebab, over the
-  diff stat** (upstream #8904). Stock fades the stat under the trailing
-  scrim, which is transparent here, so `ARCHIVE_HIDES_STAT` turns
-  `resolveTrailingActionVisibility`'s `trailingPresentation` to `hidden`
-  (opacity 0, no reflow) whenever `showArchiveButton` is true.
+- **A sidebar row's controls sit over the end of its title and counts**: the
+  kebab, the archive button left of it on hover (upstream #8904), the
+  archiving spinner, and the shortcut number while the modifier is held.
+  Stock covers what is under them with an opaque scrim (an opaque chip for
+  the number); both are clear here. So `ROW_TITLE_CSS` fades the title with a
+  `mask-image` measured from the title row's end (`100cqw`, so that row is an
+  inline-size container): 48px clear for archive plus kebab, 22px for one
+  control. The diff stat, timestamp, waiting and heartbeat counts go to
+  opacity 0, so nothing reflows. `ARCHIVE_HIDES_STAT` hides the stat in the
+  resolver too: its test id is new in 0.22.4. Docked shell with a mouse only:
+  otherwise the kebab always shows and Paseo keeps an 18px slot for it. The
+  number has no test id; `ROW_SHORTCUT` adds one. With a row's menu open and the pointer off the row, the kebab
+  shows without the archive button. This replaced a constant 22px gutter that
+  missed the 26px archive button, so the "…" touched its icon (0.15.0).
 - **Paseo derives the sidebar selection** (`surfaceSidebarSelected ??
   derived.selected`; upstream #9579). The dark and light theme factories are
   told apart by the scheme their `deriveSurfaceStates` call names. Dark
