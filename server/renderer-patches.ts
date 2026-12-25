@@ -744,7 +744,7 @@ const WORKSPACE_TITLE_ROW = '[data-testid="composer-dock-header"]:has([data-test
 const EXPLORER = '[data-testid="workspace-explorer-sidebar"]';
 const topBar = (value: TopBar) => `:root[${TOP_BAR_ATTRIBUTE}="${value}"]`;
 const PASEO_HEADER_ROW = "36px";
-/** The toolbar row nearest a tab's content, one per kind of tab that has one. */
+/** Each kind of tab's own toolbar row. A browser tab's address row is left out: it has no test id and keeps its line. */
 const LAST_TOOLBAR_ROWS = ["changes-header", "files-pane-header", "pr-pane-toolbar", "file-panel-bar", "commit-diff-header"]
   .map((id) => `[data-testid="${id}"]`)
   .join(", ");
