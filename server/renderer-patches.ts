@@ -774,6 +774,8 @@ const TITLE_SIBLINGS = '[data-testid="composer-dock-header"] ~ *';
 const UNDER_A_STACKED_PANE = '[data-testid="workspace-split-resize-handle"]:has(> [aria-orientation="horizontal"]) + *';
 const TOP_TAB_ROW = `[data-testid="workspace-tabs-row"]:not(${EXPLORER} *, ${UNDER_A_STACKED_PANE} *)`;
 const topBar = (value: TopBar) => `:root[${TOP_BAR_ATTRIBUTE}="${value}"]`;
+/** Paseo keeps the "+" inside this scroller only while the tabs fit, so this matches fitted rows only. */
+const FITTED_TABS = '[data-testid="workspace-tabs-scroll"]:has([data-testid="workspace-new-tab-button"])';
 const PASEO_HEADER_ROW = "36px";
 const CARD_GAP = `${TOP_BAR_CARD_GAP}px`;
 /** Each kind of tab's own toolbar row. A browser tab's address row is left out: it has no test id and keeps its line. */
@@ -853,6 +855,29 @@ const TOP_BAR_CSS = `
       }
       ${topBar("card")} ${EXPLORER} > div:first-child {
         padding: ${CARD_GAP} ${CARD_GAP} 0 4px;
+      }
+      /* Windows: Paseo already reserves the window buttons' width */
+      ${topBar("card")}:has([data-testid="desktop-window-controls"]) ${EXPLORER} > div:first-child {
+        padding-right: 0;
+      }
+      /* Paseo sizes tabs from the panel's width, not the row's, so it misses
+         the card's insets. Drop the padding after the "+" and let the tabs
+         shrink, so the "+" is not clipped. */
+      ${topBar("card")} ${FITTED_TABS} > div {
+        flex-shrink: 1;
+        padding-right: 0;
+      }
+      ${topBar("card")} ${FITTED_TABS} > div > div {
+        min-width: 0;
+      }
+      ${topBar("card")} ${FITTED_TABS} > div > :last-child {
+        padding-right: 0;
+        /* Paseo's focus ring, drawn inside the "+" as there is no room around it */
+        --focus-outline-offset: -2px;
+      }
+      ${topBar("card")} ${FITTED_TABS} [data-testid^="workspace-tab-"] {
+        min-width: 0;
+        max-width: 100%;
       }
       ${topBar("card")} ${EXPLORER} :is([data-testid="changes-repository-header"], ${LAST_TOOLBAR_ROWS}) {
         margin-inline: 4px 5px;

@@ -677,6 +677,15 @@ test("a sidebar row fades its title and hides its counts under every control Pas
   }
 });
 
+test("the card's tabs give up its insets, and the \"+\" after them keeps its width", () => {
+  const fitted = ':root[data-pv-top-bar="card"] [data-testid="workspace-tabs-scroll"]:has([data-testid="workspace-new-tab-button"])';
+  const body = (selector: string) => floatingSurfaceRules().find(([s]) => s === selector)?.[1] ?? "";
+  assert.match(body(`${fitted} > div`), /flex-shrink: 1;\s*padding-right: 0;/);
+  assert.match(body(`${fitted} > div > :last-child`), /padding-right: 0;/);
+  assert.match(body(`${fitted} > div > div`), /min-width: 0;/);
+  assert.match(body(`${fitted} [data-testid^="workspace-tab-"]`), /min-width: 0;\s*max-width: 100%;/);
+});
+
 test("the composer on the 0.22.3 nightlies, whose gap and border come from constants, is glass", () => {
   const code =
     'inputWrapper:{flexShrink:1,flexDirection:"column",gap:r(_d[51]).COMPOSER_ROW_GAP,backgroundColor:e.colors.surface1,borderWidth:r(_d[51]).COMPOSER_BORDER_WIDTH,borderColor:e.colors.border}';
