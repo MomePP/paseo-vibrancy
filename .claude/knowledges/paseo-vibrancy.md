@@ -556,11 +556,23 @@ modules under `client/`, `server/` and `shared/`, which the tests don't show.
   and focus mode's tabs drop by padding inside their drag surface: a margin
   outside it leaves a band the window cannot be dragged by. The sidebar's row
   and both sidebar toggles (overlays, not in a row) drop by `TOP_ROW_DROPS`.
-  Windows' own buttons stay flush with the top, as on any Windows app. Add
-  anything new on that line to one of these. Do not select the sidebar's row
+  Windows' window buttons (`desktop-window-controls`, drawn by Paseo) stay flush
+  with the corner and grow by the gap, so only their icons drop. There the title
+  row also holds the Explorer's toggle, and the left sidebar's while that is
+  closed. To see that layout on a Mac, make `getDesktopWindowChromeMode` return
+  `"custom-windows"` in a test copy's bundle.
+  Add anything new on the top line to one of these. Do not select the sidebar's row
   by `sidebar-search`: the phone layout nests it the same way in its bottom bar.
   The setting is `topBar` in code and in the file, "Panel bars" on screen: its
   card also covers `sidebar-footer` and the Commits section.
+- **Three elements draw the sidebars' edges** (`sidebarEdge`, "Sidebar edges").
+  The left sidebar's is the right border of the unnamed parent of
+  `sidebar-footer`; Settings' is the border of `settings-sidebar` itself; the
+  Explorer's is its resize handle's fill. The split panes' handles are the same
+  component under another test
+  id. The shade is a background of the sidebar, so it paints under the content
+  and ends at the edge: both panels that hold a sidebar clip, and a shade that
+  reached past the Explorer's edge would paint over the chat.
 - **RPC names must be lowercase** — see above; `defineRpc` throws otherwise.
 - **Theme tokens differ from Paseo's internal names** — see above; map by
   position (`buildDarkSemanticColors`'s own order), not by matching names.

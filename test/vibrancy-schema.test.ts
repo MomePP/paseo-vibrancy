@@ -95,6 +95,14 @@ test("parseVibrancy reads the top bar, defaulting to the fade for missing or unk
   assert.equal(parseVibrancy({ topBar: "stripes" }).topBar, "fade");
 });
 
+test("parseVibrancy reads the sidebar edge, defaulting to the line for missing or unknown values", () => {
+  assert.equal(parseVibrancy({}).sidebarEdge, "line");
+  for (const sidebarEdge of ["line", "shade", "ends", "none"]) {
+    assert.equal(parseVibrancy({ sidebarEdge }).sidebarEdge, sidebarEdge);
+  }
+  assert.equal(parseVibrancy({ sidebarEdge: "stripes" }).sidebarEdge, "line");
+});
+
 test("parseVibrancy reads appearance, defaulting to system for missing or unknown values", () => {
   assert.equal(parseVibrancy({}).appearance, "system");
   assert.equal(parseVibrancy({ appearance: "dark" }).appearance, "dark");

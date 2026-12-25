@@ -80,6 +80,7 @@ Applied live on that host's device, without a restart. The first build after upd
 | Tint | 0 - 100% | 85% | How much of the theme colour washes over the blur. Off with `none` on Windows, where nothing shows through. |
 | Main pane glass | on / off | on | Extends the glass behind chats and editors; off keeps the main pane solid. |
 | Panel bars | Fade, Glass card, None | Fade | What sits behind the main panel's title and tabs, and the Explorer's tabs and toolbars. Fade is a darker shade that dissolves into the panel. Glass card puts the rows on one rounded frosted card, and does the same for the bottom of the sidebar and the Explorer's Commits section. |
+| Sidebar edges | Line, Soft shade, Faded ends, None | Line | What marks the edge between each sidebar and the main panel, with any Panel bars style. Soft shade makes the sidebars slightly darker, dissolving towards the main panel. Faded ends keeps the line and fades its top and bottom. The lines between split panes stay. |
 
 ### Better Paseo
 

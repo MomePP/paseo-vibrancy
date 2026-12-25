@@ -92,6 +92,14 @@ export const TOP_BAR_ATTRIBUTE = "data-pv-top-bar";
  */
 export const TOP_BAR_CARD_GAP = 6;
 
+/** What marks the edge between each sidebar and the main panel. "ends" is the line, faded out at its top and bottom. */
+export const SIDEBAR_EDGES = ["line", "shade", "ends", "none"] as const;
+
+export type SidebarEdge = (typeof SIDEBAR_EDGES)[number];
+
+/** On `<html>`: the chosen sidebar edge, which the build's stylesheet reads. */
+export const SIDEBAR_EDGE_ATTRIBUTE = "data-pv-sidebar-edge";
+
 const CURSOR_STYLES = ["bar", "block", "underline"] as const;
 const ANSI_PALETTES = ["oxocarbon", "paseo"] as const;
 
@@ -117,6 +125,7 @@ export const VIBRANCY_DEFAULTS = {
   webHidChooser: true,
   appearance: "system",
   topBar: "fade",
+  sidebarEdge: "line",
   terminal: TERMINAL_DEFAULTS,
   plugins: PLUGIN_LOOK_DEFAULTS,
 } as const;
@@ -190,6 +199,7 @@ function vibrancySettingsSchema(platform: HostPlatform) {
     webHidChooser: z.boolean().catch(VIBRANCY_DEFAULTS.webHidChooser),
     appearance: z.enum(APP_APPEARANCES).catch(VIBRANCY_DEFAULTS.appearance),
     topBar: z.enum(TOP_BARS).catch(VIBRANCY_DEFAULTS.topBar),
+    sidebarEdge: z.enum(SIDEBAR_EDGES).catch(VIBRANCY_DEFAULTS.sidebarEdge),
     // Missing or non-object `terminal` fails the object parse and lands on the
     // defaults; each field inside falls back on its own.
     terminal: TerminalSettingsSchema.catch({ ...TERMINAL_DEFAULTS }),

@@ -15,7 +15,7 @@ import type { AnsiColour, AnsiColours } from "../shared/ansi.ts";
 import type { HostPlatform } from "../shared/platform.ts";
 import { PLUGIN_LOOKS } from "../shared/plugin-looks.ts";
 import type { LookMode, PluginId } from "../shared/plugin-looks.ts";
-import type { GhosttyTerminal, TopBar, VibrancySettings } from "../shared/vibrancy.ts";
+import type { GhosttyTerminal, SidebarEdge, TopBar, VibrancySettings } from "../shared/vibrancy.ts";
 
 export type PreviewKind = "window" | "terminal" | PluginId;
 
@@ -186,7 +186,7 @@ function GlassWindow({
         </div>
         <div style={{ flex: 1, display: "flex", minHeight: 0 }}>
           {showSidebar && (
-            <div style={{ display: "flex", flexDirection: "column", width: "32%", padding: "2px 6px 6px", borderRight: `1px solid ${hairline}`, fontSize: 11 }}>
+            <div style={{ display: "flex", flexDirection: "column", width: "32%", padding: "2px 6px 6px", ...sidebarEdgeStyle(theme, settings.sidebarEdge), fontSize: 11 }}>
               {PROJECTS.map((name, index) => (
                 <div
                   key={name}
@@ -444,6 +444,21 @@ function topBarStyle(theme: PluginTheme, topBar: TopBar): CSSProperties {
       };
     case "none":
       return { display: "none" };
+  }
+}
+
+function sidebarEdgeStyle(theme: PluginTheme, sidebarEdge: SidebarEdge): CSSProperties {
+  const hairline = mix(theme.colors.foreground, 10);
+  const line: CSSProperties = { borderRight: `1px solid ${hairline}` };
+  switch (sidebarEdge) {
+    case "line":
+      return line;
+    case "ends":
+      return { ...line, borderImage: `linear-gradient(to bottom, transparent, ${hairline} 30%, ${hairline} 70%, transparent) 1` };
+    case "shade":
+      return { background: `linear-gradient(to left, transparent, rgba(0, 0, 0, ${isLightTheme(theme) ? 0.07 : 0.3}) 36px)` };
+    case "none":
+      return {};
   }
 }
 
