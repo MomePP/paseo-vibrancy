@@ -594,6 +594,21 @@ test("a closable tab keeps room for its close button with a mouse too, and the b
   assert.deepEqual(tab(false, closable, true, true, false), { room: false, shown: false });
 });
 
+test("a long tab title keeps its stock text width beside the room for the close button", () => {
+  const { src, notes } = patchRenderer("var M=(P,_)=>({tabGap:4,minTabWidth:P,maxTabWidth:_});", DEFAULT_TERM);
+  assert.ok(notes.includes("ok      tab max width with close button (1x)"), notes.join("\n"));
+  const metrics = new Function(`${src};return M;`)() as (min: number, max: number) => object;
+  assert.deepEqual(metrics(64, 160), { tabGap: 4, minTabWidth: 64, maxTabWidth: 178 });
+});
+
+test("a cut message fades out above Show more, with no cover behind the button", () => {
+  const cut = '[data-testid="user-message-preview-control"]';
+  const body = (selector: string) => floatingSurfaceRules().find(([s]) => s === selector)?.[1] ?? "";
+  assert.match(body(`${cut}:has(> :nth-child(2))`), /background-color: transparent/);
+  assert.match(body(`${cut} > :nth-last-child(2)`), /display: none/);
+  assert.match(body(`:has(+ ${cut} > :nth-child(2))`), /mask-image: linear-gradient\(to bottom, #000 192px, transparent 240px\)/);
+});
+
 test("the Sidebar edges styles reach both docked sidebars' lines and Settings' border", () => {
   const rules = floatingSurfaceRules().filter(([selector]) => selector.includes("data-pv-sidebar-edge"));
   const styled = (edge: string, target: string) =>

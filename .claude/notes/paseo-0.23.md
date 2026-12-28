@@ -17,6 +17,8 @@ which no patch count shows.
 | tab max width with gutter | `tabIconWidth` left the metrics object | Same 18px, new anchor |
 | overlay panel fill | The panel's side and width are one style entry | New anchor |
 | subtle resize handle | The handle is a neutral line at 25% opacity | Patch deleted |
+| glass message bubble | "Show more" sits over the cut message, on a cover in the stock bubble colour | The message fades out above the button; the cover is clear |
+| scroll fades | The Plugins pages and the list beside an open Settings item have scrollers of their own | Added to the faded scrollers |
 | Sidebar edges styles | The docked sidebars' edges are `dock-divider-*` elements, no longer a border and the resize handle's fill | Styles moved to them |
 
 ## Decisions
@@ -27,10 +29,14 @@ which no patch count shows.
 | 2026-12-29 | Keep the Glass card's fitted-tabs rules | With and without them the "+" is never clipped from 1010 to 1420px; with them the tabs stay even | Delete them |
 | 2026-12-29 | Keep the manifest floor at `>=0.20.0`; the build targets 0.23.0 only | Same as the earlier ports | Accept both shapes |
 
+The last two rows, and the message strip, came from the review or from looking at the screen: no
+patch count shows them. `test/build.test.ts` now also checks every test id the stylesheet uses
+against the pristine renderer.
+
 ## Checks
 
 - Census of the pristine 0.23.0 renderer: 9 mismatches before, none after. Full build: 62 notes, all ok.
-- `test/build.test.ts` with `VIBRANCY_PRISTINE` = 0.23.0: 10 pass.
+- `test/build.test.ts` with `VIBRANCY_PRISTINE` = 0.23.0: 11 pass.
 - Isolated 0.23.0 copy over CDP: row, tree and tab hover; tab room (label ends 4px before the
   close button); 15 tabs scrolling with the fade; Fade and Glass card; all four Sidebar edges;
   Settings' edge; the sliding sidebar at 560px; light mode; the plugin's settings page.

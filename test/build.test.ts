@@ -18,6 +18,8 @@ import {
 import { resolveTerm } from "../server/ghostty.ts";
 import type { TermMetrics } from "../server/ghostty.ts";
 import { appVersion, bundleIdentifier, resourcesDir } from "../server/layout.ts";
+import { rendererFiles } from "../server/patch-renderer.ts";
+import { FLOATING_SURFACES_CSS } from "../server/renderer-patches.ts";
 import { writeSettings } from "../server/settings-file.ts";
 import { TERMINAL_DEFAULTS, parseVibrancy } from "../shared/vibrancy.ts";
 import type { TerminalSettings } from "../shared/vibrancy.ts";
@@ -221,6 +223,17 @@ const pristineSkip = pristine ? false : "set VIBRANCY_PRISTINE=<path to a verifi
 test("builds a pristine release cleanly", { skip: pristineSkip }, async () => {
   const { report } = await realBuild(null);
   assert.equal(report.some((note) => note.startsWith("ok      oxocarbon ANSI")), true);
+});
+
+test("every test id the floating surfaces style is in the pristine renderer", { skip: pristineSkip }, () => {
+  const renderer = rendererFiles(pristine!).map((file) => readFileSync(file, "utf8")).join("\n");
+  const ids = new Set(Array.from(FLOATING_SURFACES_CSS.matchAll(/data-testid\^?="([^"]+)"/g), (match) => match[1]!));
+  // better-paseo's copy button, and the id ROW_SHORTCUT adds
+  for (const added of ["table-sticky-corner", "paseo-vibrancy-row-shortcut"]) {
+    assert.ok(ids.delete(added), added);
+  }
+  // Paseo joins some of them at run time, from a prefix without its last dash
+  assert.deepEqual([...ids].filter((id) => !renderer.includes(id.replace(/-$/, ""))), []);
 });
 
 test("builds a pristine release cleanly with the stock palette and non-default terminal metrics", { skip: pristineSkip }, async () => {

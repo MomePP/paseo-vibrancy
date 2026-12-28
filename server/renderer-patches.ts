@@ -711,9 +711,14 @@ const FADED_SCROLLERS = [
   "file-explorer-tree-scroll",
   "settings-sidebar-scroll-body",
   "settings-detail-scroll-body",
+  "settings-list-scroll-body",
+  "plugins-scroll",
+  "plugin-page",
 ]
   .map((id) => `[data-testid="${id}"]`)
   .join(",\n      ");
+
+const MESSAGE_CUT = '[data-testid="user-message-preview-control"]';
 
 // The main panel's first row, split or not, so what hangs from it paints under
 // the tabs and the chat after it. Settings has the same row but no workspace
@@ -1033,6 +1038,19 @@ export const FLOATING_SURFACES_CSS = `
          clearer. So their frosted fill carries the tint itself. */
       [data-testid="agent-chat-scroll"] {
         --paseo-frost-fill: color-mix(in srgb, ${FROST_TONE}, var(--paseo-wash-base) calc(var(--paseo-tint, 0.85) * 65%));
+      }
+      /* Paseo cuts a long message at 240px and covers what is under "Show more"
+         with the bubble's stock colour, which shows as a strip on glass. The
+         message fades out above the button instead. Only the cut message has a
+         gradient beside the button. */
+      ${MESSAGE_CUT}:has(> :nth-child(2)) {
+        background-color: transparent;
+      }
+      ${MESSAGE_CUT} > :nth-last-child(2) {
+        display: none;
+      }
+      :has(+ ${MESSAGE_CUT} > :nth-child(2)) {
+        mask-image: linear-gradient(to bottom, #000 192px, transparent 240px);
       }
       /* better-paseo's copy button on a long table: stick below the fade */
       [data-testid="agent-chat-scroll"] [data-testid="table-sticky-corner"] {
