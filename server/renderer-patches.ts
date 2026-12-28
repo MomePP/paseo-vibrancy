@@ -60,8 +60,8 @@ export const PANE = '"var(--paseo-pane-bg, transparent)"';
 
 // `surface0` is Paseo's dark-on-light inverse: the colour it paints *on top
 // of* an opaque fill. Zeroing the token took those foregrounds with it
-// (button labels, status glyphs, warning badge and highlight text) — seven
-// sites, fixed by forcing them to the opaque inverse surface. A
+// (button labels, status glyphs, warning badge and highlight text), fixed by
+// forcing them to the opaque inverse surface. A
 // `surface0:t=>({color:t.colors.surface0})` entry
 // in a backdrop lookup (the trailing scrim's EdgeFade) is a gradient
 // fill, not ink: forced opaque it paints a solid band, so it is skipped.
@@ -209,11 +209,7 @@ const FLOATING_BLUR = `${GLASS_BLUR} url(#${SOLID_BACKDROP_ID})`;
 // A tab fades its label under the close button with an opaque scrim, which
 // shows as a solid block on a glass fill. On touch screens Paseo has a mode
 // without the scrim: the tab keeps constant room for the button at its end
-// (`reserveCloseButtonSpace`). Every closable tab gets that mode, so the label
-// never reflows on hover; tabs that cannot close (the Explorer's Files and
-// Changes) keep no room. The row-hover patch in TAB_GLASS runs after
-// HOVER_HIGHLIGHT, which has already turned `sidebarHover` into
-// `interactionHighlight`.
+// (`reserveCloseButtonSpace`).
 //
 // Paseo styles a tab through one `tabFill(backdrop)` keyed by the chip's
 // surface token: `surfaceSelected` focused, `surfaceHover` hovered or active
@@ -230,9 +226,10 @@ export const TAB_FILLS: ExpectedReTableEntry = {
 export const TAB_GLASS: ExpectedReTableEntry[] = [
   {
     // `components/sidebar-surface.tsx` paints every row of the left sidebar and
-    // the Explorer's trees: `sidebar*` docked, `surface0*` in an overlay.
+    // the Explorer's trees: `surface0*` in an overlay or against a trailing
+    // vertical bar, `sidebar*` otherwise.
     label: "overlay sidebar row hover",
-    pattern: /((?:sidebar|surface0)Hover:\{backgroundColor:)[A-Za-z_$][\w$]*\.colors\.(?:interactionHighlight|surfaceHover)\b/g,
+    pattern: /((?:sidebar|surface0)Hover:\{backgroundColor:)[A-Za-z_$][\w$]*\.colors\.[\w$]+/g,
     replacement: `$1"${OVERLAY_FILL}"`,
     expect: 2,
   },
