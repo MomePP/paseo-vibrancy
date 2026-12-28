@@ -233,7 +233,8 @@ test("every test id the floating surfaces style is in the pristine renderer", { 
     assert.ok(ids.delete(added), added);
   }
   // Paseo joins some of them at run time, from a prefix without its last dash
-  assert.deepEqual([...ids].filter((id) => !renderer.includes(id.replace(/-$/, ""))), []);
+  const inRenderer = (id: string) => new RegExp(`["'\`]${id.replace(/-$/, "(?:-[^\"'\`]*)?")}["'\`]`).test(renderer);
+  assert.deepEqual([...ids].filter((id) => !inRenderer(id)), []);
 });
 
 test("builds a pristine release cleanly with the stock palette and non-default terminal metrics", { skip: pristineSkip }, async () => {

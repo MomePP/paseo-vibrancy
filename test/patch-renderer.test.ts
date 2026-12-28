@@ -606,7 +606,7 @@ test("a cut message fades out above Show more, with no cover behind the button",
   const body = (selector: string) => floatingSurfaceRules().find(([s]) => s === selector)?.[1] ?? "";
   assert.match(body(`${cut}:has(> :nth-child(2))`), /background-color: transparent/);
   assert.match(body(`${cut} > :nth-last-child(2)`), /display: none/);
-  assert.match(body(`:has(+ ${cut} > :nth-child(2))`), /mask-image: linear-gradient\(to bottom, #000 192px, transparent 240px\)/);
+  assert.match(body(`:has(+ ${cut} > :nth-child(2))`), /--paseo-cut: min\(240px, 100% - 18px\);\s*mask-image: linear-gradient\(to bottom, #000 [^;]*, transparent var\(--paseo-cut\)\)/);
 });
 
 test("the Sidebar edges styles reach both docked sidebars' lines and Settings' border", () => {

@@ -1050,7 +1050,9 @@ export const FLOATING_SURFACES_CSS = `
         display: none;
       }
       :has(+ ${MESSAGE_CUT} > :nth-child(2)) {
-        mask-image: linear-gradient(to bottom, #000 192px, transparent 240px);
+        /* the button takes the last 18px, of a message only just too long too */
+        --paseo-cut: min(240px, 100% - 18px);
+        mask-image: linear-gradient(to bottom, #000 calc(var(--paseo-cut) - 48px), transparent var(--paseo-cut));
       }
       /* better-paseo's copy button on a long table: stick below the fade */
       [data-testid="agent-chat-scroll"] [data-testid="table-sticky-corner"] {

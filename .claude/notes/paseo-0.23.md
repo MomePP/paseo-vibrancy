@@ -24,6 +24,14 @@ which no patch count shows.
 The last three rows came from the review or from looking at the screen: no patch count shows them.
 `test/build.test.ts` now also checks every test id the stylesheet uses against the pristine renderer.
 
+## Terminal patches: all still needed
+
+0.23.0 moved the daemon's terminal state to `libghostty-vt`, and the experimental GPUI app draws with
+Ghostty. The Electron app still draws with xterm.js, which hardcodes `cursorStyle:"bar"` and
+`lineHeight:1.0`, takes its font from Paseo's Code font and is opaque by default. Paseo has no
+setting for any of it. The daemon replays a cursor shape only when a program chose one, so the
+Cursor setting holds after a terminal reattaches. Look again if the Electron app drops `@xterm/xterm`.
+
 ## Decisions
 
 | Date | Choice | Why | Turned down |
@@ -38,5 +46,7 @@ The last three rows came from the review or from looking at the screen: no patch
 - `test/build.test.ts` with `VIBRANCY_PRISTINE` = 0.23.0: 11 pass.
 - Isolated 0.23.0 copy over CDP: row, tree and tab hover; tab room (label ends 4px before the
   close button); 15 tabs scrolling with the fade; Fade and Glass card; all four Sidebar edges;
-  Settings' edge; the sliding sidebar at 560px; light mode; the plugin's settings page.
+  Settings' edge; the sliding sidebar at 560px; light mode; the plugin's settings page;
+  a cut message; the terminal's cursor, font, colours and clear background, before and after a reload,
+  and its OSC 10 and 11 replies.
 - CDP screenshots leave out the native glass. Not run on Windows.
