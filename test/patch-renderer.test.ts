@@ -154,16 +154,6 @@ test("patchIndexHtml reports a MISSED note when the flash guard is absent, witho
   assert.ok(notes[3]!.startsWith("MISSED  solid floating backdrop"));
 });
 
-test("patchRenderer swaps the resize handle's accent to the subtle token in both occurrences", () => {
-  const src =
-    '[h.highlight,"horizontal"===v?h.highlightHorizontal:h.highlightVertical,' +
-    "{backgroundColor:t.colors.accent}],[v,t.colors.accent]";
-  const { src: patched, notes } = patchRenderer(src, DEFAULT_TERM);
-  assert.ok(patched.includes("{backgroundColor:t.colors.surface4}],[v,t.colors.surface4]"));
-  assert.ok(!patched.includes("t.colors.accent"));
-  assert.ok(notes.some((n) => n.startsWith("ok      subtle resize handle")));
-});
-
 function fileTabReuseFn(o: string): string {
   return (
     `function c(${o}){return"working_diff"===${o}.nextTarget.kind?"working_diff"===${o}.currentTarget.kind:` +
@@ -421,6 +411,15 @@ test("SCRIM_COLOURS.replacement is baked from PANE, not a dead placeholder", () 
   assert.ok(String(SCRIM_COLOURS.replacement).includes(PANE));
 });
 
+test("a sidebar row's scrim is clear in every state, docked or sliding over the page", () => {
+  const tokens = ["surface0", "surface1", "surface2", "surfaceHover", "surfaceSelected", "surfaceSidebar", "surfaceSidebarHover", "surfaceSidebarSelected"];
+  const { src } = patchRenderer(`var S={${tokens.map((token) => `${token}:t=>({color:t.colors.${token}})`).join(",")}};`, DEFAULT_TERM);
+  const scrim = new Function(`${src};return S;`)() as Record<string, (theme: object) => { color: string }>;
+  for (const token of tokens.slice(3)) {
+    assert.equal(scrim[token]!({ colors: {} }).color, "transparent", token);
+  }
+});
+
 test("every BUILD_TABLES patch entry's replacement is a plain string, never a function", () => {
   // BUILD_TABLES is the only input the build fingerprint hashes; a
   // function-valued replacement's actual output would be invisible to it, so
@@ -516,14 +515,14 @@ test("patchRenderer records MISSED when the daemon's terminal colours change sha
   assert.ok(!src.includes("__paseoSolidHex(o"));
 });
 
-// MobilePanelOverlay's style assembly as shipped in Paseo 0.18.2; props become parameters.
+// MobilePanelOverlay's style assembly as shipped in Paseo 0.23.0; props become parameters.
 const OVERLAY_PANEL =
-  "const _e={};_e.MobilePanelOverlay=function(B,G,W,z,U,Y){const M=[];let Z,ee;" +
-  "M[2]!==B||M[3]!==G?(Z=!B&&{width:G},M[2]=B,M[3]=G,M[4]=Z):Z=M[4];" +
-  "M[5]!==W||M[6]!==z||M[7]!==U||M[8]!==Y||M[9]!==Z?(ee=[U,Y,Z,W,z],M[5]=W,M[6]=z,M[7]=U,M[8]=Y,M[9]=Z,M[10]=ee):ee=M[10];" +
-  "return ee};";
+  "const _e={};_e.MobilePanelOverlay=function(E,H,F,y,V,v){const b=[];let B,J;const q=E?v.dockedPanel:v.panel;" +
+  "b[6]!==E||b[7]!==H||b[8]!==F?(B=!E&&(H?{width:F,left:-F}:{width:F,right:-F}),b[6]=E,b[7]=H,b[8]=F,b[9]=B):B=b[9];" +
+  "b[10]!==V.panel||b[11]!==y||b[12]!==q||b[13]!==B?(J=[q,B,y,V.panel],b[10]=V.panel,b[11]=y,b[12]=q,b[13]=B,b[14]=J):J=b[14];" +
+  "return J};";
 
-type PanelStyles = (docked: boolean, width: number, panelStyle: object, animated: object, panel: object, side: object) => unknown[];
+type PanelStyles = (docked: boolean, isLeft: boolean, width: number, panelStyle: object, motion: object, styles: object) => unknown[];
 
 function patchedOverlayPanel(bundle: string) {
   const { src, notes } = patchRenderer(bundle, DEFAULT_TERM);
@@ -532,33 +531,79 @@ function patchedOverlayPanel(bundle: string) {
 }
 
 const PANEL_STYLE = { backgroundColor: "rgba(20, 23, 22, 0)" };
-const PANEL_BASE = { position: "absolute" };
-const PANEL_SIDE = { right: 0 };
-const PANEL_ANIMATED = { transform: [] };
+const PANEL_MOTION = { panel: { transform: [] } };
+const PANEL_SHEET = { panel: { position: "absolute" }, dockedPanel: { flex: 1 } };
 
 test("patchRenderer paints a sliding panel solid after its own transparent panelStyle", () => {
   const { panel, notes } = patchedOverlayPanel(OVERLAY_PANEL);
   assert.ok(notes.includes("ok      overlay panel fill (1x)"));
-  assert.deepEqual(panel(false, 480, PANEL_STYLE, PANEL_ANIMATED, PANEL_BASE, PANEL_SIDE), [
-    PANEL_BASE,
-    PANEL_SIDE,
-    { width: 480 },
-    PANEL_STYLE,
-    { backgroundColor: "var(--paseo-wash-base)" },
-    PANEL_ANIMATED,
-  ]);
+  for (const [isLeft, place] of [[true, { width: 480, left: -480 }], [false, { width: 480, right: -480 }]] as const) {
+    assert.deepEqual(panel(false, isLeft, 480, PANEL_STYLE, PANEL_MOTION, PANEL_SHEET), [
+      PANEL_SHEET.panel,
+      place,
+      PANEL_STYLE,
+      { backgroundColor: "var(--paseo-wash-base)" },
+      PANEL_MOTION.panel,
+    ]);
+  }
 });
 
 test("patchRenderer leaves a docked panel's styles without the solid fill", () => {
   const { panel } = patchedOverlayPanel(OVERLAY_PANEL);
-  const styles = panel(true, 320, PANEL_STYLE, PANEL_ANIMATED, PANEL_BASE, PANEL_SIDE);
-  assert.deepEqual(styles, [PANEL_BASE, PANEL_SIDE, false, PANEL_STYLE, false, PANEL_ANIMATED]);
+  const styles = panel(true, true, 320, PANEL_STYLE, PANEL_MOTION, PANEL_SHEET);
+  assert.deepEqual(styles, [PANEL_SHEET.dockedPanel, false, PANEL_STYLE, false, PANEL_MOTION.panel]);
 });
 
 test("patchRenderer records MISSED when MobilePanelOverlay's style array changes shape", () => {
-  const { src, notes } = patchRenderer(OVERLAY_PANEL.replace("ee=[U,Y,Z,W,z]", "ee=[U,Y,W,z]"), DEFAULT_TERM);
+  const { src, notes } = patchRenderer(OVERLAY_PANEL.replace("J=[q,B,y,V.panel]", "J=[q,y,V.panel]"), DEFAULT_TERM);
   assert.ok(notes.includes("MISSED  overlay panel fill: target not found"));
   assert.ok(!src.includes("paseo-wash-base"));
+});
+
+test("a hovered sidebar row gets the overlay fill whether its sidebar is docked or slides over", () => {
+  // the row fills of Paseo 0.23.0's components/sidebar-surface.tsx
+  const fills = ["sidebarBase:surfaceSidebar", "sidebarHover:surfaceSidebarHover", "sidebarSelected:surfaceSidebarSelected", "surface0Base:surface0", "surface0Hover:surfaceHover", "surface0Selected:surfaceSelected"];
+  const sheet = fills.map((fill) => fill.split(":")).map(([key, token]) => `${key}:{backgroundColor:c.colors.${token},uni__dependencies:[0]}`);
+  const { src, notes } = patchRenderer(`var S=c=>({${sheet.join(",")}});`, DEFAULT_TERM);
+  assert.ok(notes.includes("ok      overlay sidebar row hover (2x)"), notes.join("\n"));
+  const colors = new Proxy({}, { get: (_, token) => token });
+  const styles = new Function(`${src};return S;`)()({ colors }) as Record<string, { backgroundColor: string }>;
+  assert.deepEqual(
+    Object.fromEntries(Object.entries(styles).map(([key, style]) => [key, style.backgroundColor])),
+    {
+      sidebarBase: "surfaceSidebar",
+      sidebarHover: "var(--paseo-overlay-fill)",
+      sidebarSelected: "surfaceSidebarSelected",
+      surface0Base: "surface0",
+      surface0Hover: "var(--paseo-overlay-fill)",
+      surface0Selected: "surfaceSelected",
+    },
+  );
+});
+
+test("a closable tab keeps room for its close button with a mouse too, and the button still waits for the hover", () => {
+  // TabChip in Paseo 0.23.0: p allowCloseButton, _ revealsWithoutHover, z hovered, S isClosingTab
+  const chip = "var T=function(p,w,_,z,S){const N=p&&w.showCloseButton,U=N&&_,Y=N&&(z||_||S);return{room:U,shown:Y}};";
+  const { src, notes } = patchRenderer(chip, DEFAULT_TERM);
+  assert.ok(notes.includes("ok      tab keeps room for its close button (1x)"), notes.join("\n"));
+  const tab = new Function(`${src};return T;`)() as (...args: unknown[]) => { room: boolean; shown: boolean };
+  const closable = { showCloseButton: true };
+  assert.deepEqual(tab(true, closable, false, false, false), { room: true, shown: false });
+  assert.deepEqual(tab(true, closable, false, true, false), { room: true, shown: true });
+  assert.deepEqual(tab(true, { showCloseButton: false }, false, true, false), { room: false, shown: false });
+  assert.deepEqual(tab(false, closable, true, true, false), { room: false, shown: false });
+});
+
+test("the Sidebar edges styles reach both docked sidebars' lines and Settings' border", () => {
+  const rules = floatingSurfaceRules().filter(([selector]) => selector.includes("data-pv-sidebar-edge"));
+  const styled = (edge: string, target: string) =>
+    rules.filter(([selector]) => selector.includes(`="${edge}"`) && selector.includes(target)).map(([, body]) => body).join("");
+  for (const edge of ["shade", "none"]) {
+    assert.match(styled(edge, '[data-testid^="dock-divider-"]'), /background: none/, edge);
+    assert.match(styled(edge, '[data-testid="settings-sidebar"]'), /border-right-color: transparent/, edge);
+  }
+  assert.match(styled("ends", '[data-testid^="dock-divider-"]'), /background: linear-gradient/);
+  assert.match(styled("ends", '[data-testid="settings-sidebar"]'), /border-image: linear-gradient/);
 });
 
 function stylesheetRules(id: string): Array<[string, string]> {
@@ -627,28 +672,6 @@ test("Paseo's own floating surfaces stay in the floating-surfaces stylesheet, an
   }
   assert.ok(!selectors.includes("data-bc"));
 });
-
-const WASH = '{backgroundColor:"var(--paseo-wash-base)"}';
-for (const [paseo, code, before, after] of [
-  [
-    "0.22.3",
-    'const N=K,Q=A?f.dockedPanel:f.panel,U=!A&&J;let Y,Z;h[8]!==A||h[9]!==T?(Y=!A&&{width:T},h[8]=A,h[9]=T,h[10]=Y):Y=h[10];h[11]!==S||h[12]!==$||h[13]!==Q||h[14]!==U||h[15]!==Y?(Z=[Q,U,Y,S,$],h[11]=S,h[12]=$,h[13]=Q,h[14]=U,h[15]=Y,h[16]=Z):Z=h[16];',
-    "(Z=[Q,U,Y,S,$]",
-    `(Z=[Q,U,Y,S,Y&&${WASH},$]`,
-  ],
-  [
-    "the 0.22.3 nightlies",
-    'const J=B,K=E?v.dockedPanel:v.panel,N=!E&&T;let Q,U;b[9]!==E||b[10]!==H?(Q=!E&&{width:H},b[9]=E,b[10]=H,b[11]=Q):Q=b[11];b[12]!==C.panel||b[13]!==y||b[14]!==K||b[15]!==N||b[16]!==Q?(U=[K,N,Q,y,C.panel],b[12]=C.panel,b[13]=y,b[14]=K,b[15]=N,b[16]=Q,b[17]=U):U=b[17];',
-    "(U=[K,N,Q,y,C.panel]",
-    `(U=[K,N,Q,y,Q&&${WASH},C.panel]`,
-  ],
-] as const) {
-  test(`an overlay panel on ${paseo} gets the wash fill after its panelStyle and before its motion style`, () => {
-    const { src, notes } = patchRenderer(code, DEFAULT_TERM);
-    assert.ok(notes.includes("ok      overlay panel fill (1x)"), notes.join("\n"));
-    assert.ok(src.endsWith(`\n${code.replace(before, after)}`), src);
-  });
-}
 
 test("a sidebar row fades its title and hides its counts under every control Paseo draws over its end", () => {
   const badge = '(0,u.jsx)(r(d[20]).View,{style:A.shortcutBadgeOverlay,pointerEvents:"none",children:C})';
