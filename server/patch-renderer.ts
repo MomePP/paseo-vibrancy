@@ -23,7 +23,6 @@ import {
   FILE_TAB_REUSE,
   FLOATING_SURFACES_CSS,
   GLASS_SURFACES,
-  HANDLE_HIGHLIGHT,
   HOVER_HIGHLIGHT,
   HTML_FLASH_GUARD,
   HTML_WASH_REPLACEMENT,
@@ -203,12 +202,6 @@ export function patchRenderer(src: string, term: TermMetrics): { src: string; no
   for (const { label, pattern, replacement, expect } of TAB_GLASS) {
     patcher.replaceRe(label, pattern, replacement, expect);
   }
-  patcher.replaceRe(
-    HANDLE_HIGHLIGHT.label,
-    HANDLE_HIGHLIGHT.pattern,
-    HANDLE_HIGHLIGHT.replacement,
-    HANDLE_HIGHLIGHT.expect,
-  );
   patcher.replaceRe(FILE_TAB_REUSE.label, FILE_TAB_REUSE.pattern, FILE_TAB_REUSE.replacement, FILE_TAB_REUSE.expect);
   patcher.replaceRe(NATIVE_UPDATES.label, NATIVE_UPDATES.pattern, NATIVE_UPDATES.replacement, NATIVE_UPDATES.expect);
   // Only with the patch in: the client keeps its own sidebar notice when the page has no bridge.
