@@ -21,6 +21,9 @@ which no patch count shows.
 | scroll fades | The Plugins pages and the list beside an open Settings item have scrollers of their own | Added to the faded scrollers |
 | Sidebar edges styles | The docked sidebars' edges are `dock-divider-*` elements, no longer a border and the resize handle's fill | Styles moved to them |
 
+The last three rows came from the review or from looking at the screen: no patch count shows them.
+`test/build.test.ts` now also checks every test id the stylesheet uses against the pristine renderer.
+
 ## Decisions
 
 | Date | Choice | Why | Turned down |
@@ -28,10 +31,6 @@ which no patch count shows.
 | 2026-12-29 | Hover is the overlay fill on every sidebar row | Upstream paints them from one style | Patch each caller to keep group headers on the lighter hover |
 | 2026-12-29 | Keep the Glass card's fitted-tabs rules | With and without them the "+" is never clipped from 1010 to 1420px; with them the tabs stay even | Delete them |
 | 2026-12-29 | Keep the manifest floor at `>=0.20.0`; the build targets 0.23.0 only | Same as the earlier ports | Accept both shapes |
-
-The last two rows, and the message strip, came from the review or from looking at the screen: no
-patch count shows them. `test/build.test.ts` now also checks every test id the stylesheet uses
-against the pristine renderer.
 
 ## Checks
 
