@@ -60,8 +60,8 @@ export const PANE = '"var(--paseo-pane-bg, transparent)"';
 
 // `surface0` is Paseo's dark-on-light inverse: the colour it paints *on top
 // of* an opaque fill. Zeroing the token took those foregrounds with it
-// (button labels, status glyphs, warning badge and highlight text) — nine
-// sites, fixed by forcing them to the opaque inverse surface. A
+// (button labels, status glyphs, warning badge and highlight text), fixed by
+// forcing them to the opaque inverse surface. A
 // `surface0:t=>({color:t.colors.surface0})` entry
 // in a backdrop lookup (the trailing scrim's EdgeFade) is a gradient
 // fill, not ink: forced opaque it paints a solid band, so it is skipped.
@@ -70,7 +70,7 @@ export const INK_SURFACE0: ExpectedReTableEntry = {
   label: "readable surface0 foregrounds",
   pattern: /(?<!surface0:[A-Za-z_$][\w$]*=>\(\{)\bcolor:([A-Za-z_$][\w$]*)\.colors\.surface0\b/g,
   replacement: `color:"${SURFACE1_VAR}"`,
-  expect: 9,
+  expect: 7,
 };
 
 // Hover fills, unified onto one translucent overlay (`interactionHighlight`)
@@ -103,8 +103,8 @@ function scrimTable(pane: string): string {
     `{surface0:$1=>({color:${pane}}),` +
     "surface1:$1=>({color:$1.colors.surface1})," +
     "surface2:$1=>({color:$1.colors.surface2})," +
-    "surfaceHover:$1=>({color:$1.colors.surfaceHover})," +
-    "surfaceSelected:$1=>({color:$1.colors.surfaceSelected})," +
+    'surfaceHover:$1=>({color:"transparent"}),' +
+    'surfaceSelected:$1=>({color:"transparent"}),' +
     'surfaceSidebar:$1=>({color:"transparent"}),' +
     'surfaceSidebarHover:$1=>({color:"transparent"}),' +
     'surfaceSidebarSelected:$1=>({color:"transparent"})}'
@@ -117,7 +117,8 @@ function scrimTable(pane: string): string {
 // replacement is baked in here rather than built at patch time — this is the
 // literal text the build fingerprint hashes, so a change to PANE or to
 // the scrim shape has to show up here to invalidate a stale build. Sidebar-
-// row tiers go fully transparent; the kebab gets its own background instead
+// row tiers (`surfaceHover` and `surfaceSelected` in an overlay sidebar) go
+// fully transparent; the kebab gets its own background instead
 // (see KEBAB_CHIP) and the row's title fades itself out (see ROW_TITLE_CSS).
 export const SCRIM_COLOURS: ExpectedReTableEntry = {
   label: "trailing scrim per caller",
@@ -203,18 +204,12 @@ const FLOATING_BLUR = `${GLASS_BLUR} url(#${SOLID_BACKDROP_ID})`;
 // the active tab of an unfocused pane) is the floating-surface fill, base01
 // at 60%, so a hovered row matches the hover card it opens; the focused tab
 // and the selected row are the glass selection (see SELECTION_FILLS), one
-// clear step above it. A tab used to fade its label under
-// the close button with an opaque scrim, which shows as a solid block on a
-// glass fill, so the scrim is cleared and a tab that has a close button
-// keeps its label in a constant gutter clear of it (18px, the button's own
-// width); constant so the label does not reflow on hover. Tabs without one
-// (the explorer's Files and Changes) get no gutter. Paseo sizes each tab from
-// an off-screen measurement of its label plus a per-tab extra (12px for the
-// modified dot) and reserves nothing for the overlaid close button, so
-// closable tabs get the 18px added the same way: without it they came out
-// 18px too narrow and truncated their own label. The row-hover patch in
-// TAB_GLASS runs after HOVER_HIGHLIGHT, which has already turned
-// `workspaceRowHovered` into `interactionHighlight`.
+// clear step above it.
+//
+// A tab fades its label under the close button with an opaque scrim, which
+// shows as a solid block on a glass fill. On touch screens Paseo has a mode
+// without the scrim: the tab keeps constant room for the button at its end
+// (`reserveCloseButtonSpace`).
 //
 // Paseo styles a tab through one `tabFill(backdrop)` keyed by the chip's
 // surface token: `surfaceSelected` focused, `surfaceHover` hovered or active
@@ -230,50 +225,26 @@ export const TAB_FILLS: ExpectedReTableEntry = {
 
 export const TAB_GLASS: ExpectedReTableEntry[] = [
   {
+    // `components/sidebar-surface.tsx` paints every row of the left sidebar and
+    // the Explorer's trees: `surface0*` in an overlay or against a trailing
+    // vertical bar, `sidebar*` otherwise.
     label: "overlay sidebar row hover",
-    pattern: /(workspaceRowHovered:\{backgroundColor:)[A-Za-z_$][\w$]*\.colors\.interactionHighlight\b/g,
+    pattern: /((?:sidebar|surface0)Hover:\{backgroundColor:)[A-Za-z_$][\w$]*\.colors\.[\w$]+/g,
     replacement: `$1"${OVERLAY_FILL}"`,
+    expect: 2,
+  },
+  {
+    label: "tab keeps room for its close button",
+    pattern: /(([\w$]+)=[\w$]+&&[\w$]+\.showCloseButton,[\w$]+=\2)&&[\w$]+(,[\w$]+=\2&&\()/g,
+    replacement: "$1$3",
     expect: 1,
   },
   {
-    // The Files and Changes trees mark the hovered row with `active`, a name
-    // the HOVER_HIGHLIGHT sweep does not match, so it stayed an opaque
-    // `surfaceSidebarHover` (#161616) bar.
-    label: "overlay file tree row hover",
-    pattern: /(,active:\{backgroundColor:)[A-Za-z_$][\w$]*\.colors\.surfaceSidebarHover(,uni__dependencies:\[0\]\},name:\{color:)/g,
-    replacement: `$1"${OVERLAY_FILL}"$2`,
-    expect: 1,
-  },
-  {
-    label: "clear tab scrim",
-    pattern: /TrailingActionScrim,\{backdrop:[A-Za-z_$][\w$]*\}\)/g,
-    replacement: 'TrailingActionScrim,{backdrop:"surfaceSidebar"})',
-    expect: 1,
-  },
-  {
-    label: "tab label gutter",
-    pattern: /(\{presentation:([\w$]+),isHighlighted:[\s\S]{0,2500}?\{style:)([\w$]+\.tabHandle)(,dataSet:)/g,
-    replacement: "$1[$3,$2.showCloseButton&&{paddingRight:18}]$4",
-    expect: 1,
-  },
-  {
-    label: "tab width carries closable flag",
-    pattern: /(return\{key:([\w$]+)\.tab\.key,label:[\w$]+,modified:\2\.presentation\.modified)\}/g,
-    replacement: "$1,closable:$2.presentation.showCloseButton}",
-    expect: 1,
-  },
-  {
-    label: "tab width with gutter",
-    pattern: /for\(const\{key:([\w$]+),label:([\w$]+),modified:([\w$]+)\}of ([\w$]+)\)(\{[^{}]*?)const ([\w$]+)=\3\?12:0;/g,
-    replacement: "for(const{key:$1,label:$2,modified:$3,closable:__pvClosable}of $4)$5const $6=($3?12:0)+(__pvClosable?18:0);",
-    expect: 1,
-  },
-  {
-    // The 160px cap grows by the same 18px, so a long title keeps the text
-    // width stock gave it.
-    label: "tab max width with gutter",
-    pattern: /(minTabWidth:[\w$]+,maxTabWidth:)([\w$]+)(,tabIconWidth:)/g,
-    replacement: "$1$2+18$3",
+    // The 160px cap grows by the 18px that room adds, so a long title keeps the
+    // text width stock gave it.
+    label: "tab max width with close button",
+    pattern: /(minTabWidth:[\w$]+,maxTabWidth:)([\w$]+)(?=\})/g,
+    replacement: "$1$2+18",
     expect: 1,
   },
 ];
@@ -297,26 +268,6 @@ export const LABELS_LINE: ExpectedReTableEntry = {
     '$1$7.filter(__pv=>"labels"!==__pv.kind).map($5)$8{flexDirection:"column",gap:2,minWidth:0},' +
     'children:[(0,$2.jsxs)($9,{style:$10.row,children:[$6,$11]},"meta"),' +
     '...$7.filter(__pv=>"labels"===__pv.kind).map(__pv=>(0,$2.jsx)($9,{style:$10.row,children:(0,$2.jsx)($3,{item:__pv,hostBadge:$4,leading:!0})},__pv.kind))]})',
-  expect: 1,
-};
-
-// The pane resize handle's hover/drag highlight: oxocarbon's accent is a
-// bright purple that lights up a full-height bar on every pointer crossing.
-// `surface4` (ring) is one clear step above resting `border` with no hue, so
-// the divider still answers the pointer without announcing it so loudly.
-//
-// The pattern has no wildcard spans — every character of the match is either
-// literal or one of the three captured idents — so the replacement can
-// reconstruct the whole match from `$1`/`$2`/`$3` as a plain string (with
-// `accent` swapped for the token in both places it appears) rather than a
-// function over `match[0]`, keeping this patch's full output in BUILD_TABLES
-// for the build fingerprint.
-export const HANDLE_HIGHLIGHT_TOKEN = "surface4";
-export const HANDLE_HIGHLIGHT: ExpectedReTableEntry = {
-  label: "subtle resize handle",
-  pattern:
-    /\[([A-Za-z_$][\w$]*)\.highlight,"horizontal"===([A-Za-z_$][\w$]*)\?\1\.highlightHorizontal:\1\.highlightVertical,\{backgroundColor:([A-Za-z_$][\w$]*)\.colors\.accent\}\],\[\2,\3\.colors\.accent\]/g,
-  replacement: `[$1.highlight,"horizontal"===$2?$1.highlightHorizontal:$1.highlightVertical,{backgroundColor:$3.colors.${HANDLE_HIGHLIGHT_TOKEN}}],[$2,$3.colors.${HANDLE_HIGHLIGHT_TOKEN}]`,
   expect: 1,
 };
 
@@ -448,16 +399,16 @@ export const TERMINAL_DAEMON_BACKGROUND: ExpectedReTableEntry = {
 };
 
 // `MobilePanelOverlay` panels in the "overlay" presentation (compact window,
-// desktop sidebar overlay) paint from `surfaceSidebar`, which SURFACE_PATCHES
+// desktop sidebar overlay) paint from `surface0`, which SURFACE_PATCHES
 // clears, so the page showed through. Appends a solid wash-colour fill after
 // `panelStyle`, whose own `backgroundColor` would win from anywhere earlier.
-// The third style entry is `!docked&&{width}`, so `width&&{...}` is `false`
-// for a dock and the fill draws nothing there. The fill is inserted before the
-// array's last entry (the panel's motion style).
+// The second style entry is `!docked&&(isLeft?{width,left}:{width,right})`, so
+// `entry&&{...}` is `false` for a dock and the fill draws nothing there. The
+// fill is inserted before the array's last entry (the panel's motion style).
 export const OVERLAY_PANEL_FILL: ExpectedReTableEntry = {
   label: "overlay panel fill",
   pattern:
-    /(?<![\w$])(([A-Za-z_$][\w$]*)=![A-Za-z_$][\w$]*&&\{width:[A-Za-z_$][\w$]*\}[^;]{0,80};[^;?]{0,200}\?\([A-Za-z_$][\w$]*=\[[A-Za-z_$][\w$]*,[A-Za-z_$][\w$]*,\2,[A-Za-z_$][\w$]*)(?=,[A-Za-z_$][\w$]*(?:\.[\w$]+)?\])/g,
+    /(?<![\w$])(([\w$]+)=![\w$]+&&\([\w$]+\?\{width:([\w$]+),left:-\3\}:\{width:\3,right:-\3\}\)[^;]{0,80};[^;?]{0,200}\?\([\w$]+=\[[\w$]+,\2,[\w$]+)(?=,[\w$]+(?:\.[\w$]+)?\])/g,
   replacement: '$1,$2&&{backgroundColor:"var(--paseo-wash-base)"}',
   expect: 1,
 };
@@ -760,9 +711,14 @@ const FADED_SCROLLERS = [
   "file-explorer-tree-scroll",
   "settings-sidebar-scroll-body",
   "settings-detail-scroll-body",
+  "settings-list-scroll-body",
+  "plugins-scroll",
+  "plugin-page",
 ]
   .map((id) => `[data-testid="${id}"]`)
   .join(",\n      ");
+
+const MESSAGE_CUT = '[data-testid="user-message-preview-control"]';
 
 // The main panel's first row, split or not, so what hangs from it paints under
 // the tabs and the chat after it. Settings has the same row but no workspace
@@ -911,10 +867,10 @@ const TOP_BAR_CSS = `
 const sidebarEdge = (value: SidebarEdge) => `:root[${SIDEBAR_EDGE_ATTRIBUTE}="${value}"]`;
 /** At phone width the shell has another test id, and its sidebars cover the window, with no edge to mark. */
 const DOCKED = '[data-testid="wide-shell"]';
-/** The left sidebar and Settings' own: each draws its edge as its right border. */
-const LEFT_SIDEBARS = `${DOCKED} :is(:has(> [data-testid="sidebar-footer"]), [data-testid="settings-sidebar"])`;
-/** The Explorer's edge is its resize handle's fill; what shows on hover is a child of it. */
-const EXPLORER_EDGE = '[data-testid="workspace-explorer-sidebar-resize-handle"]';
+/** Settings draws its edge as its own right border; the left sidebar's and the Explorer's are lines laid over them. */
+const SETTINGS_SIDEBAR = `${DOCKED} [data-testid="settings-sidebar"]`;
+const DOCK_LINE = `${DOCKED} [data-testid^="dock-divider-"]`;
+const LEFT_SIDEBARS = `:is(${DOCKED} :has(> [data-testid="sidebar-footer"]), ${SETTINGS_SIDEBAR})`;
 const FADED_LINE = "linear-gradient(to bottom, transparent, var(--colors-border) 30%, var(--colors-border) 70%, transparent)";
 /** Zero at the edge, so the shade meets the main panel without a step; the stops ease it in and out. */
 const edgeShade = (direction: "to left" | "to right") =>
@@ -923,10 +879,10 @@ const edgeShade = (direction: "to left" | "to right") =>
     .join(", ")})`;
 
 const SIDEBAR_EDGE_CSS = `
-      :is(${sidebarEdge("shade")}, ${sidebarEdge("none")}) ${LEFT_SIDEBARS} {
+      :is(${sidebarEdge("shade")}, ${sidebarEdge("none")}) ${SETTINGS_SIDEBAR} {
         border-right-color: transparent;
       }
-      :is(${sidebarEdge("shade")}, ${sidebarEdge("none")}) ${EXPLORER_EDGE} {
+      :is(${sidebarEdge("shade")}, ${sidebarEdge("none")}) ${DOCK_LINE} {
         background: none;
       }
       ${sidebarEdge("shade")} {
@@ -941,10 +897,10 @@ const SIDEBAR_EDGE_CSS = `
       ${sidebarEdge("shade")} ${DOCKED} ${EXPLORER} {
         background-image: ${edgeShade("to right")};
       }
-      ${sidebarEdge("ends")} ${LEFT_SIDEBARS} {
+      ${sidebarEdge("ends")} ${SETTINGS_SIDEBAR} {
         border-image: ${FADED_LINE} 1;
       }
-      ${sidebarEdge("ends")} ${EXPLORER_EDGE} {
+      ${sidebarEdge("ends")} ${DOCK_LINE} {
         background: ${FADED_LINE};
       }`;
 
@@ -1083,6 +1039,21 @@ export const FLOATING_SURFACES_CSS = `
       [data-testid="agent-chat-scroll"] {
         --paseo-frost-fill: color-mix(in srgb, ${FROST_TONE}, var(--paseo-wash-base) calc(var(--paseo-tint, 0.85) * 65%));
       }
+      /* Paseo cuts a long message at 240px and covers what is under "Show more"
+         with the bubble's stock colour, which shows as a strip on glass. The
+         message fades out above the button instead. Only the cut message has a
+         gradient beside the button. */
+      ${MESSAGE_CUT}:has(> :nth-child(2)) {
+        background-color: transparent;
+      }
+      ${MESSAGE_CUT} > :nth-last-child(2) {
+        display: none;
+      }
+      :has(+ ${MESSAGE_CUT} > :nth-child(2)) {
+        /* the button takes the last 18px, of a message only just too long too */
+        --paseo-cut: min(240px, 100% - 18px);
+        mask-image: linear-gradient(to bottom, #000 calc(var(--paseo-cut) - 48px), transparent var(--paseo-cut));
+      }
       /* better-paseo's copy button on a long table: stick below the fade */
       [data-testid="agent-chat-scroll"] [data-testid="table-sticky-corner"] {
         top: ${SCROLL_FADE} !important;
@@ -1125,8 +1096,6 @@ export const BUILD_TABLES = {
   ARCHIVE_HIDES_STAT,
   TAB_FILLS,
   TAB_GLASS,
-  HANDLE_HIGHLIGHT_TOKEN,
-  HANDLE_HIGHLIGHT,
   FILE_TAB_REUSE,
   NATIVE_UPDATES,
   UPDATE_BRIDGE_PREFIX,
