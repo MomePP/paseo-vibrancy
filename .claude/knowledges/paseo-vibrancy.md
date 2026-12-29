@@ -947,6 +947,8 @@ and the two plugin tabs of the settings page. Two mechanisms:
   better-paseo 1.10 computes the tool card flag as `timelineCard && !indicator`, which passes `true` on instead of
   the part id, so the operands are swapped. It also dropped the notice card: notices are a fill (Solid or Glass).
   `check-plugin-patches.mjs` prints `UNCLAIMED card surface` for a better-paseo card no part claims.
+  Since better-paseo 1.11 the tool row's `data` is an expression (`a.length===1?a[0]:b`), so the tool card anchor
+  takes anything up to `previewKey`. A miss there leaves tool calls as solid cards whatever the setting.
   Tool output also covers a flat tool call's body, which stock fills with `row.outputBg` (the shell output of the
   default flat look; `!timelineCard&&{backgroundColor:…}`), and clears the fade `AgentMarkdown` draws over a folded
   subagent body in the same colour (`__paseoPluginClear`: transparent in glass, the colour otherwise). The body shows

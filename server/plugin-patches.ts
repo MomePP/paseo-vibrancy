@@ -19,7 +19,7 @@ const BETTER_PASEO_PATCHES: readonly PluginPatch<"better-paseo">[] = [
   {
     parts: ["tools"],
     label: "tool call card prop",
-    pattern: /timelineCard:!0(?=,data:[\w$]+,previewKey:)/g,
+    pattern: /timelineCard:!0(?=,data:[^,{}]+,previewKey:)/g,
     replacement: `timelineCard:__paseoPluginCard(${bp("tools")})`,
     expect: 1,
   },
