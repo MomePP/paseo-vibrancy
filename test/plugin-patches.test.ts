@@ -12,7 +12,7 @@ import { pluginSourcePrefix } from "../server/plugin-source.ts";
 const fixture = (name: string) => readFileSync(join(import.meta.dirname, "fixtures", "plugins", name), "utf8");
 
 const EXCERPTS = {
-  "better-paseo": fixture("better-paseo-1.10.1.excerpts.js"),
+  "better-paseo": fixture("better-paseo-1.11.0.excerpts.js"),
   genui: fixture("genui-0.4.1.excerpts.js"),
 };
 
