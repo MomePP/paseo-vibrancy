@@ -15,8 +15,9 @@ import { UPDATE_BRIDGE_GLOBAL } from "../shared/update-bridge.ts";
 import { OPEN_FILES_IN_NEW_TAB_GLOBAL, SIDEBAR_EDGE_ATTRIBUTE, TOP_BAR_ATTRIBUTE, TOP_BAR_CARD_GAP } from "../shared/vibrancy.ts";
 import type { SidebarEdge, TopBar } from "../shared/vibrancy.ts";
 import { PLUGIN_PATCHES } from "./plugin-patches.ts";
-import { pluginLooksCss } from "./plugin-looks-css.ts";
+import { FLOATING_GROUPS, pluginLooksCss } from "./plugin-looks-css.ts";
 import { PLUGIN_BUNDLE_HOOK, pluginSourcePrefix } from "./plugin-source.ts";
+import { CUT_ATTRIBUTE, POPUP_MARK, popupCutScript } from "./popup-cut.ts";
 
 type TableReplacer = string | ((...match: string[]) => string);
 
@@ -198,7 +199,8 @@ const OVERLAY_FILL = "var(--paseo-overlay-fill)";
 // through the blur. Ending the filter on this SVG filter (blurred backdrop
 // over an opaque flood) leaves nothing unblurred underneath.
 const SOLID_BACKDROP_ID = "paseo-vibrancy-solid-backdrop";
-const FLOATING_BLUR = `${GLASS_BLUR} url(#${SOLID_BACKDROP_ID})`;
+const SOLID_BLUR = `${GLASS_BLUR} url(#${SOLID_BACKDROP_ID})`;
+const FLOATING_BLUR = "var(--paseo-floating-blur)";
 
 // Workspace tabs and sidebar workspace rows share their states: hover (and
 // the active tab of an unfocused pane) is the floating-surface fill, base01
@@ -743,7 +745,7 @@ const LAST_TOOLBAR_ROWS = ["changes-header", "files-pane-header", "pr-pane-toolb
 const COMMITS = 'div:has(> [data-testid="commits-section-header"])';
 const CARD_SURFACE = `border: 1px solid var(--colors-border-accent);
         border-radius: 12px;
-        background: var(--paseo-frost-fill);
+        background: var(--paseo-card-fill);
         box-shadow: 0 2px 10px rgb(0 0 0 / 0.18);`;
 
 const TOP_BAR_CSS = `
@@ -943,6 +945,17 @@ const ROW_TITLE_CSS = `
 // custom properties, so OVERLAY_FILL follows the theme picker for every built-in
 // theme for free. Selectors are ARIA roles/Paseo's own test ids, both far
 // more stable across releases than a minified style object.
+const FLOATING_SURFACES = [
+  '[aria-modal="true"]',
+  '[role="dialog"]',
+  '[role="menu"]',
+  '[role="listbox"]',
+  '[role="tooltip"]',
+  '[data-menu-surface="true"]',
+];
+/** The composer's "/" and "@" list. */
+const AUTOCOMPLETE_LIST = '[data-testid="composer-autocomplete-popover"] > *';
+
 export const FLOATING_SURFACES_CSS = `
     <style id="paseo-vibrancy-floating-surfaces">
       /* added by paseo-vibrancy: floating surfaces are glass, blurred so
@@ -950,17 +963,38 @@ export const FLOATING_SURFACES_CSS = `
       :root {
         --paseo-glass-fill: var(--colors-interaction-highlight, rgba(255, 255, 255, 0.08));
         --paseo-frost-fill: color-mix(in srgb, ${FROST_TONE}, transparent);
+        /* the same for cards with no blur, which never need the tint mixed in */
+        --paseo-card-fill: color-mix(in srgb, ${FROST_TONE}, transparent);
         --paseo-overlay-fill: color-mix(in srgb, var(--colors-surface2, #262626) 60%, transparent);
+        --paseo-floating-blur: ${SOLID_BLUR};
       }
-      [aria-modal="true"],
-      [role="dialog"],
-      [role="menu"],
-      [role="listbox"],
-      [role="tooltip"],
-      [data-menu-surface="true"] {
+      @property ${POPUP_MARK} {
+        syntax: "<integer>";
+        inherits: false;
+        initial-value: 0;
+      }
+      /* the page is cut away under this popup, so the window's glass is all
+         that is behind it: no blur, and a fill light enough to see it */
+      [${CUT_ATTRIBUTE}="popup"] {
+        --paseo-overlay-fill: color-mix(in srgb, var(--colors-surface2, #262626) 40%, transparent);
+        --paseo-floating-blur: none;
+      }
+      [${CUT_ATTRIBUTE}="inner"] {
+        --paseo-overlay-fill: transparent;
+        --paseo-floating-blur: none;
+      }
+      ${AUTOCOMPLETE_LIST} {
+        ${POPUP_MARK}: 1;
+      }
+      ${FLOATING_SURFACES.join(",\n      ")} {
+        ${POPUP_MARK}: 1;
         background-color: ${OVERLAY_FILL} !important;
         backdrop-filter: ${FLOATING_BLUR} !important;
         border-color: transparent !important;
+      }
+      /* a picker's search row is filled with surface1, a dark bar on glass */
+      [data-testid="combobox-desktop-container"] div:has(> div > input) {
+        background-color: transparent !important;
       }
       /* the diff's sticky file header: a header-sized canvas, painted with
          the now-transparent header surface over scrolling code. Its wrapper
@@ -1035,8 +1069,11 @@ export const FLOATING_SURFACES_CSS = `
       }
       /* The chat's mask hides the window tint from the backdrop-filter of the
          message bubbles and expanded tool calls inside it, which left them
-         clearer. So their frosted fill carries the tint itself. */
-      [data-testid="agent-chat-scroll"] {
+         clearer. So their frosted fill carries the tint itself. A hole cut
+         under a popup hides it in the same way; only the frosted parts are
+         named, as a variable on the page would restyle all of it. */
+      [data-testid="agent-chat-scroll"],
+      [${CUT_ATTRIBUTE}="page"] :is([data-testid="message-input-root"], [data-testid="scroll-to-bottom-button"], [data-testid^="composer-"][data-testid$="-pill"]) {
         --paseo-frost-fill: color-mix(in srgb, ${FROST_TONE}, var(--paseo-wash-base) calc(var(--paseo-tint, 0.85) * 65%));
       }
       /* Paseo cuts a long message at 240px and covers what is under "Show more"
@@ -1074,6 +1111,14 @@ export const SOLID_BACKDROP_SVG = `
       </filter>
     </svg>
 `;
+
+export const POPUP_CUT_SCRIPT = popupCutScript(
+  [
+    ...FLOATING_SURFACES,
+    ...Object.values(FLOATING_GROUPS).flatMap(({ selectors, custom = [] }) => [...selectors, ...custom.map(({ selector }) => selector)]),
+  ],
+  ['[data-testid="menu-panel"]', '[data-testid="menu-submenu-panel"]', AUTOCOMPLETE_LIST],
+);
 
 // Every table/constant above, aggregated for the build fingerprint: a
 // patch rewrite (anchor, replacement, or constant) should change the
@@ -1119,4 +1164,5 @@ export const BUILD_TABLES = {
   FLOATING_SURFACES_CSS,
   PLUGIN_LOOKS_CSS,
   SOLID_BACKDROP_SVG,
+  POPUP_CUT_SCRIPT,
 } as const;

@@ -1,4 +1,5 @@
 import { PLUGIN_IDS, partAttribute, partSpecs, partVariable, pluginAttribute } from "../shared/plugin-looks.ts";
+import { POPUP_MARK } from "./popup-cut.ts";
 import type { LookMode, PartKey, PluginId } from "../shared/plugin-looks.ts";
 
 type Overlay = { readonly fill: string; readonly blur: string };
@@ -101,7 +102,7 @@ const TASKS_CARD_CONTROL_FILL = (percent: number): string =>
 // never sees it.
 export const PANEL_RULES: Readonly<Record<string, readonly PanelRule[]>> = {
   "tasks-card": [
-    { modes: ["glass"], selector: TASKS_CARD, declarations: "background-color: var(--paseo-frost-fill) !important;" },
+    { modes: ["glass"], selector: TASKS_CARD, declarations: "background-color: var(--paseo-card-fill) !important;" },
     {
       modes: ["borderless"],
       selector: TASKS_CARD,
@@ -191,7 +192,7 @@ export function pluginLooksCss(floating: Overlay): string {
           {
             gate: modeGate(plugin, part.key, "glass"),
             overlay: floating,
-            extra: "\n  border-color: transparent !important;\n  -webkit-app-region: initial !important;",
+            extra: `\n  border-color: transparent !important;\n  -webkit-app-region: initial !important;\n  ${POPUP_MARK}: 1;`,
           },
           { gate: `:is(${solidFloatingGates(plugin, part.key).join(", ")})`, overlay: SOLID_FLOATING, extra: "" },
         ];
@@ -200,7 +201,7 @@ export function pluginLooksCss(floating: Overlay): string {
             `${gate} ${surfaces} {\n  background-color: ${overlay.fill} !important;\n  backdrop-filter: ${overlay.blur} !important;${extra}\n}`,
           );
           for (const { selector, declarations } of group.custom ?? []) {
-            rules.push(`${gate} ${selector} {\n  ${declarations(overlay)}\n}`);
+            rules.push(`${gate} ${selector} {\n  ${declarations(overlay)}${overlay === floating ? ` ${POPUP_MARK}: 1;` : ""}\n}`);
           }
         }
         continue;
