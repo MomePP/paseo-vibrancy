@@ -31,12 +31,29 @@ export function popupCutScript(surfaces: readonly string[], inPage: readonly str
         };
         const inside = (a, b) => a.left >= b.left - 1 && a.top >= b.top - 1 && a.right <= b.right + 1 && a.bottom <= b.bottom + 1;
         const overlaps = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-        const hole = ({ box, radius }, from) => {
-          const { width: w, height: h } = box;
-          const r = Math.min(radius, w / 2, h / 2);
-          const arc = (x, y) => "a" + r + " " + r + " 0 0 1 " + x + " " + y;
-          return "M" + (box.left - from.left + r) + " " + (box.top - from.top) + "h" + (w - 2 * r) + arc(r, r) + "v" + (h - 2 * r)
-            + arc(-r, r) + "h" + (2 * r - w) + arc(-r, -r) + "v" + (2 * r - h) + arc(r, -r) + "Z";
+        // corners: the radii from the top left on, clockwise
+        const shape = (box, corners) => {
+          const most = Math.min(box.right - box.left, box.bottom - box.top) / 2;
+          return { box, corners: corners.map((radius) => Math.min(radius, most)) };
+        };
+        const intersect = (a, b) => {
+          const box = { left: Math.max(a.box.left, b.box.left), top: Math.max(a.box.top, b.box.top), right: Math.min(a.box.right, b.box.right), bottom: Math.min(a.box.bottom, b.box.bottom) };
+          // a corner the two share with neither of them is square
+          const sides = [["left", "top"], ["right", "top"], ["right", "bottom"], ["left", "bottom"]];
+          return shape(box, sides.map(([x, y], i) =>
+            Math.max(0, ...[a, b].filter((from) => from.box[x] === box[x] && from.box[y] === box[y]).map((from) => from.corners[i]))));
+        };
+        /** Even-odd fills what two holes share, so each overlap is one more piece, which makes them a union. */
+        const union = (shapes) => {
+          const pieces = [];
+          for (const next of shapes) pieces.push(...pieces.filter((piece) => overlaps(piece.box, next.box)).map((piece) => intersect(piece, next)), next);
+          return pieces;
+        };
+        const draw = ({ box, corners: [tl, tr, br, bl] }, from) => {
+          const w = box.right - box.left, h = box.bottom - box.top;
+          const arc = (r, x, y) => "a" + r + " " + r + " 0 0 1 " + x * r + " " + y * r;
+          return "M" + (box.left - from.left + tl) + " " + (box.top - from.top) + "h" + (w - tl - tr) + arc(tr, 1, 1) + "v" + (h - tr - br)
+            + arc(br, -1, 1) + "h" + (br + bl - w) + arc(bl, -1, -1) + "v" + (bl + tl - h) + arc(tl, 1, -1) + "Z";
         };
 
         const find = () => {
@@ -79,7 +96,7 @@ export function popupCutScript(surfaces: readonly string[], inPage: readonly str
             // drawn in this order: the page's own, the portals, then the top layer's in the order they opened
             const layer = el.closest(":popover-open");
             const level = layer ? 2 + [...popovers].indexOf(layer) : root.contains(el) ? 0 : 1;
-            open.push({ el, box, cut, layer, level, radius: parseFloat(style.borderTopLeftRadius) || 0 });
+            open.push({ el, box, cut, layer, level, shape: shape(box, Array(4).fill(parseFloat(style.borderTopLeftRadius) || 0)) });
           }
           return open.sort((a, b) => a.level - b.level);
         };
@@ -110,7 +127,7 @@ export function popupCutScript(surfaces: readonly string[], inPage: readonly str
           const next = new Map();
           for (const [el, cuts] of holes) {
             const from = el.getBoundingClientRect();
-            next.set(el, 'path(evenodd, "M-9999 -9999H99999V99999H-9999Z' + cuts.map((popup) => hole(popup, from)).join("") + '")');
+            next.set(el, 'path(evenodd, "M-9999 -9999H99999V99999H-9999Z' + union(cuts.map((popup) => popup.shape)).map((piece) => draw(piece, from)).join("") + '")');
           }
           let changed = false;
           for (const el of clipped.keys()) {

@@ -106,7 +106,22 @@ function run(root: El, overlay: El) {
 }
 
 const cut = (el: El) => el.getAttribute(CUT_ATTRIBUTE);
-const holes = (el: El) => [...el.style.clipPath.matchAll(/Z/g)].length - (el.style.clipPath ? 1 : 0);
+
+/** Whether a window point of `el` is clipped away, by the path's even-odd rule. Corners count as square. */
+function gone(el: El, x: number, y: number): boolean {
+  const pieces = el.style.clipPath.split("Z").slice(1, -1);
+  const around = pieces.filter((piece) => {
+    const [startX, top] = piece.slice(1).split("h")[0]!.split(" ").map(Number) as [number, number];
+    const [, width, topRight, height, bottomRight] = piece.match(/h([-\d.]+)a([\d.]+) .*?v([-\d.]+)a([\d.]+) /)!.map(Number) as number[];
+    const topLeft = Number(piece.match(/.*a([\d.]+) /)![1]);
+    const left = startX - topLeft + el.box.left;
+    const right = startX + width! + topRight! + el.box.left;
+    const bottom = top + el.box.top + topRight! + height! + bottomRight!;
+    return x > left && x < right && y > top + el.box.top && y < bottom;
+  });
+  return around.length % 2 === 1;
+}
+const whole = (el: El) => el.style.clipPath === "";
 
 test("an open menu's shape is cut out of the page below it, and the page is whole again once it closes", () => {
   const root = new El("root", WINDOW);
@@ -130,9 +145,28 @@ test("a submenu over its menu is cut out of the menu too, and the menu is not cu
   const submenu = new El("surface", { ...MENU, left: 280 });
   const root = new El("root", WINDOW);
   run(root, new El("overlay", WINDOW, [menu, submenu])).change();
-  assert.equal(holes(root), 2);
-  assert.equal(holes(menu), 1);
-  assert.equal(holes(submenu), 0);
+  for (const x of [150, 290, 400]) assert.ok(gone(root, x, 100), `the page at ${x}`);
+  assert.ok(!gone(root, 500, 100));
+  assert.ok(gone(menu, 290, 100));
+  assert.ok(!gone(menu, 150, 100));
+  assert.ok(whole(submenu));
+});
+
+test("a picker inside its dialog's shape does not bring the page back where both have a hole", () => {
+  const dialog = new El("surface", { left: 200, top: 100, width: 500, height: 500 });
+  const picker = new El("surface", { left: 250, top: 300, width: 200, height: 150 });
+  const root = new El("root", WINDOW);
+  run(root, new El("overlay", WINDOW, [dialog, picker])).change();
+  assert.ok(gone(root, 300, 400), "under both");
+  assert.ok(gone(root, 600, 200), "under the dialog alone");
+  assert.ok(gone(dialog, 300, 400));
+});
+
+test("three popups over one point leave it cut out of the page", () => {
+  const popups = [100, 150, 200].map((left) => new El("surface", { ...MENU, left }));
+  const root = new El("root", WINDOW);
+  run(root, new El("overlay", WINDOW, popups)).change();
+  for (const x of [120, 170, 250, 320, 390]) assert.ok(gone(root, x, 100), `the page at ${x}`);
 });
 
 test("a glass surface inside a popup draws nothing of its own", () => {
@@ -141,7 +175,7 @@ test("a glass surface inside a popup draws nothing of its own", () => {
   const root = new El("root", WINDOW);
   run(root, new El("overlay", WINDOW, [picker])).change();
   assert.equal(cut(list), "inner");
-  assert.equal(holes(root), 1);
+  assert.ok(gone(root, 150, 100));
 });
 
 test("a surface as large as the window keeps its solid backing and leaves the page whole", () => {
@@ -161,7 +195,7 @@ test("a popup the page holds is cut out of what it covers there, not out of its 
   const overlay = new El("overlay", WINDOW);
   run(root, overlay).change();
   assert.equal(cut(list), "popup");
-  assert.equal(holes(chat), 1);
+  assert.ok(gone(chat, 150, 100));
   assert.deepEqual([aside, composer, root, overlay].map((el) => el.style.clipPath), ["", "", "", ""]);
 });
 
@@ -173,9 +207,9 @@ test("a menu and its submenu in one top-layer popover both get a hole in the pag
   const page = run(root, new El("overlay", WINDOW));
   page.open(popover);
   page.change();
-  assert.equal(holes(root), 2);
-  assert.equal(holes(menu), 1);
-  assert.equal(holes(submenu), 0);
+  for (const x of [150, 290, 400]) assert.ok(gone(root, x, 100), `the page at ${x}`);
+  assert.ok(gone(menu, 290, 100));
+  assert.ok(whole(submenu));
   assert.equal(popover.style.clipPath, "");
 });
 
@@ -188,7 +222,9 @@ test("a second popover over the first is cut out of it, and both are cut out of 
   page.open(first);
   page.open(second);
   page.change();
-  assert.deepEqual([root, first, second].map(holes), [2, 1, 0]);
+  for (const x of [150, 290, 400]) assert.ok(gone(root, x, 100), `the page at ${x}`);
+  assert.ok(gone(first, 290, 100));
+  assert.ok(whole(second));
 });
 
 test("a click-through popup keeps its solid backing, so what is under it still takes the clicks", () => {
@@ -206,7 +242,7 @@ test("a hole the app clears is put back", () => {
   change();
   root.style.clipPath = "";
   change();
-  assert.equal(holes(root), 1);
+  assert.ok(gone(root, 150, 100));
 });
 
 test("a tooltip over a dialog, each in its own portal, is not cut away by the dialog's hole", () => {
@@ -215,7 +251,7 @@ test("a tooltip over a dialog, each in its own portal, is not cut away by the di
   const portal = new El("portal", WINDOW, [tooltip]);
   const root = new El("root", WINDOW);
   run(root, new El("overlay", WINDOW, [new El("portal", WINDOW, [new El("surface", MENU)]), portal])).change();
-  assert.equal(holes(root), 1);
+  assert.ok(gone(root, 120, 150));
   assert.equal(portal.style.clipPath, "");
   assert.equal(tooltip.style.clipPath, "");
 });
