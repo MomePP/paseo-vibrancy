@@ -852,11 +852,14 @@ modules under `client/`, `server/` and `shared/`, which the tests don't show.
   `menu-panel` and the composer's list. Others in `#root` (its inline
   hover previews), a window-sized surface (the command palette) and a
   popup with `pointer-events: none` (tooltips) stay on the solid backdrop:
-  a hole takes no clicks, so the button under a tooltip would lose them. A
+  a hole takes no clicks, so the button under a tooltip would lose them. Two
+  holes in one even-odd path cancel out where they overlap (a picker over
+  its dialog), so each overlap is drawn as one more piece. A
   hole in an ancestor does not clip a top-layer popover inside it. `clip-path` makes an
   element a backdrop root, like a mask, so the frosted composer parts in a
   cut element get the tint mixed in; name those parts, since a variable
-  set on `#root` restyles the whole app (54 ms per menu, against 37 ms).
+  set on `#root` restyles the whole app (style work to open and close one
+  menu: 54 ms that way, 37 ms by naming the parts).
   In-pane frost and glass are unchanged. The diff's sticky file
   header canvas is in-pane too, so it keeps plain `GLASS_BLUR`
   (`blur(24px) saturate(1.4)`, no flood): the code scrolling under it stays
