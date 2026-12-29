@@ -35,6 +35,7 @@ import {
   PANE,
   PLUGIN_LOOKS_CSS,
   PLUGIN_SOURCE_PREFIX,
+  POPUP_CUT_SCRIPT,
   RENDERER_PATCHES,
   ROW_SHORTCUT,
   SCRIM_COLOURS,
@@ -254,6 +255,13 @@ export function patchIndexHtml(html: string, padding: string): { html: string; n
   } else {
     src = src.replace(body, (open) => `${open}${SOLID_BACKDROP_SVG}`);
     notes.push("ok      solid floating backdrop (1x)");
+  }
+
+  if (!src.includes("</body>")) {
+    notes.push("MISSED  glass under popups: no </body> to inject before");
+  } else {
+    src = src.replace("</body>", () => `${POPUP_CUT_SCRIPT}  </body>`);
+    notes.push("ok      glass under popups (1x)");
   }
 
   return { html: src, notes };

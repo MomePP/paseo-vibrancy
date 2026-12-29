@@ -134,8 +134,16 @@ test("patchIndexHtml turns the dark-only flash guard into a wash for both modes 
     "ok      glass floating surfaces (1x)",
     "ok      plugin looks (1x)",
     "ok      solid floating backdrop (1x)",
+    "ok      glass under popups (1x)",
   ]);
+  assert.ok(patched.indexOf('<script id="paseo-vibrancy-popup-cut">') > patched.indexOf('<div id="root">'));
   assert.ok(patched.indexOf('<style id="paseo-vibrancy-plugin-looks">') > patched.indexOf('<style id="paseo-vibrancy-floating-surfaces">'));
+});
+
+test("the blur every floating surface uses ends on the solid backdrop, until a popup is cut", () => {
+  const blur = (selector: string) => floatingSurfaceRules().find(([name]) => name === selector)![1];
+  assert.match(blur(":root"), /--paseo-floating-blur:[^;]*url\(#paseo-vibrancy-solid-backdrop\);/);
+  assert.match(blur('[data-pv-cut="popup"]'), /--paseo-floating-blur: none;/);
 });
 
 test("every filter the floating surfaces reference is defined in the patched document's body", () => {
@@ -152,6 +160,7 @@ test("patchIndexHtml reports a MISSED note when the flash guard is absent, witho
   assert.ok(notes[1]!.startsWith("ok      glass floating surfaces"));
   assert.ok(notes[2]!.startsWith("ok      plugin looks"));
   assert.ok(notes[3]!.startsWith("MISSED  solid floating backdrop"));
+  assert.ok(notes[4]!.startsWith("MISSED  glass under popups"));
 });
 
 function fileTabReuseFn(o: string): string {
@@ -213,7 +222,7 @@ test("patchRenderer glasses the floating surfaces, including the autocomplete li
   }
   const list = src.slice(src.indexOf("minHeight:46"));
   assert.ok(!list.includes("t.colors.surface1"), "the autocomplete list loses its opaque fill");
-  assert.match(list, /^minHeight:46,backgroundColor:"var\(--paseo-overlay-fill\)",backdropFilter:"[^"]*url\(#paseo-vibrancy-solid-backdrop\)",borderWidth:0,borderColor:/);
+  assert.match(list, /^minHeight:46,backgroundColor:"var\(--paseo-overlay-fill\)",backdropFilter:"var\(--paseo-floating-blur\)",borderWidth:0,borderColor:/);
 });
 
 const RESOLVER =
@@ -646,7 +655,7 @@ for (const [testId, part] of [
     assert.ok(rule, `${testId} is in a rule`);
     assert.ok(rule[0].startsWith(`${FLOATING_GATE}:not([data-pv-better-paseo-${part}="stock"]) :is(`), rule[0]);
     assert.match(rule[1], /background-color:\s*var\(--paseo-overlay-fill\)\s*!important/);
-    assert.match(rule[1], /backdrop-filter:[^;]*url\(#paseo-vibrancy-solid-backdrop\)\s*!important/);
+    assert.match(rule[1], /backdrop-filter:\s*var\(--paseo-floating-blur\)\s*!important/);
   });
 }
 
@@ -655,7 +664,7 @@ test("the plugin looks stylesheet gives better-paseo's link card the overlay fil
   assert.ok(rule, "[data-bclinkcard] is in a rule");
   assert.ok(rule[0].startsWith(`${FLOATING_GATE}:not([data-pv-better-paseo-hover-cards="stock"]) `), rule[0]);
   assert.match(rule[1], /--bg:\s*var\(--paseo-overlay-fill\)\s*!important/);
-  assert.match(rule[1], /backdrop-filter:[^;]*url\(#paseo-vibrancy-solid-backdrop\)\s*!important/);
+  assert.match(rule[1], /backdrop-filter:\s*var\(--paseo-floating-blur\)\s*!important/);
 });
 
 for (const [hook, part] of [
@@ -673,7 +682,7 @@ for (const [hook, part] of [
     assert.ok(rule, `${hook} is in a rule`);
     assert.ok(rule[0].startsWith(`${FLOATING_GATE}:not([data-pv-better-paseo-${part}="stock"]) :is(`), rule[0]);
     assert.match(rule[1], /background-color:\s*var\(--paseo-overlay-fill\)\s*!important/);
-    assert.match(rule[1], /backdrop-filter:[^;]*url\(#paseo-vibrancy-solid-backdrop\)\s*!important/);
+    assert.match(rule[1], /backdrop-filter:\s*var\(--paseo-floating-blur\)\s*!important/);
   });
 }
 

@@ -843,8 +843,19 @@ modules under `client/`, `server/` and `shared/`, which the tests don't show.
   window pixels black and would grey a light theme's popups. `flood-color`
   is a style property, so it follows a theme switch live: Dark to Light
   moved it from `rgb(30, 33, 32)` to `rgb(250, 250, 250)` without a reload.
-  Trade-off: the window material no longer shows through a floating
-  surface; in-pane frost and glass are unchanged. The diff's sticky file
+  Trade-off: the window material does not show through such a surface, so
+  a popup on it looks like a flat slab beside the glass around it. Since
+  0.15.5 a page script (`server/popup-cut.ts`) cuts an open popup's shape
+  out of everything it covers with `clip-path`, and the cut popup drops the
+  filter for a 40% fill: nothing sharp is left below it, only the glass.
+  It handles popups in a portal or the top layer, better-paseo's
+  `menu-panel` and the composer's list. Others in `#root` (its name
+  tooltips and inline hover previews) and a window-sized surface (the
+  command palette) stay on the solid backdrop. `clip-path` makes an
+  element a backdrop root, like a mask, so the frosted composer parts in a
+  cut element get the tint mixed in; name those parts, since a variable
+  set on `#root` restyles the whole app (54 ms per menu, against 37 ms).
+  In-pane frost and glass are unchanged. The diff's sticky file
   header canvas is in-pane too, so it keeps plain `GLASS_BLUR`
   (`blur(24px) saturate(1.4)`, no flood): the code scrolling under it stays
   faintly visible, as before. Raising the fill instead of flooding still leaked

@@ -269,7 +269,7 @@ function FloatingSample({ theme, mode, label }: { theme: PluginTheme; mode: Look
         width: 150,
         padding: 4,
         borderRadius: 12,
-        background: glass ? mix(theme.colors.surface2, 60) : `var(--paseo-wash-base, ${theme.colors.surface1})`,
+        background: glass ? mix(theme.colors.surface2, 40) : `var(--paseo-wash-base, ${theme.colors.surface1})`,
         backdropFilter: backdrop,
         WebkitBackdropFilter: backdrop,
         border: `1px solid ${glass ? "transparent" : theme.colors.border}`,

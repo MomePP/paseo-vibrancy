@@ -1,0 +1,155 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import vm from "node:vm";
+
+import { CUT_ATTRIBUTE, POPUP_MARK, popupCutScript } from "../server/popup-cut.ts";
+
+type Box = { left: number; top: number; width: number; height: number };
+
+/** The parts of an element the script uses; `kind` stands for what a selector would match. */
+class El {
+  children: El[] = [];
+  parentElement: El | null = null;
+  style = { clipPath: "" };
+  attributes = new Map<string, string>();
+  kind: string;
+  box: Box;
+  constructor(kind: string, box: Box, children: El[] = []) {
+    this.kind = kind;
+    this.box = box;
+    for (const child of children) this.append(child);
+  }
+  append(child: El) {
+    child.parentElement = this;
+    this.children.push(child);
+  }
+  remove() {
+    this.parentElement!.children = this.parentElement!.children.filter((child) => child !== this);
+    this.parentElement = null;
+  }
+  get childElementCount() {
+    return this.children.length;
+  }
+  get below(): El[] {
+    return this.children.flatMap((child) => [child, ...child.below]);
+  }
+  contains(other: El) {
+    return other === this || this.below.includes(other);
+  }
+  matches(selector: string) {
+    return selector === this.kind;
+  }
+  querySelectorAll(selector: string) {
+    return this.below.filter((el) => el.matches(selector));
+  }
+  querySelector(selector: string) {
+    return this.querySelectorAll(selector)[0] ?? null;
+  }
+  getAttribute(name: string) {
+    return this.attributes.get(name) ?? null;
+  }
+  setAttribute(name: string, value: string) {
+    this.attributes.set(name, value);
+  }
+  removeAttribute(name: string) {
+    this.attributes.delete(name);
+  }
+  getBoundingClientRect() {
+    const { left, top, width, height } = this.box;
+    return { ...this.box, right: left + width, bottom: top + height };
+  }
+}
+
+const WINDOW: Box = { left: 0, top: 0, width: 1000, height: 800 };
+const MENU: Box = { left: 100, top: 50, width: 200, height: 120 };
+
+function run(root: El, overlay: El) {
+  const body = new El("body", WINDOW, [root, overlay]);
+  const wakes: (() => void)[] = [];
+  const listeners = new Map<string, () => void>();
+  class Observer {
+    constructor(wake: () => void) {
+      wakes.push(wake);
+    }
+    observe() {}
+    unobserve() {}
+  }
+  vm.runInNewContext(popupCutScript(["surface"], ["in-page"]).replace(/<\/?script[^>]*>/g, ""), {
+    document: { body, getElementById: () => root, addEventListener() {} },
+    innerWidth: WINDOW.width,
+    innerHeight: WINDOW.height,
+    performance: { now: () => 0 },
+    // one step per change is enough here: nothing moves by itself
+    requestAnimationFrame: (step: () => void) => (listeners.has("ready") ? step() : 1),
+    cancelAnimationFrame() {},
+    addEventListener: (type: string, listener: () => void) => listeners.set(type, listener),
+    MutationObserver: Observer,
+    ResizeObserver: Observer,
+    getComputedStyle: () => ({
+      visibility: "visible",
+      borderTopLeftRadius: "8px",
+      getPropertyValue: (name: string) => (name === POPUP_MARK ? "1" : ""),
+    }),
+  });
+  return { change: () => wakes.at(-1)!() };
+}
+
+const cut = (el: El) => el.getAttribute(CUT_ATTRIBUTE);
+const holes = (el: El) => [...el.style.clipPath.matchAll(/Z/g)].length - (el.style.clipPath ? 1 : 0);
+
+test("an open menu's shape is cut out of the page below it, and the page is whole again once it closes", () => {
+  const root = new El("root", WINDOW);
+  const overlay = new El("overlay", WINDOW);
+  const { change } = run(root, overlay);
+  assert.equal(root.style.clipPath, "");
+  const menu = new El("surface", MENU);
+  overlay.append(menu);
+  change();
+  assert.equal(cut(menu), "popup");
+  assert.match(root.style.clipPath, /^path\(evenodd, ".*ZM108 50h184a8 8 0 0 1 8 8v104a.*Z"\)$/);
+  menu.remove();
+  change();
+  assert.equal(root.style.clipPath, "");
+  assert.equal(cut(root), null);
+  assert.equal(cut(menu), null);
+});
+
+test("a submenu over its menu is cut out of the menu too, and the menu is not cut out of the submenu", () => {
+  const menu = new El("surface", MENU);
+  const submenu = new El("surface", { ...MENU, left: 280 });
+  const root = new El("root", WINDOW);
+  run(root, new El("overlay", WINDOW, [menu, submenu])).change();
+  assert.equal(holes(root), 2);
+  assert.equal(holes(menu), 1);
+  assert.equal(holes(submenu), 0);
+});
+
+test("a glass surface inside a popup draws nothing of its own", () => {
+  const list = new El("surface", { left: 101, top: 90, width: 198, height: 60 });
+  const picker = new El("surface", MENU, [list]);
+  const root = new El("root", WINDOW);
+  run(root, new El("overlay", WINDOW, [picker])).change();
+  assert.equal(cut(list), "inner");
+  assert.equal(holes(root), 1);
+});
+
+test("a surface as large as the window keeps its solid backing and leaves the page whole", () => {
+  const palette = new El("surface", WINDOW);
+  const root = new El("root", WINDOW);
+  run(root, new El("overlay", WINDOW, [palette])).change();
+  assert.equal(cut(palette), null);
+  assert.equal(root.style.clipPath, "");
+});
+
+test("a popup the page holds is cut out of what it covers there, not out of its ancestors, its neighbours or the overlays", () => {
+  const list = new El("in-page", MENU);
+  const chat = new El("chat", { left: 0, top: 0, width: 600, height: 700 });
+  const aside = new El("aside", { left: 700, top: 0, width: 300, height: 800 });
+  const composer = new El("composer", WINDOW, [list]);
+  const root = new El("root", WINDOW, [chat, aside, composer]);
+  const overlay = new El("overlay", WINDOW);
+  run(root, overlay).change();
+  assert.equal(cut(list), "popup");
+  assert.equal(holes(chat), 1);
+  assert.deepEqual([aside, composer, root, overlay].map((el) => el.style.clipPath), ["", "", "", ""]);
+});

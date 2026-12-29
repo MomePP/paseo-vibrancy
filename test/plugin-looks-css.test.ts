@@ -92,7 +92,7 @@ const TASKS_CARD_CONTROLS = TASKS_CARD_RULES.filter(({ selector }) => selector !
 
 test("better-paseo/tasks-card: the card's fill follows glass or borderless, the controls' fills follow either, and none holds in stock or with the plugin off", () => {
   const [frost, transparent] = TASKS_CARD_RULES.filter(({ selector }) => selector === TASKS_CARD_SELECTOR);
-  assert.match(frost!.declarations, /^background-color: var\(--paseo-frost-fill\) !important;$/);
+  assert.match(frost!.declarations, /^background-color: var\(--paseo-card-fill\) !important;$/);
   assert.match(transparent!.declarations, /background-color: transparent[^;]*;\s*border-color: transparent[^;]*;\s*box-shadow: none/);
   assert.equal(TASKS_CARD_CONTROLS.length, 3);
   for (const { label, attributes, effective } of attributeStates("better-paseo", "tasks-card", ["stock", "glass", "borderless"])) {
