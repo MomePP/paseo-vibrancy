@@ -10,7 +10,7 @@ export const CUT_ATTRIBUTE = "data-pv-cut";
 /** Registered as non-inheriting; the stylesheets set it to 1 on every floating surface that is glass. */
 export const POPUP_MARK = "--paseo-glass-popup";
 
-/** `surfaces`: every floating surface the stylesheets make glass. `inPage`: the popups Paseo's page holds itself, not in a portal. */
+/** `surfaces`: what counts as a popup in a portal or a popover. `inPage`: the popups `#root` holds itself. */
 export function popupCutScript(surfaces: readonly string[], inPage: readonly string[]): string {
   return `
     <script id="paseo-vibrancy-popup-cut">
@@ -31,14 +31,12 @@ export function popupCutScript(surfaces: readonly string[], inPage: readonly str
         };
         const inside = (a, b) => a.left >= b.left - 1 && a.top >= b.top - 1 && a.right <= b.right + 1 && a.bottom <= b.bottom + 1;
         const overlaps = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-        // corners: the radii from the top left on, clockwise
         const shape = (box, corners) => {
           const most = Math.min(box.right - box.left, box.bottom - box.top) / 2;
           return { box, corners: corners.map((radius) => Math.min(radius, most)) };
         };
         const intersect = (a, b) => {
           const box = { left: Math.max(a.box.left, b.box.left), top: Math.max(a.box.top, b.box.top), right: Math.min(a.box.right, b.box.right), bottom: Math.min(a.box.bottom, b.box.bottom) };
-          // a corner the two share with neither of them is square
           const sides = [["left", "top"], ["right", "top"], ["right", "bottom"], ["left", "bottom"]];
           return shape(box, sides.map(([x, y], i) =>
             Math.max(0, ...[a, b].filter((from) => from.box[x] === box[x] && from.box[y] === box[y]).map((from) => from.corners[i]))));
@@ -79,26 +77,25 @@ export function popupCutScript(surfaces: readonly string[], inPage: readonly str
         };
 
         const popups = () => {
-          const open = [];
+          const visible = [];
           for (const el of known) {
             const style = getComputedStyle(el);
             const box = el.getBoundingClientRect();
             const shown = style.visibility !== "hidden" && box.width > 0 && box.height > 0;
             const glass = shown && style.getPropertyValue("${POPUP_MARK}").trim() === "1";
-            const outer = glass && open.find((other) => other.cut && other.el.contains(el) && inside(box, other.box));
+            const outer = glass && visible.find((other) => other.cut && other.el.contains(el) && inside(box, other.box));
             // a surface as large as the window (the command palette's) would cut the whole page away
             const wide = box.width >= innerWidth && box.height >= innerHeight;
             // a hole takes no clicks, so what is under a click-through popup (a tooltip) would lose them
             const cut = glass && !outer && !wide && style.pointerEvents !== "none";
             mark(el, outer ? "inner" : cut ? "popup" : null);
-            // one with no hole of its own still counts: a popup below must not be cut out of it
             if (!shown || outer) continue;
             // drawn in this order: the page's own, the portals, then the top layer's in the order they opened
             const layer = el.closest(":popover-open");
             const level = layer ? 2 + [...popovers].indexOf(layer) : root.contains(el) ? 0 : 1;
-            open.push({ el, box, cut, layer, level, shape: shape(box, Array(4).fill(parseFloat(style.borderTopLeftRadius) || 0)) });
+            visible.push({ el, box, cut, layer, level, shape: shape(box, Array(4).fill(parseFloat(style.borderTopLeftRadius) || 0)) });
           }
-          return open.sort((a, b) => a.level - b.level);
+          return visible.sort((a, b) => a.level - b.level);
         };
 
         /** What a popup is drawn over: beside it and beside each of its ancestors, up to the layer it is in, and every layer below that. */
@@ -118,11 +115,11 @@ export function popupCutScript(surfaces: readonly string[], inPage: readonly str
 
         const update = () => {
           find();
-          const open = popups();
+          const visible = popups();
           const holes = new Map();
-          open.forEach((popup, i) => {
+          visible.forEach((popup, i) => {
             if (!popup.cut) return;
-            for (const el of covered(popup, open.slice(i + 1))) holes.set(el, [...(holes.get(el) ?? []), popup]);
+            for (const el of covered(popup, visible.slice(i + 1))) holes.set(el, [...(holes.get(el) ?? []), popup]);
           });
           const next = new Map();
           for (const [el, cuts] of holes) {
@@ -184,7 +181,7 @@ export function popupCutScript(surfaces: readonly string[], inPage: readonly str
           watch(event.target);
           requestAnimationFrame(wake);
         }, true);
-        // Nothing announces a popup the page holds itself, so look for one for a moment after what opens it.
+        // Watching all of #root would cost on every chat update, so look for a popup in it for a moment after what can open one.
         let lookUntil = 0;
         let looking = 0;
         const look = () => {

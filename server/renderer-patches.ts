@@ -953,7 +953,7 @@ const FLOATING_SURFACES = [
   '[role="tooltip"]',
   '[data-menu-surface="true"]',
 ];
-/** The composer's "/" and "@" list; GLASS_SURFACES gives it its fill and blur. */
+/** The composer's "/" and "@" list. */
 const AUTOCOMPLETE_LIST = '[data-testid="composer-autocomplete-popover"] > *';
 
 export const FLOATING_SURFACES_CSS = `
@@ -963,7 +963,7 @@ export const FLOATING_SURFACES_CSS = `
       :root {
         --paseo-glass-fill: var(--colors-interaction-highlight, rgba(255, 255, 255, 0.08));
         --paseo-frost-fill: color-mix(in srgb, ${FROST_TONE}, transparent);
-        /* the same for a card with no blur of its own */
+        /* the same for cards with no blur, which never need the tint mixed in */
         --paseo-card-fill: color-mix(in srgb, ${FROST_TONE}, transparent);
         --paseo-overlay-fill: color-mix(in srgb, var(--colors-surface2, #262626) 60%, transparent);
         --paseo-floating-blur: ${SOLID_BLUR};

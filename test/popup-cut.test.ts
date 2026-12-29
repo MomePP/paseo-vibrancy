@@ -6,7 +6,7 @@ import { CUT_ATTRIBUTE, POPUP_MARK, popupCutScript } from "../server/popup-cut.t
 
 type Box = { left: number; top: number; width: number; height: number };
 
-/** The parts of an element the script uses; `kind` stands for what a selector would match. */
+/** The parts of an element the script uses. `kind` is the selector it matches. */
 class El {
   isConnected = true;
   clickThrough = false;
@@ -89,7 +89,6 @@ function run(root: El, overlay: El) {
     innerWidth: WINDOW.width,
     innerHeight: WINDOW.height,
     performance: { now: () => 0 },
-    // `change` runs one step, which is enough: nothing here moves by itself
     requestAnimationFrame: () => 1,
     cancelAnimationFrame() {},
     addEventListener() {},
@@ -107,7 +106,7 @@ function run(root: El, overlay: El) {
 
 const cut = (el: El) => el.getAttribute(CUT_ATTRIBUTE);
 
-/** Whether a window point of `el` is clipped away, by the path's even-odd rule. Corners count as square. */
+/** Whether a window point of `el` is clipped away. Corners count as square. */
 function gone(el: El, x: number, y: number): boolean {
   const pieces = el.style.clipPath.split("Z").slice(1, -1);
   const around = pieces.filter((piece) => {
@@ -213,10 +212,9 @@ test("a menu and its submenu in one top-layer popover both get a hole in the pag
   assert.equal(popover.style.clipPath, "");
 });
 
-test("a second popover over the first is cut out of it, and both are cut out of the page", () => {
+test("popovers stack in the order they opened, not their order in the page: the second is cut out of the first", () => {
   const first = new El("popover", MENU, [new El("surface", MENU)]);
   const second = new El("popover", { ...MENU, left: 280 }, [new El("surface", { ...MENU, left: 280 })]);
-  // the one that opened first comes later in the page
   const root = new El("root", WINDOW, [second, first]);
   const page = run(root, new El("overlay", WINDOW));
   page.open(first);
