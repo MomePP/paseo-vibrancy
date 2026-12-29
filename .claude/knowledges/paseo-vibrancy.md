@@ -1007,6 +1007,12 @@ The settings page is
 Range inputs take a value through `HTMLInputElement`'s value setter followed
 by an `input` event, which React picks up.
 
+With two or more hosts, Paseo 0.23 puts a plugin's settings in a card
+(`plugin-settings-<serverId>`) with a 304px Hosts column beside it, so the page
+is 362px narrower than with one host (34 of it the card). The card's `overflow: hidden` also stops
+the preview's `position: sticky`; `client/sticky-in-host.ts` turns it into
+`clip`. Check the settings page with a second host as well as with one.
+
 The Preview card draws with plain DOM elements inside React Native Web. That
 gives it `backdrop-filter`, radial and repeating gradients and
 `position: sticky`, none of which React Native's style types offer. It is web
