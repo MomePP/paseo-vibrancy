@@ -208,3 +208,14 @@ test("a hole the app clears is put back", () => {
   change();
   assert.equal(holes(root), 1);
 });
+
+test("a tooltip over a dialog, each in its own portal, is not cut away by the dialog's hole", () => {
+  const tooltip = new El("surface", { left: 150, top: 60, width: 80, height: 24 });
+  tooltip.clickThrough = true;
+  const portal = new El("portal", WINDOW, [tooltip]);
+  const root = new El("root", WINDOW);
+  run(root, new El("overlay", WINDOW, [new El("portal", WINDOW, [new El("surface", MENU)]), portal])).change();
+  assert.equal(holes(root), 1);
+  assert.equal(portal.style.clipPath, "");
+  assert.equal(tooltip.style.clipPath, "");
+});

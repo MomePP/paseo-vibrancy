@@ -66,18 +66,20 @@ export function popupCutScript(surfaces: readonly string[], inPage: readonly str
           for (const el of known) {
             const style = getComputedStyle(el);
             const box = el.getBoundingClientRect();
-            const glass = style.getPropertyValue("${POPUP_MARK}").trim() === "1" && style.visibility !== "hidden" && box.width > 0 && box.height > 0;
-            const outer = glass && open.find((other) => other.el.contains(el) && inside(box, other.box));
+            const shown = style.visibility !== "hidden" && box.width > 0 && box.height > 0;
+            const glass = shown && style.getPropertyValue("${POPUP_MARK}").trim() === "1";
+            const outer = glass && open.find((other) => other.cut && other.el.contains(el) && inside(box, other.box));
             // a surface as large as the window (the command palette's) would cut the whole page away
             const wide = box.width >= innerWidth && box.height >= innerHeight;
             // a hole takes no clicks, so what is under a click-through popup (a tooltip) would lose them
             const cut = glass && !outer && !wide && style.pointerEvents !== "none";
             mark(el, outer ? "inner" : cut ? "popup" : null);
-            if (!cut) continue;
+            // one with no hole of its own still counts: a popup below must not be cut out of it
+            if (!shown || outer) continue;
             // drawn in this order: the page's own, the portals, then the top layer's in the order they opened
             const layer = el.closest(":popover-open");
             const level = layer ? 2 + [...popovers].indexOf(layer) : root.contains(el) ? 0 : 1;
-            open.push({ el, box, layer, level, radius: parseFloat(style.borderTopLeftRadius) || 0 });
+            open.push({ el, box, cut, layer, level, radius: parseFloat(style.borderTopLeftRadius) || 0 });
           }
           return open.sort((a, b) => a.level - b.level);
         };
@@ -102,6 +104,7 @@ export function popupCutScript(surfaces: readonly string[], inPage: readonly str
           const open = popups();
           const holes = new Map();
           open.forEach((popup, i) => {
+            if (!popup.cut) return;
             for (const el of covered(popup, open.slice(i + 1))) holes.set(el, [...(holes.get(el) ?? []), popup]);
           });
           const next = new Map();
