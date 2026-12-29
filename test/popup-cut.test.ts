@@ -8,6 +8,8 @@ type Box = { left: number; top: number; width: number; height: number };
 
 /** The parts of an element the script uses; `kind` stands for what a selector would match. */
 class El {
+  isConnected = true;
+  clickThrough = false;
   children: El[] = [];
   parentElement: El | null = null;
   style = { clipPath: "" };
@@ -37,7 +39,10 @@ class El {
     return other === this || this.below.includes(other);
   }
   matches(selector: string) {
-    return selector === this.kind;
+    return selector === this.kind || (this.kind === "popover" && ["[popover]", ":popover-open"].includes(selector));
+  }
+  closest(selector: string): El | null {
+    return this.matches(selector) ? this : (this.parentElement?.closest(selector) ?? null);
   }
   querySelectorAll(selector: string) {
     return this.below.filter((el) => el.matches(selector));
@@ -66,32 +71,38 @@ const MENU: Box = { left: 100, top: 50, width: 200, height: 120 };
 function run(root: El, overlay: El) {
   const body = new El("body", WINDOW, [root, overlay]);
   const wakes: (() => void)[] = [];
-  const listeners = new Map<string, () => void>();
+  let toggled: (event: object) => void = () => {};
   class Observer {
     constructor(wake: () => void) {
       wakes.push(wake);
     }
     observe() {}
     unobserve() {}
+    disconnect() {}
   }
   vm.runInNewContext(popupCutScript(["surface"], ["in-page"]).replace(/<\/?script[^>]*>/g, ""), {
-    document: { body, getElementById: () => root, addEventListener() {} },
+    document: {
+      body,
+      getElementById: () => root,
+      addEventListener: (_type: string, listener: (event: object) => void) => (toggled = listener),
+    },
     innerWidth: WINDOW.width,
     innerHeight: WINDOW.height,
     performance: { now: () => 0 },
-    // one step per change is enough here: nothing moves by itself
-    requestAnimationFrame: (step: () => void) => (listeners.has("ready") ? step() : 1),
+    // `change` runs one step, which is enough: nothing here moves by itself
+    requestAnimationFrame: () => 1,
     cancelAnimationFrame() {},
-    addEventListener: (type: string, listener: () => void) => listeners.set(type, listener),
+    addEventListener() {},
     MutationObserver: Observer,
     ResizeObserver: Observer,
-    getComputedStyle: () => ({
+    getComputedStyle: (el: El) => ({
       visibility: "visible",
+      pointerEvents: el.clickThrough ? "none" : "auto",
       borderTopLeftRadius: "8px",
       getPropertyValue: (name: string) => (name === POPUP_MARK ? "1" : ""),
     }),
   });
-  return { change: () => wakes.at(-1)!() };
+  return { change: () => wakes[0]!(), open: (popover: El) => toggled({ newState: "open", target: popover }) };
 }
 
 const cut = (el: El) => el.getAttribute(CUT_ATTRIBUTE);
@@ -152,4 +163,48 @@ test("a popup the page holds is cut out of what it covers there, not out of its 
   assert.equal(cut(list), "popup");
   assert.equal(holes(chat), 1);
   assert.deepEqual([aside, composer, root, overlay].map((el) => el.style.clipPath), ["", "", "", ""]);
+});
+
+test("a menu and its submenu in one top-layer popover both get a hole in the page that holds the popover", () => {
+  const menu = new El("surface", MENU);
+  const submenu = new El("surface", { ...MENU, left: 280 });
+  const popover = new El("popover", MENU, [menu, submenu]);
+  const root = new El("root", WINDOW, [new El("board", WINDOW, [popover])]);
+  const page = run(root, new El("overlay", WINDOW));
+  page.open(popover);
+  page.change();
+  assert.equal(holes(root), 2);
+  assert.equal(holes(menu), 1);
+  assert.equal(holes(submenu), 0);
+  assert.equal(popover.style.clipPath, "");
+});
+
+test("a second popover over the first is cut out of it, and both are cut out of the page", () => {
+  const first = new El("popover", MENU, [new El("surface", MENU)]);
+  const second = new El("popover", { ...MENU, left: 280 }, [new El("surface", { ...MENU, left: 280 })]);
+  // the one that opened first comes later in the page
+  const root = new El("root", WINDOW, [second, first]);
+  const page = run(root, new El("overlay", WINDOW));
+  page.open(first);
+  page.open(second);
+  page.change();
+  assert.deepEqual([root, first, second].map(holes), [2, 1, 0]);
+});
+
+test("a click-through popup keeps its solid backing, so what is under it still takes the clicks", () => {
+  const tooltip = new El("surface", MENU);
+  tooltip.clickThrough = true;
+  const root = new El("root", WINDOW);
+  run(root, new El("overlay", WINDOW, [tooltip])).change();
+  assert.equal(cut(tooltip), null);
+  assert.equal(root.style.clipPath, "");
+});
+
+test("a hole the app clears is put back", () => {
+  const root = new El("root", WINDOW);
+  const { change } = run(root, new El("overlay", WINDOW, [new El("surface", MENU)]));
+  change();
+  root.style.clipPath = "";
+  change();
+  assert.equal(holes(root), 1);
 });

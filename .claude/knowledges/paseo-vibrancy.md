@@ -849,9 +849,11 @@ modules under `client/`, `server/` and `shared/`, which the tests don't show.
   out of everything it covers with `clip-path`, and the cut popup drops the
   filter for a 40% fill: nothing sharp is left below it, only the glass.
   It handles popups in a portal or the top layer, better-paseo's
-  `menu-panel` and the composer's list. Others in `#root` (its name
-  tooltips and inline hover previews) and a window-sized surface (the
-  command palette) stay on the solid backdrop. `clip-path` makes an
+  `menu-panel` and the composer's list. Others in `#root` (its inline
+  hover previews), a window-sized surface (the command palette) and a
+  popup with `pointer-events: none` (tooltips) stay on the solid backdrop:
+  a hole takes no clicks, so the button under a tooltip would lose them. A
+  hole in an ancestor does not clip a top-layer popover inside it. `clip-path` makes an
   element a backdrop root, like a mask, so the frosted composer parts in a
   cut element get the tint mixed in; name those parts, since a variable
   set on `#root` restyles the whole app (54 ms per menu, against 37 ms).

@@ -69,25 +69,29 @@ export function popupCutScript(surfaces: readonly string[], inPage: readonly str
             const glass = style.getPropertyValue("${POPUP_MARK}").trim() === "1" && style.visibility !== "hidden" && box.width > 0 && box.height > 0;
             const outer = glass && open.find((other) => other.el.contains(el) && inside(box, other.box));
             // a surface as large as the window (the command palette's) would cut the whole page away
-            const cut = glass && !outer && !(box.width >= innerWidth && box.height >= innerHeight);
+            const wide = box.width >= innerWidth && box.height >= innerHeight;
+            // a hole takes no clicks, so what is under a click-through popup (a tooltip) would lose them
+            const cut = glass && !outer && !wide && style.pointerEvents !== "none";
             mark(el, outer ? "inner" : cut ? "popup" : null);
             if (!cut) continue;
-            const level = [...popovers].some((popover) => popover.contains(el)) ? 2 : root.contains(el) ? 0 : 1;
-            open.push({ el, box, level, radius: parseFloat(style.borderTopLeftRadius) || 0 });
+            // drawn in this order: the page's own, the portals, then the top layer's in the order they opened
+            const layer = el.closest(":popover-open");
+            const level = layer ? 2 + [...popovers].indexOf(layer) : root.contains(el) ? 0 : 1;
+            open.push({ el, box, layer, level, radius: parseFloat(style.borderTopLeftRadius) || 0 });
           }
           return open.sort((a, b) => a.level - b.level);
         };
 
-        /** What a popup is drawn over: beside it and beside each of its ancestors. A top-layer one is over the whole page, one the page holds is under every portal. */
-        const covered = ({ el, box, level }, above) => {
-          const beside = [];
-          const end = level === 0 ? root : document.body;
-          if (level === 2) beside.push(...document.body.children);
-          else for (let node = el; node !== end; node = node.parentElement) {
+        /** What a popup is drawn over: beside it and beside each of its ancestors, up to the layer it is in, and every layer below that. */
+        const covered = ({ el, box, layer, level }, above) => {
+          const beside = layer ? [...document.body.children, ...[...popovers].slice(0, level - 2)] : [];
+          const end = layer ?? (level === 0 ? root : document.body);
+          for (let node = el; node !== end; node = node.parentElement) {
             for (const other of node.parentElement.children) if (other !== node) beside.push(other);
           }
           return beside.filter((other) => {
-            if (above.some((popup) => other.contains(popup.el))) return false;
+            // a hole in an element does not reach a top-layer popup inside it
+            if (above.some((popup) => other.contains(popup.el) && (!popup.layer || popup.layer.contains(other)))) return false;
             const area = other.getBoundingClientRect();
             return area.width && area.height ? overlaps(area, box) : other.childElementCount > 0;
           });
@@ -113,12 +117,16 @@ export function popupCutScript(surfaces: readonly string[], inPage: readonly str
             changed = true;
           }
           for (const [el, path] of next) {
-            if (clipped.get(el) === path) continue;
+            if (clipped.get(el) === path && el.style.clipPath) continue;
             el.style.clipPath = path;
             if (!known.has(el)) mark(el, "page");
             changed = true;
           }
           clipped = next;
+          if (changed) {
+            cleared.disconnect();
+            for (const el of next.keys()) cleared.observe(el, { attributes: true, attributeFilter: ["style"] });
+          }
           return changed;
         };
 
@@ -136,6 +144,8 @@ export function popupCutScript(surfaces: readonly string[], inPage: readonly str
 
         const sizes = new ResizeObserver(wake);
         const changes = new MutationObserver(wake);
+        // Paseo resets the clip of the host it keeps its browser tabs in
+        const cleared = new MutationObserver(wake);
         const watched = new WeakSet();
         const watch = (el) => {
           if (el === root || watched.has(el)) return;
@@ -149,6 +159,7 @@ export function popupCutScript(surfaces: readonly string[], inPage: readonly str
         for (const el of document.body.children) watch(el);
         document.addEventListener("beforetoggle", (event) => {
           if (event.newState !== "open" || !event.target.matches("[popover]")) return;
+          popovers.delete(event.target);
           popovers.add(event.target);
           watch(event.target);
           requestAnimationFrame(wake);
