@@ -17,12 +17,14 @@ import PluginLooksSection from "./PluginLooksSection.tsx";
 import { readPageLooks } from "./plugin-looks-status.ts";
 import Preview from "./Preview.tsx";
 import type { PreviewKind } from "./Preview.tsx";
+import { useStickyInHost } from "./sticky-in-host.ts";
 import TerminalSection from "./TerminalSection.tsx";
 import type { PageTab } from "./tabs.ts";
 import { useVibrancy } from "./use-vibrancy.ts";
 import { useWideHostColumn } from "./wide-host-column.ts";
 
-const TWO_COLUMN_MIN = 960;
+/** Low enough for a 1440px window with both the sidebar and the Hosts column Paseo adds beside a plugin on several hosts. */
+const TWO_COLUMN_MIN = 720;
 /** The host's own margin below each section, so the columns sit as far apart as the cards stack. */
 const COLUMN_GAP = 24;
 
@@ -40,6 +42,7 @@ export default function VibrancyScreen({ theme, layout, host, tab, openSettings 
   useWideHostColumn(rootRef, isWeb && !layout.compact);
   const [width, setWidth] = useState(rememberedWidth);
   const twoColumns = isWeb && !layout.compact && width >= TWO_COLUMN_MIN;
+  useStickyInHost(rootRef, twoColumns);
 
   const pageLooks = readPageLooks(status?.device ?? "");
   const pluginSection = (plugin: PluginId) => (
