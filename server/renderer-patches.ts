@@ -1265,8 +1265,9 @@ export const FLOATING_SURFACES_CSS = `
          message bubbles and expanded tool calls inside it, which left them
          clearer. So their frosted fill carries the tint itself. A hole cut
          under a popup hides it in the same way; only the frosted parts are
-         named, as a variable on the page would restyle all of it. */
-      [data-testid="agent-chat-scroll"],
+         named, as a variable on the page would restyle all of it. With no blur
+         there is nothing to make up for, and the extra tint only darkens them. */
+      :root:not([${FROST_BLUR_ATTRIBUTE}="off"]) [data-testid="agent-chat-scroll"],
       :root:not([${FROST_BLUR_ATTRIBUTE}="off"]) [${CUT_ATTRIBUTE}="page"] :is([data-testid="message-input-root"], [data-testid="scroll-to-bottom-button"], [data-testid^="composer-"][data-testid$="-pill"]) {
         --paseo-frost-fill: color-mix(in srgb, ${FROST_TONE}, var(--paseo-wash-base) calc(var(--paseo-tint, 0.85) * 65%));
       }
