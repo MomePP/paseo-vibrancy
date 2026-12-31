@@ -585,7 +585,8 @@ modules under `client/`, `server/` and `shared/`, which the tests don't show.
   that sticks below that header and clips, and a scroll timeline moves the code
   inside it by a transform. A `clip-path` on a scroll timeline looked right in
   every still, but trailed by a frame while scrolling: scrolling, sticky
-  positions, transforms and opacity run on the compositor, `clip-path` does not.
+  positions and scroll-linked transforms run on the compositor, `clip-path` does
+  not. The opacity that switches the header canvases can still trail by a frame.
   Check such rules with a screencast during wheel events. The canvas does not
   repaint on a style switch by itself: the diff's inset changes its width,
   which does it, so do not drop that inset.

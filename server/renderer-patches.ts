@@ -1016,8 +1016,8 @@ const TOP_BAR_CSS = `
         animation-timeline: scroll();
       }
       /* Paseo has two more canvases, for the text of the header at the top and
-         of the next one. Each shows from where its header reaches the strip
-         the code is clipped from. Without anything to scroll there is no
+         of the next one. Each shows once the top of its header's text is
+         clipped with the code: sooner, the text would be drawn twice. Without anything to scroll there is no
          timeline, and the first file's is the one to show. */
       @keyframes paseo-diff-header-text {
         from { opacity: 0; }
@@ -1031,9 +1031,9 @@ const TOP_BAR_CSS = `
         backdrop-filter: none;
         animation: paseo-diff-header-text linear both;
         animation-timeline: --paseo-diff-file;
-        animation-range: exit-crossing -31px exit-crossing -${DIFF_HEADER};
+        animation-range: exit-crossing -23px exit-crossing -22px;
       }
-      ${topBar("card")} ${DIFF} [data-testid="git-diff-sticky-header-1"] {
+      ${topBar("card")} ${DIFF} [data-testid^="git-diff-sticky-header-"][data-testid$="1"] {
         opacity: 0;
       }`;
 
