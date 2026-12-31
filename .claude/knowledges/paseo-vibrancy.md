@@ -540,7 +540,8 @@ modules under `client/`, `server/` and `shared/`, which the tests don't show.
   (`FADED_SCROLLERS`) use `mask-image`, which makes the element a backdrop
   root: a `backdrop-filter` inside no longer sees the window tint, and message
   bubbles went from alpha 214 to 172 (of 255, tint 0.5). The chat scroller
-  redefines `--paseo-frost-fill` with the tint mixed in, which brings back 214.
+  redefines `--paseo-frost-fill` with the tint mixed in, which brings back 214
+  (only while `frostBlur` is on: with no blur it just darkens them).
   Plugin parts are unaffected: a card's fill has no `backdrop-filter`, a
   floating part blurs over an opaque fill, and both take their colour from
   `:root`. Measure it with a transparent capture
