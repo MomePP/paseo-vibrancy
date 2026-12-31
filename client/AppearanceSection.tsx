@@ -116,6 +116,13 @@ export default function AppearanceSection({ vibrancy, theme, isWeb }: { vibrancy
           onValueChange={(paneGlass) => update({ paneGlass })}
           disabled={appearanceDisabled}
         />
+        <SettingsSwitch
+          label="Blur inside the window"
+          hint="Behind the message box, its chips and your messages. Off uses less graphics memory"
+          value={settings.frostBlur}
+          onValueChange={(frostBlur) => update({ frostBlur })}
+          disabled={appearanceDisabled}
+        />
         <SettingsSelect
           label="Panel bars"
           hint="Behind the tabs and toolbars at the top of each panel. Glass card also covers the sidebar's bottom, Commits and diffs"

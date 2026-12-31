@@ -5,6 +5,7 @@ import {
   GLASS_MATERIALS,
   MAC_MATERIALS,
   OPEN_FILES_IN_NEW_TAB_GLOBAL,
+  FROST_BLUR_ATTRIBUTE,
   SIDEBAR_EDGES,
   SIDEBAR_EDGE_ATTRIBUTE,
   TOP_BARS,
@@ -58,6 +59,7 @@ var DEFAULTS = {
   appearance: "system",
   topBar: "fade",
   sidebarEdge: "line",
+  frostBlur: true,
 };
 
 function clampNumber(value, fallback, min, max) {
@@ -102,6 +104,7 @@ function parseVibrancy(raw) {
     appearance: APPEARANCES.indexOf(input.appearance) !== -1 ? input.appearance : DEFAULTS.appearance,
     topBar: TOP_BARS.indexOf(input.topBar) !== -1 ? input.topBar : DEFAULTS.topBar,
     sidebarEdge: SIDEBAR_EDGES.indexOf(input.sidebarEdge) !== -1 ? input.sidebarEdge : DEFAULTS.sidebarEdge,
+    frostBlur: typeof input.frostBlur === "boolean" ? input.frostBlur : DEFAULTS.frostBlur,
     plugins: parsePluginLooks(input.plugins),
   };
 }
@@ -269,6 +272,7 @@ try {
   var DEVICE_ATTRIBUTE = ${JSON.stringify(DEVICE_ATTRIBUTE)};
   var TOP_BAR_ATTRIBUTE = ${JSON.stringify(TOP_BAR_ATTRIBUTE)};
   var SIDEBAR_EDGE_ATTRIBUTE = ${JSON.stringify(SIDEBAR_EDGE_ATTRIBUTE)};
+  var FROST_BLUR_ATTRIBUTE = ${JSON.stringify(FROST_BLUR_ATTRIBUTE)};
   var WINDOW_BUTTONS_ATTRIBUTE = ${JSON.stringify(WINDOW_BUTTONS_ATTRIBUTE)};
 
   // One attribute per plugin ("on"/"off") and one per part (its mode) on <html>;
@@ -291,6 +295,7 @@ try {
       "document.documentElement.setAttribute(" + JSON.stringify(DEVICE_ATTRIBUTE) + ", " + JSON.stringify(deviceToken) + ");" +
       "document.documentElement.setAttribute(" + JSON.stringify(TOP_BAR_ATTRIBUTE) + ", " + JSON.stringify(settings.topBar) + ");" +
       "document.documentElement.setAttribute(" + JSON.stringify(SIDEBAR_EDGE_ATTRIBUTE) + ", " + JSON.stringify(settings.sidebarEdge) + ");" +
+      "document.documentElement.setAttribute(" + JSON.stringify(FROST_BLUR_ATTRIBUTE) + ", " + JSON.stringify(settings.frostBlur ? "on" : "off") + ");" +
       "document.documentElement.setAttribute(" + JSON.stringify(WINDOW_BUTTONS_ATTRIBUTE) + ", " + JSON.stringify(pageDrawsButtons ? "page" : "system") + ");" +
       pluginAttributes(settings.plugins)
         .map(function (attribute) {
