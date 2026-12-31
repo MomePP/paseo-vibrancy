@@ -27,3 +27,31 @@ Other apps were running. Medians; percentages are of one core.
   of about half a second at some point after use.
 - One stock run lost its frame data and was replaced.
 - Not measured: Windows, battery, a running agent, a slower Mac.
+
+## After the overhead work (2027-01-01)
+
+Commit ce5a21d against f4e0ad3 (before) and stock. Same Mac and data, a
+smaller window (1200x800), five fresh starts each in rotating order, so do not
+compare these numbers with the table above. "No frost" is ce5a21d without the
+blur of parts inside the page, such as the composer.
+
+| Median | Stock | Before | After | No frost |
+| --- | --- | --- | --- | --- |
+| Click to open menu | 28 ms | 83 ms | 30 ms | 31 ms |
+| Main thread, 12 menus | 829 ms | 4,192 ms | 1,499 ms | 1,475 ms |
+| Main thread, typing 120 keys | 1,307 ms | 2,190 ms | 1,425 ms | 1,384 ms |
+| Main thread, chat scroll | 1,556 ms | 2,548 ms | 1,736 ms | 1,721 ms |
+| Late frames, menus | 0.4% | 7.7% | 4.0% | 3.7% |
+| App CPU, menus | 28% | 74% | 50% | 46% |
+| App CPU, typing | 37% | 48% | 41% | 41% |
+| App CPU, chat scroll | 32% | 56% | 45% | 39% |
+| App CPU, diff scroll | 61% | 78% | 75% | 72% |
+| GPU process memory | 139 MB | 278 MB | 278 MB | 150 MB |
+
+- The cause was not the glass: a `:has()` on `:root` restyled the page on every
+  menu, the popup script polled after every key, and an inline style on
+  `#root` restyled what was in it.
+- What is left while scrolling a chat is mostly the GPU's: the frosted parts.
+- The GPU process uses more CPU with menus than before (20% against 10%).
+  Not explained; fewer frames were drawn before.
+- Total memory swings between about 800 and 1,000 MB from run to run.
