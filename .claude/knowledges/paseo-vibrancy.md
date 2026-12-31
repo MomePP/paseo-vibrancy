@@ -895,9 +895,10 @@ modules under `client/`, `server/` and `shared/`, which the tests don't show.
   with an empty animation (`popupSeenRule`), as polling for them after every
   key cost as much as all of stock's typing.
   The `frostBlur` setting turns the in-pane blur off live, through
-  `data-pv-frost-blur` on `<html>`. Anything new that floats over chat text
-  needs `FROST_FLOAT_FILL`, and its hover and open states
-  `FROST_FLOAT_ACTIVE_FILL`: both are solid with the blur off.
+  `data-pv-frost-blur` on `<html>`. With it off, chat text shows through
+  whatever floats over it: the scroll-to-bottom button turns solid
+  (`--paseo-frost-float-fill`), and the chat's own mask ends above the pills
+  (`--paseo-scroll-clear`), so they keep the message box's fill.
   In-pane frost and glass are unchanged. The diff's sticky file
   header canvas is in-pane too, so it keeps plain `GLASS_BLUR`
   (`blur(24px) saturate(1.4)`, no flood): the code scrolling under it stays
