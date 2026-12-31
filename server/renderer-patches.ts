@@ -1254,8 +1254,8 @@ export const FLOATING_SURFACES_CSS = `
       [${CUT_ATTRIBUTE}="page"] :is([data-testid="message-input-root"], [data-testid="scroll-to-bottom-button"], [data-testid^="composer-"][data-testid$="-pill"]) {
         --paseo-frost-fill: color-mix(in srgb, ${FROST_TONE}, var(--paseo-wash-base) calc(var(--paseo-tint, 0.85) * 65%));
       }
-      /* The setting that saves the graphics memory of these blurs. What floats
-         over the chat turns solid instead, or the text would show through. */
+      /* With no blur, what floats over the chat must be solid, or the text
+         would show through. */
       :root[${FROST_BLUR_ATTRIBUTE}="off"] body {
         --paseo-frost-blur: none;
         --paseo-frost-float-fill: color-mix(in srgb, ${FROST_TONE}, var(--paseo-wash-base));
