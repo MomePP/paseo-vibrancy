@@ -751,6 +751,16 @@ const LAST_TOOLBAR_ROWS = ["changes-header", "files-pane-header", "pr-pane-toolb
   .join(", ");
 
 const COMMITS = 'div:has(> [data-testid="commits-section-header"])';
+/** Rows Paseo fills from edge to edge under the pointer or when open. The last is the row a file is named in. */
+const EXPLORER_ROWS = `:is(
+        [data-testid^="diff-folder-"][data-testid$="-toggle"],
+        [data-testid^="diff-tree-file-"][data-testid$="-toggle"],
+        [data-testid^="file-explorer-row-"]:not([data-testid$="-name"]),
+        [data-testid^="file-filter-row-"]:not([data-testid$="-name"]),
+        [data-testid^="commit-row-"],
+        [data-testid="pr-pane-check-row"],
+        :has(> [data-testid="file-explorer-draft-row"])
+      )`;
 const CARD_SURFACE = `border: 1px solid var(--colors-border-accent);
         border-radius: 12px;
         background: var(--paseo-card-fill);
@@ -874,6 +884,11 @@ const TOP_BAR_CSS = `
       ${topBar("card")} ${COMMITS} {
         margin: 0 4px var(--paseo-bottom-card-gap);
         overflow: hidden;
+      }
+      /* rounded like the workspace rows, and as wide as the Explorer's cards */
+      ${topBar("card")} ${EXPLORER} ${EXPLORER_ROWS} {
+        margin-inline: 4px;
+        border-radius: 8px;
       }`;
 
 const sidebarEdge = (value: SidebarEdge) => `:root[${SIDEBAR_EDGE_ATTRIBUTE}="${value}"]`;

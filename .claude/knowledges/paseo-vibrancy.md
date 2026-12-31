@@ -573,6 +573,9 @@ modules under `client/`, `server/` and `shared/`, which the tests don't show.
   composer end on one line, `--paseo-bottom-card-gap` above the window's edge.
   The composer's gap is a bundle patch (`COMPOSER_GAP`), as its dock has no
   test id; outside card mode it keeps stock's 16px.
+  In card mode the Explorer's rows (`EXPLORER_ROWS`) are rounded and as wide as
+  its cards; stock fills them from edge to edge. The PR tab's comments are
+  Paseo's own cards and are left alone.
 - **Paseo sizes tabs from the panel's width, not the row's**
   (`computeWorkspaceTabLayout`, fed `availableWidth` or `tabRailWidth`), so an
   inset added around a tab row pushes the end of its "+" under the scroller's
