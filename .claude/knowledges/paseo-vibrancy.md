@@ -576,6 +576,14 @@ modules under `client/`, `server/` and `shared/`, which the tests don't show.
   In card mode the Explorer's rows (`EXPLORER_ROWS`) are rounded and as wide as
   its cards; stock fills them from edge to edge. The PR tab's comments are
   Paseo's own cards and are left alone.
+  The diff's file headers are cards too, but Paseo draws them on a canvas. In
+  card mode `DIFF_HEADER_CARD` leaves only the text to the canvas and CSS draws
+  the card: the fill as a `::before` of the file's box, under the canvas, and
+  the border and hover on `[data-diff-header]`, over it. Paseo keeps two more
+  canvases for the header at the top and the next one; a view timeline shows
+  each only once its file has scrolled past the top. The canvas does not
+  repaint on a style switch by itself: the diff's inset changes its width,
+  which does it, so do not drop that inset.
 - **Paseo sizes tabs from the panel's width, not the row's**
   (`computeWorkspaceTabLayout`, fed `availableWidth` or `tabRailWidth`), so an
   inset added around a tab row pushes the end of its "+" under the scroller's

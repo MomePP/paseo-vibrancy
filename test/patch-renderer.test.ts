@@ -286,6 +286,32 @@ test("patchRenderer clears the diff canvas before drawing its scrolled rows back
   }
 });
 
+const DIFF_HEADER_PAINT =
+  'function o(t){const{context:o,file:c,palette:f,viewportWidth:u,y:p}=t;o.fillStyle=t.activePath===c.path?f.headerActiveSurface:f.headerSurface,o.fillRect(0,p,u,r(d[1]).DIFF_FILE_HEADER_HEIGHT),o.fillStyle=f.headerBorder,o.fillRect(0,p+r(d[1]).DIFF_FILE_HEADER_HEIGHT-1,u,1);const x=u-r(d[1]).DIFF_FILE_HEADER_RIGHT;o.fillText(c.path,x,p)}';
+
+test("patchRenderer leaves only the text of a diff's file header to the canvas in card style", () => {
+  const { src, notes } = patchRenderer(DIFF_HEADER_PAINT, DEFAULT_TERM);
+  assert.ok(notes.includes("ok      diff file header card (1x)"));
+  const paint = (style: string) => {
+    const calls: string[] = [];
+    const context = {
+      fillStyle: "",
+      fillRect: (...box: number[]) => calls.push(`${context.fillStyle} ${box}`),
+      fillText: (text: string) => calls.push(text),
+    };
+    const page = { documentElement: { getAttribute: (name: string) => (name === "data-pv-top-bar" ? style : null) } };
+    new Function("r", "d", "document", "input", `${src};o(input)`)(
+      () => ({ DIFF_FILE_HEADER_HEIGHT: 30, DIFF_FILE_HEADER_RIGHT: 12 }),
+      [],
+      page,
+      { context, file: { path: "a.ts" }, activePath: "a.ts", viewportWidth: 200, y: 40, palette: { headerActiveSurface: "hover", headerSurface: "plain", headerBorder: "line" } },
+    );
+    return calls;
+  };
+  assert.deepEqual(paint("card"), ["a.ts"]);
+  assert.deepEqual(paint("fade"), ["hover 0,40,200,30", "line 0,69,200,1", "a.ts"]);
+});
+
 const FACTORIES =
   'function k(t){const p=(0,n.derivePageSurfaceStates)({surface:t.surface0,foreground:t.foreground,scheme:"light"}),c=(0,n.deriveSurfaceStates)(t.surfaceSidebar,t.foreground,"light"),o=(0,n.deriveBorderLadder)({surface0:t.surface0,surface1:t.surface1,foreground:t.foreground,scheme:"light"});return{surface0:t.surface0,surface1:t.surface1,border:o.border,surfaceHover:t.surfaceHover??p.hover,surfaceSelected:t.surfaceSelected??p.selected,surfaceSidebar:t.surfaceSidebar,surfaceSidebarHover:t.surfaceSidebarHover??c.hover,surfaceSidebarSelected:t.surfaceSidebarSelected??c.selected,surfaceWorkspace:t.surface0,surfaceSegmentThumb:t.surface0,interactionHighlight:"rgba(0, 0, 0, 0.06)"}}' +
   'function O(t){const c=t.foreground??"#fafafa",p=(0,n.derivePageSurfaceStates)({surface:t.surface0,foreground:c,scheme:"dark"}),f=(0,n.deriveSurfaceStates)(t.surfaceSidebar,c,"dark"),l=(0,n.deriveBorderLadder)({surface0:t.surface0,surface1:t.surface1,foreground:c,scheme:"dark"});return{surface0:t.surface0,surface1:t.surface1,border:l.border,surfaceHover:t.surfaceHover??p.hover,surfaceSelected:t.surfaceSelected??p.selected,surfaceSidebar:t.surfaceSidebar,surfaceSidebarHover:t.surfaceSidebarHover??f.hover,surfaceSidebarSelected:t.surfaceSidebarSelected??f.selected,surfaceWorkspace:t.surface1,surfaceSegmentThumb:t.surface3,interactionHighlight:"rgba(255, 255, 255, 0.08)"}}';

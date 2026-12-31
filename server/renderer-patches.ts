@@ -498,6 +498,18 @@ export const DIFF_SCROLL_CLEAR: ExpectedReTableEntry = {
   expect: 1,
 };
 
+// The canvas also draws each file header's fill, hover and bottom line, all
+// square. In card style TOP_BAR_CSS draws them on the page's own header
+// elements instead, and the canvas is left with the text. That style also
+// changes the diff's width, so switching it repaints the canvas.
+export const DIFF_HEADER_CARD: ExpectedReTableEntry = {
+  label: "diff file header card",
+  pattern:
+    /([\w$]+\.fillStyle=[\w$]+\.activePath===[\w$]+\.path\?[\w$]+\.headerActiveSurface:[\w$]+\.headerSurface,[\w$]+\.fillRect\([^;]*?\.DIFF_FILE_HEADER_HEIGHT\),[\w$]+\.fillStyle=[\w$]+\.headerBorder,[\w$]+\.fillRect\([^;]*?\.DIFF_FILE_HEADER_HEIGHT-1,[\w$]+,1\));/g,
+  replacement: `document.documentElement.getAttribute("${TOP_BAR_ATTRIBUTE}")==="card"||($1);`,
+  expect: 1,
+};
+
 // Surfaces with no ARIA role or test id, reachable only at the style object:
 // the browser pane's "Annotate element" card, the toast pill, the user's
 // message bubble (stock `surface3`, a solid slab), the composer box (stock
@@ -761,6 +773,16 @@ const EXPLORER_ROWS = `:is(
         [data-testid="pr-pane-check-row"],
         :has(> [data-testid="file-explorer-draft-row"])
       )`;
+const DIFF = '[data-testid="git-diff-canvas-root"]';
+/** Paseo's box for each file in view, laid over the canvas from the file's header to its last line. */
+const DIFF_FILE = `${DIFF} div:has(> [data-diff-header])`;
+/** The 28px Paseo centres a file header's text in; 2px of its 30 stay free below. */
+const DIFF_HEADER_CARD_BOX = `position: absolute;
+        inset: 0 0 auto;
+        height: 28px;
+        box-sizing: border-box;
+        border-radius: 8px;
+        pointer-events: none;`;
 const CARD_SURFACE = `border: 1px solid var(--colors-border-accent);
         border-radius: 12px;
         background: var(--paseo-card-fill);
@@ -889,6 +911,50 @@ const TOP_BAR_CSS = `
       ${topBar("card")} ${EXPLORER} ${EXPLORER_ROWS} {
         margin-inline: 4px;
         border-radius: 8px;
+      }
+      /* in line with the title's card */
+      ${topBar("card")} ${DIFF} {
+        margin-inline: 4px 5px;
+      }
+      /* The fill goes under the canvas, which draws the header's text. Only
+         without a z-index of its own can the file's box let it through. */
+      ${topBar("card")} ${DIFF_FILE} {
+        z-index: auto !important;
+      }
+      ${topBar("card")} ${DIFF_FILE}::before {
+        content: "";
+        ${DIFF_HEADER_CARD_BOX}
+        z-index: 0;
+        background: var(--paseo-card-fill);
+      }
+      ${topBar("card")} ${DIFF} [data-diff-header] {
+        z-index: 3;
+      }
+      ${topBar("card")} ${DIFF} [data-diff-header]::after {
+        content: "";
+        ${DIFF_HEADER_CARD_BOX}
+        border: 1px solid var(--colors-border-accent);
+      }
+      ${topBar("card")} ${DIFF} [data-diff-header]:hover::after {
+        background: var(--colors-surface-hover);
+      }
+      /* Paseo draws the header at the top, and the next one, on canvases of
+         their own. They would double the text and the fill, so each shows only
+         once its file has scrolled past the top. */
+      @keyframes paseo-diff-header-stuck {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+      ${topBar("card")} ${DIFF} [data-diff-sticky-header-path] {
+        view-timeline: --paseo-diff-file block;
+      }
+      ${topBar("card")} ${DIFF} [data-diff-sticky-header-path] canvas {
+        clip-path: inset(0 0 2px round 8px);
+        /* no code may show through the file's name */
+        backdrop-filter: ${SOLID_BLUR};
+        animation: paseo-diff-header-stuck linear both;
+        animation-timeline: --paseo-diff-file;
+        animation-range: exit-crossing 0px exit-crossing 1px;
       }`;
 
 const sidebarEdge = (value: SidebarEdge) => `:root[${SIDEBAR_EDGE_ATTRIBUTE}="${value}"]`;
@@ -1182,6 +1248,7 @@ export const BUILD_TABLES = {
   OXOCARBON_ANSI,
   STOCK_ANSI,
   DIFF_SCROLL_CLEAR,
+  DIFF_HEADER_CARD,
   GLASS_SURFACES,
   TERMINAL_METRICS,
   TERMINAL_METRICS_SYNC,
