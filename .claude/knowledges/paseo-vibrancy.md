@@ -579,10 +579,14 @@ modules under `client/`, `server/` and `shared/`, which the tests don't show.
   The diff's file headers are cards too, but Paseo draws them on a canvas. In
   card mode `DIFF_HEADER_CARD` leaves only the text to the canvas and CSS draws
   the card: the fill as a `::before` of the file's box, under the canvas, and
-  the border and hover on `[data-diff-header]`, over it. Under a header
-  stuck at the top, view timelines cut the code away and show Paseo's two
-  sticky-header canvases in that strip only: a blur let the code's text through,
-  and a solid backing made it a slab. The canvas does not
+  the border and hover on `[data-diff-header]`, over it. No code may pass
+  under the header stuck at the top: a blur let its text through, and a solid
+  backing made the header a slab. So `DIFF_CODE_BOX` puts the canvas in a box
+  that sticks below that header and clips, and a scroll timeline moves the code
+  inside it by a transform. A `clip-path` on a scroll timeline looked right in
+  every still, but trailed by a frame while scrolling: scrolling, sticky
+  positions, transforms and opacity run on the compositor, `clip-path` does not.
+  Check such rules with a screencast during wheel events. The canvas does not
   repaint on a style switch by itself: the diff's inset changes its width,
   which does it, so do not drop that inset.
   `DIFF_LINE_BLOCKS` has the canvas round each run of added or removed lines

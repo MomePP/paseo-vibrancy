@@ -500,10 +500,9 @@ export const DIFF_SCROLL_CLEAR: ExpectedReTableEntry = {
 
 const CARD_STYLE = `document.documentElement.getAttribute("${TOP_BAR_ATTRIBUTE}")==="card"`;
 
-// `(paint, cell, column, x, width)` fills the background of one line. Stock
-// fills a box per line; in card style each run of added or of removed lines is
-// one rounded block, 1px clear of its neighbours. A review comment sits in the
-// lower part of its line's row, so it ends the run.
+// Stock fills a box per line; card style rounds each run of added or removed
+// lines into one block. A review comment sits in the lower part of its line's
+// row, so it ends the run.
 const DIFF_LINE_FILL = `((p,cell,column,x,width)=>{
 const {context,row,y}=p;
 if(!(${CARD_STYLE})||cell?.type!=="add"&&cell?.type!=="remove")return context.fillRect(x,y,width,row.height);
@@ -514,6 +513,15 @@ const top=y+(start?1:0),bottom=y+row.height-row.reviewHeight-(end?1:0),head=star
 context.beginPath();
 context.roundRect(x,top,width,bottom-top,[head,head,foot,foot]);
 context.fill()})`;
+
+/** Two boxes around the diff's canvas, as tall as the whole diff inside: TOP_BAR_CSS clips the code with them. */
+export const DIFF_CODE_BOX: ExpectedReTableEntry = {
+  label: "diff code box",
+  pattern:
+    /(style:([\w$]+),onMouseDown:[\w$]+,children:\[)(\(0,([\w$]+)\.jsx\)\("canvas",\{ref:[\w$]+,"data-testid":"git-diff-canvas",style:[\w$]+\}\)),/g,
+  replacement: '$1(0,$4.jsx)("div",{"data-pv-diff-code":"",children:(0,$4.jsx)("div",{style:{height:$2.height},children:$3})}),',
+  expect: 1,
+};
 
 export const DIFF_LINE_BLOCKS: readonly ExpectedReTableEntry[] = [
   {
@@ -939,6 +947,8 @@ const TOP_BAR_CSS = `
       ${topBar("card")} ${EXPLORER} ${EXPLORER_ROWS} {
         margin-inline: 4px;
         border-radius: 8px;
+        /* a folder row's parent clips a ring drawn outside it */
+        --focus-outline-offset: -2px;
       }
       /* in line with the title's card */
       ${topBar("card")} ${DIFF} {
@@ -975,34 +985,56 @@ const TOP_BAR_CSS = `
       ${topBar("card")} ${DIFF} [data-diff-header]:hover::after {
         background: var(--colors-surface-hover);
       }
-      /* Under a header stuck at the top the code is cut away, not blurred, so
-         the header stays glass. Paseo has two more canvases for the text of
-         that header and the next one. Each shows only in the strip that is cut
-         from the main canvas, so no text is drawn twice. With nothing to
-         scroll, nothing is cut and both stay hidden. */
-      @keyframes paseo-diff-code-cut {
-        from { clip-path: inset(${DIFF_HEADER} 0 0); }
-        to { clip-path: inset(calc(100% + ${DIFF_HEADER}) 0 0); }
+      /* No code may pass under the header at the top, or the header could not
+         be glass. So the code is in a box that sticks below that header and
+         clips it, and moves inside the box as the diff scrolls. Only sticky
+         positions, transforms and opacity are safe here: the browser scrolls
+         ahead of the page, and anything else would trail by a frame. */
+      [data-pv-diff-code], [data-pv-diff-code] > div {
+        display: contents;
       }
+      ${topBar("card")} ${DIFF} [data-testid="git-diff-scroll"] {
+        container-type: size;
+      }
+      ${topBar("card")} [data-pv-diff-code] {
+        display: block;
+        position: sticky;
+        z-index: 1;
+        top: ${DIFF_HEADER};
+        height: calc(100cqh - ${DIFF_HEADER});
+        overflow: clip;
+        pointer-events: none;
+      }
+      @keyframes paseo-diff-code-scroll {
+        to { transform: translateY(calc(100cqh - 100%)); }
+      }
+      ${topBar("card")} [data-pv-diff-code] > div {
+        display: block;
+        position: absolute;
+        inset: -${DIFF_HEADER} 0 auto;
+        animation: paseo-diff-code-scroll linear both;
+        animation-timeline: scroll();
+      }
+      /* Paseo has two more canvases, for the text of the header at the top and
+         of the next one. Each shows from where its header reaches the strip
+         the code is clipped from. Without anything to scroll there is no
+         timeline, and the first file's is the one to show. */
       @keyframes paseo-diff-header-text {
-        from { clip-path: inset(0 0 100%); }
-        to { clip-path: inset(0); }
-      }
-      ${topBar("card")} ${DIFF} [data-testid="git-diff-canvas"] {
-        animation: paseo-diff-code-cut linear both;
-        animation-timeline: view();
-        animation-range: exit-crossing 0% exit-crossing 100%;
+        from { opacity: 0; }
+        to { opacity: 1; }
       }
       ${topBar("card")} ${DIFF} [data-diff-sticky-header-path] {
         view-timeline: --paseo-diff-file block;
       }
       ${topBar("card")} ${DIFF} [data-diff-sticky-header-path] canvas {
-        clip-path: inset(0 0 100%);
         background: none;
         backdrop-filter: none;
         animation: paseo-diff-header-text linear both;
         animation-timeline: --paseo-diff-file;
-        animation-range: exit-crossing -${DIFF_HEADER} exit-crossing 0px;
+        animation-range: exit-crossing -31px exit-crossing -${DIFF_HEADER};
+      }
+      ${topBar("card")} ${DIFF} [data-testid="git-diff-sticky-header-1"] {
+        opacity: 0;
       }`;
 
 const sidebarEdge = (value: SidebarEdge) => `:root[${SIDEBAR_EDGE_ATTRIBUTE}="${value}"]`;
@@ -1298,6 +1330,7 @@ export const BUILD_TABLES = {
   DIFF_SCROLL_CLEAR,
   DIFF_HEADER_CARD,
   DIFF_LINE_BLOCKS,
+  DIFF_CODE_BOX,
   GLASS_SURFACES,
   TERMINAL_METRICS,
   TERMINAL_METRICS_SYNC,
