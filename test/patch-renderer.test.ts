@@ -676,6 +676,7 @@ for (const [hook, part] of [
   ['[data-bcroot] :is([role="button"], [role="img"]) + div > div[style*="box-shadow"]:has(> div[dir="auto"]:only-child)', "menus"],
   ['[data-testid="hover-tip"] > div', "menus"],
   ['[data-testid="sidebar-file-panel"]', "board-tips"],
+  ['[data-testid="board-release-notice"]', "board-tips"],
 ] as const) {
   test(`the plugin looks stylesheet gives better-paseo's ${hook} the overlay fill over a solid blurred backdrop, under ${part}`, () => {
     const rule = pluginLooksRules().find(([selector]) => isList(selector).includes(hook));
