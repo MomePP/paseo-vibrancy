@@ -1,5 +1,5 @@
 import { PLUGIN_IDS, partAttribute, partSpecs, partVariable, pluginAttribute } from "../shared/plugin-looks.ts";
-import { POPUP_MARK } from "./popup-cut.ts";
+import { POPUP_MARK, popupSeenRule } from "./popup-cut.ts";
 import type { LookMode, PartKey, PluginId } from "../shared/plugin-looks.ts";
 
 type Overlay = { readonly fill: string; readonly blur: string };
@@ -230,7 +230,8 @@ export function pluginLooksCss(floating: Overlay): string {
   for (const folded of FOLDED_PARTS) {
     rules.push(...foldedTextRules(folded));
   }
-  rules.push(...rowFadeRules(), OFF_KNOB_RULE);
+  // better-paseo draws its menus in the page, not in a portal
+  rules.push(...rowFadeRules(), OFF_KNOB_RULE, popupSeenRule(['[data-testid="menu-panel"]', '[data-testid="menu-submenu-panel"]']));
   return `
     <style id="paseo-vibrancy-plugin-looks">
       /* added by paseo-vibrancy: how better-paseo's and genui's parts look, per the

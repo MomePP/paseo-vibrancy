@@ -592,6 +592,13 @@ modules under `client/`, `server/` and `shared/`, which the tests don't show.
   which does it, so do not drop that inset.
   `DIFF_LINE_BLOCKS` has the canvas round each run of added or removed lines
   into one block, instead of stock's box per line.
+- **Never put `:has()` on `:root`, `body` or `#root`.** Any element with a
+  `data-testid` that comes or goes then restyles the whole page: one such rule
+  made a menu restyle 11,550 elements twice (stock: 22) and took its opening
+  from 5 ms to 40 ms (0.15.2 to 0.15.5). Have `pv.js` set an attribute on
+  `<html>` instead, as `data-pv-window-buttons` does. To check, trace a menu
+  opening with `disabled-by-default-devtools.timeline.invalidationTracking` and
+  read `elementCount` on `UpdateLayoutTree`.
 - **Paseo sizes tabs from the panel's width, not the row's**
   (`computeWorkspaceTabLayout`, fed `availableWidth` or `tabRailWidth`), so an
   inset added around a tab row pushes the end of its "+" under the scroller's
@@ -879,9 +886,14 @@ modules under `client/`, `server/` and `shared/`, which the tests don't show.
   its dialog), so each overlap is drawn as one more piece. A
   hole in an ancestor does not clip a top-layer popover inside it. `clip-path` makes an
   element a backdrop root, like a mask, so the frosted composer parts in a
-  cut element get the tint mixed in; name those parts, since a variable
-  set on `#root` restyles the whole app (style work to open and close one
-  menu: 54 ms that way, 37 ms by naming the parts).
+  cut element get the tint mixed in; name those parts, since a variable set on
+  `#root` restyles the whole app. (Marking them from the script missed a
+  composer that mounted while a popup was open.) The hole is a paused
+  animation (`el.animate`), not an inline style: a change to an element's
+  `style` attribute restyles everything inside that a `[style*=…] …` rule could
+  match, about 1,250 elements here. Popups inside `#root` announce themselves
+  with an empty animation (`popupSeenRule`), as polling for them after every
+  key cost as much as all of stock's typing.
   In-pane frost and glass are unchanged. The diff's sticky file
   header canvas is in-pane too, so it keeps plain `GLASS_BLUR`
   (`blur(24px) saturate(1.4)`, no flood): the code scrolling under it stays

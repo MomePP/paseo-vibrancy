@@ -10,17 +10,33 @@ export const CUT_ATTRIBUTE = "data-pv-cut";
 /** Registered as non-inheriting; the stylesheets set it to 1 on every floating surface that is glass. */
 export const POPUP_MARK = "--paseo-glass-popup";
 
-/** `surfaces`: what counts as a popup in a portal or a popover. `inPage`: the popups `#root` holds itself. */
-export function popupCutScript(surfaces: readonly string[], inPage: readonly string[]): string {
+const SEEN = "paseo-popup-seen";
+export const POPUP_SEEN_KEYFRAMES = `@keyframes ${SEEN} { from { opacity: 0; } }`;
+
+/**
+ * For the popups `#root` holds itself, not in a portal or a popover. Observing all of `#root` would cost on every chat
+ * update, so an animation on an empty box in each popup tells the script that it is there.
+ */
+export function popupSeenRule(selectors: readonly string[]): string {
+  return `:is(${selectors.join(", ")})::after {\n  content: "";\n  position: absolute;\n  width: 0;\n  height: 0;\n  animation: ${SEEN} 1ms;\n}`;
+}
+
+/** `surfaces`: what counts as a popup in a portal or a popover. */
+export function popupCutScript(surfaces: readonly string[]): string {
   return `
     <script id="paseo-vibrancy-popup-cut">
       (() => {
         const SURFACES = ${JSON.stringify(surfaces.join(", "))};
-        const IN_PAGE = ${JSON.stringify(inPage.join(", "))};
         const root = document.getElementById("root");
         const popovers = new Set();
+        const inPage = new Set();
         const known = new Set();
-        let clipped = new Map();
+        let boxes = new Map();
+        // A hole is a paused animation, not an inline style: the page's style writes cannot reset it, and where rules match
+        // on [style], writing that attribute restyles the element's whole subtree.
+        const holding = new Map();
+        let cutting = false;
+        let stale = false;
         let until = 0;
         let frame = 0;
 
@@ -56,7 +72,8 @@ export function popupCutScript(surfaces: readonly string[], inPage: readonly str
 
         const find = () => {
           for (const el of popovers) if (!el.isConnected || !el.matches(":popover-open")) popovers.delete(el);
-          const found = new Set(root.querySelectorAll(IN_PAGE));
+          for (const el of inPage) if (!el.isConnected) inPage.delete(el);
+          const found = new Set(inPage);
           for (const host of [...document.body.children, ...popovers]) {
             if (host === root) continue;
             if (host.matches(SURFACES)) found.add(host);
@@ -78,9 +95,11 @@ export function popupCutScript(surfaces: readonly string[], inPage: readonly str
 
         const popups = () => {
           const visible = [];
+          boxes = new Map();
           for (const el of known) {
             const style = getComputedStyle(el);
             const box = el.getBoundingClientRect();
+            boxes.set(el, box);
             const shown = style.visibility !== "hidden" && box.width > 0 && box.height > 0;
             const glass = shown && style.getPropertyValue("${POPUP_MARK}").trim() === "1";
             const outer = glass && visible.find((other) => other.cut && other.el.contains(el) && inside(box, other.box));
@@ -116,6 +135,7 @@ export function popupCutScript(surfaces: readonly string[], inPage: readonly str
         const update = () => {
           find();
           const visible = popups();
+          cutting = visible.some((popup) => popup.cut);
           const holes = new Map();
           visible.forEach((popup, i) => {
             if (!popup.cut) return;
@@ -124,36 +144,54 @@ export function popupCutScript(surfaces: readonly string[], inPage: readonly str
           const next = new Map();
           for (const [el, cuts] of holes) {
             const from = el.getBoundingClientRect();
+            boxes.set(el, from);
             next.set(el, 'path(evenodd, "M-9999 -9999H99999V99999H-9999Z' + union(cuts.map((popup) => popup.shape)).map((piece) => draw(piece, from)).join("") + '")');
           }
           let changed = false;
-          for (const el of clipped.keys()) {
+          for (const [el, hole] of holding) {
             if (next.has(el)) continue;
-            el.style.clipPath = "";
+            hole.animation.cancel();
+            holding.delete(el);
+            if (!known.has(el)) sizes.unobserve(el);
             if (el.getAttribute("${CUT_ATTRIBUTE}") === "page") mark(el, null);
             changed = true;
           }
           for (const [el, path] of next) {
-            if (clipped.get(el) === path && el.style.clipPath) continue;
-            el.style.clipPath = path;
-            if (!known.has(el)) mark(el, "page");
+            const hole = holding.get(el);
+            if (hole?.path === path) continue;
+            const clipPath = [path, path];
+            if (hole) {
+              hole.path = path;
+              hole.animation.effect.setKeyframes({ clipPath });
+            } else {
+              const animation = el.animate({ clipPath }, { duration: 1, fill: "both" });
+              animation.pause();
+              holding.set(el, { path, animation });
+              if (!known.has(el)) {
+                sizes.observe(el);
+                mark(el, "page");
+              }
+            }
             changed = true;
-          }
-          clipped = next;
-          if (changed) {
-            cleared.disconnect();
-            for (const el of next.keys()) cleared.observe(el, { attributes: true, attributeFilter: ["style"] });
           }
           return changed;
         };
 
+        const moved = () => [...boxes].some(([el, last]) => {
+          const box = el.getBoundingClientRect();
+          return box.left !== last.left || box.top !== last.top || box.right !== last.right || box.bottom !== last.bottom;
+        });
         // A popup slides and scales in, so follow it until it has been still for a while.
         const follow = () => {
           frame = 0;
-          if (update()) until = performance.now() + 400;
-          if (known.size && performance.now() < until) frame = requestAnimationFrame(follow);
+          if (stale || moved()) {
+            stale = false;
+            if (update()) until = performance.now() + 400;
+          }
+          if (cutting && performance.now() < until) frame = requestAnimationFrame(follow);
         };
         const wake = () => {
+          stale = true;
           until = performance.now() + 400;
           if (frame) cancelAnimationFrame(frame);
           follow();
@@ -161,8 +199,6 @@ export function popupCutScript(surfaces: readonly string[], inPage: readonly str
 
         const sizes = new ResizeObserver(wake);
         const changes = new MutationObserver(wake);
-        // Paseo resets the clip of the host it keeps its browser tabs in
-        const cleared = new MutationObserver(wake);
         const watched = new WeakSet();
         const watch = (el) => {
           if (el === root || watched.has(el)) return;
@@ -181,21 +217,12 @@ export function popupCutScript(surfaces: readonly string[], inPage: readonly str
           watch(event.target);
           requestAnimationFrame(wake);
         }, true);
-        // Watching all of #root would cost on every chat update, so look for a popup in it for a moment after what can open one.
-        let lookUntil = 0;
-        let looking = 0;
-        const look = () => {
-          looking = 0;
-          if (root.querySelector(IN_PAGE)) wake();
-          else if (performance.now() < lookUntil) looking = requestAnimationFrame(look);
-        };
-        for (const type of ["click", "keydown", "input"]) {
-          addEventListener(type, () => {
-            lookUntil = performance.now() + 500;
-            looking ||= requestAnimationFrame(look);
-          }, { capture: true, passive: true });
-        }
-        for (const type of ["scroll", "resize"]) addEventListener(type, () => { if (known.size) wake(); }, { capture: true, passive: true });
+        document.addEventListener("animationstart", (event) => {
+          if (event.animationName !== "${SEEN}" || !root.contains(event.target)) return;
+          inPage.add(event.target);
+          wake();
+        }, true);
+        for (const type of ["scroll", "resize"]) addEventListener(type, () => { if (cutting) wake(); }, { capture: true, passive: true });
       })();
     </script>
 `;

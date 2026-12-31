@@ -12,12 +12,12 @@
 
 import { ANSI_COLOURS, PALETTE_COLOURS } from "../shared/ansi.ts";
 import { UPDATE_BRIDGE_GLOBAL } from "../shared/update-bridge.ts";
-import { OPEN_FILES_IN_NEW_TAB_GLOBAL, SIDEBAR_EDGE_ATTRIBUTE, TOP_BAR_ATTRIBUTE, TOP_BAR_CARD_GAP } from "../shared/vibrancy.ts";
+import { OPEN_FILES_IN_NEW_TAB_GLOBAL, SIDEBAR_EDGE_ATTRIBUTE, TOP_BAR_ATTRIBUTE, TOP_BAR_CARD_GAP, WINDOW_BUTTONS_ATTRIBUTE } from "../shared/vibrancy.ts";
 import type { SidebarEdge, TopBar } from "../shared/vibrancy.ts";
 import { PLUGIN_PATCHES } from "./plugin-patches.ts";
 import { FLOATING_GROUPS, pluginLooksCss } from "./plugin-looks-css.ts";
 import { PLUGIN_BUNDLE_HOOK, pluginSourcePrefix } from "./plugin-source.ts";
-import { CUT_ATTRIBUTE, POPUP_MARK, popupCutScript } from "./popup-cut.ts";
+import { CUT_ATTRIBUTE, POPUP_MARK, POPUP_SEEN_KEYFRAMES, popupCutScript, popupSeenRule } from "./popup-cut.ts";
 
 type TableReplacer = string | ((...match: string[]) => string);
 
@@ -893,8 +893,9 @@ const TOP_BAR_CSS = `
       ${topBar("card")} ${EXPLORER} > div:first-child {
         padding: ${CARD_GAP} ${CARD_GAP} 0 4px;
       }
-      /* Windows: Paseo already reserves the window buttons' width */
-      ${topBar("card")}:has([data-testid="desktop-window-controls"]) ${EXPLORER} > div:first-child {
+      /* Windows: Paseo already reserves the window buttons' width. A :has() on
+         the root for them would restyle the whole page on every change. */
+      ${topBar("card")}[${WINDOW_BUTTONS_ATTRIBUTE}="page"] ${EXPLORER} > div:first-child {
         padding-right: 0;
       }
       /* Paseo sizes tabs from the panel's width, not the row's, so it misses
@@ -1157,6 +1158,8 @@ export const FLOATING_SURFACES_CSS = `
       ${AUTOCOMPLETE_LIST} {
         ${POPUP_MARK}: 1;
       }
+      ${POPUP_SEEN_KEYFRAMES}
+      ${popupSeenRule([AUTOCOMPLETE_LIST]).replaceAll("\n", "\n      ")}
       ${FLOATING_SURFACES.join(",\n      ")} {
         ${POPUP_MARK}: 1;
         background-color: ${OVERLAY_FILL} !important;
@@ -1283,13 +1286,10 @@ export const SOLID_BACKDROP_SVG = `
     </svg>
 `;
 
-export const POPUP_CUT_SCRIPT = popupCutScript(
-  [
-    ...FLOATING_SURFACES,
-    ...Object.values(FLOATING_GROUPS).flatMap(({ selectors, custom = [] }) => [...selectors, ...custom.map(({ selector }) => selector)]),
-  ],
-  ['[data-testid="menu-panel"]', '[data-testid="menu-submenu-panel"]', AUTOCOMPLETE_LIST],
-);
+export const POPUP_CUT_SCRIPT = popupCutScript([
+  ...FLOATING_SURFACES,
+  ...Object.values(FLOATING_GROUPS).flatMap(({ selectors, custom = [] }) => [...selectors, ...custom.map(({ selector }) => selector)]),
+]);
 
 // Every table/constant above, aggregated for the build fingerprint: a
 // patch rewrite (anchor, replacement, or constant) should change the

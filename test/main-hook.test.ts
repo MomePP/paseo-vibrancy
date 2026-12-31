@@ -25,6 +25,9 @@ interface FakeWindow {
   setBackgroundMaterial: (material: string) => void;
   setBackgroundColor: (color: string) => void;
   getNativeWindowHandle: () => Buffer;
+  fullScreen: boolean;
+  isFullScreen: () => boolean;
+  setFullScreen: (fullScreen: boolean) => void;
   vibrancyCalls: Array<string | null>;
   materialCalls: string[];
   backgroundColors: string[];
@@ -70,6 +73,7 @@ function makeWebContents(): FakeWebContents {
 
 function makeWindow(): FakeWindow {
   const showListeners: Listener[] = [];
+  const fullScreenListeners: Listener[] = [];
   const win: FakeWindow = {
     webContents: makeWebContents(),
     vibrancyCalls: [],
@@ -83,9 +87,20 @@ function makeWindow(): FakeWindow {
     },
     setBackgroundColor: (color) => win.backgroundColors.push(color),
     getNativeWindowHandle: () => Buffer.alloc(8),
+    fullScreen: false,
+    isFullScreen: () => win.fullScreen,
     on: (event, listener) => {
       if (event === "show") {
         showListeners.push(listener);
+      }
+      if (event.endsWith("-full-screen")) {
+        fullScreenListeners.push(listener);
+      }
+    },
+    setFullScreen: (fullScreen) => {
+      win.fullScreen = fullScreen;
+      for (const listener of fullScreenListeners) {
+        listener();
       }
     },
     fireShow: () => {
@@ -440,7 +455,7 @@ test("renderer: every plugin and part gets an attribute on <html>, defaults for 
 
   const { attributes } = pageAfter(win);
   assert.match(readDeviceToken(dir), /^[0-9a-f]{16}$/, "pv.js made the device file");
-  const expected: Record<string, string> = { [DEVICE_ATTRIBUTE]: readDeviceToken(dir), "data-pv-top-bar": "fade", "data-pv-sidebar-edge": "line" };
+  const expected: Record<string, string> = { [DEVICE_ATTRIBUTE]: readDeviceToken(dir), "data-pv-top-bar": "fade", "data-pv-sidebar-edge": "line", "data-pv-window-buttons": "system" };
   for (const plugin of PLUGIN_IDS) {
     expected[pluginAttribute(plugin)] = "on";
     for (const part of partSpecs(plugin)) {
@@ -674,6 +689,21 @@ test("Windows: switching live between Mica and none swaps the window colour and 
   await writeUntil(settingsFile, JSON.stringify({ material: "mica", tint: 0.2 }), () => rendererState(win).tint === "0.2");
   assert.equal(win.backgroundColors.at(-1), "#00000000");
   assert.equal(rendererState(win).tint, "0.2");
+});
+
+test("the page knows when Paseo draws the window's buttons: on Windows, outside full screen", (t) => {
+  const buttons = (win: FakeWindow) => pageAfter(win).attributes["data-pv-window-buttons"];
+  for (const [platform, windowed] of [["win32", "page"], ["darwin", "system"]] as const) {
+    const { dir, watchers } = settingsDir(t);
+    const win = makeWindow();
+    loadPvJs(dir, watchers, platform).fireBrowserWindowCreated(win);
+    win.webContents.emit("dom-ready");
+    assert.equal(buttons(win), windowed, platform);
+    win.setFullScreen(true);
+    assert.equal(buttons(win), "system", platform);
+    win.setFullScreen(false);
+    assert.equal(buttons(win), windowed, platform);
+  }
 });
 
 test("maximize is left to Electron on both OSes", (t) => {

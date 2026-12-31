@@ -12,7 +12,7 @@ class El {
   clickThrough = false;
   children: El[] = [];
   parentElement: El | null = null;
-  style = { clipPath: "" };
+  clip = "";
   attributes = new Map<string, string>();
   kind: string;
   box: Box;
@@ -59,6 +59,11 @@ class El {
   removeAttribute(name: string) {
     this.attributes.delete(name);
   }
+  animate({ clipPath }: { clipPath: [string, string] }) {
+    const setKeyframes = (frames: { clipPath: [string, string] }) => (this.clip = frames.clipPath[0]);
+    setKeyframes({ clipPath });
+    return { pause() {}, cancel: () => (this.clip = ""), effect: { setKeyframes } };
+  }
   getBoundingClientRect() {
     const { left, top, width, height } = this.box;
     return { ...this.box, right: left + width, bottom: top + height };
@@ -71,7 +76,8 @@ const MENU: Box = { left: 100, top: 50, width: 200, height: 120 };
 function run(root: El, overlay: El) {
   const body = new El("body", WINDOW, [root, overlay]);
   const wakes: (() => void)[] = [];
-  let toggled: (event: object) => void = () => {};
+  const listeners = new Map<string, (event: object) => void>();
+  const frames: (() => void)[] = [];
   class Observer {
     constructor(wake: () => void) {
       wakes.push(wake);
@@ -80,18 +86,18 @@ function run(root: El, overlay: El) {
     unobserve() {}
     disconnect() {}
   }
-  vm.runInNewContext(popupCutScript(["surface"], ["in-page"]).replace(/<\/?script[^>]*>/g, ""), {
+  vm.runInNewContext(popupCutScript(["surface"]).replace(/<\/?script[^>]*>/g, ""), {
     document: {
       body,
       getElementById: () => root,
-      addEventListener: (_type: string, listener: (event: object) => void) => (toggled = listener),
+      addEventListener: (type: string, listener: (event: object) => void) => listeners.set(type, listener),
     },
     innerWidth: WINDOW.width,
     innerHeight: WINDOW.height,
     performance: { now: () => 0 },
-    requestAnimationFrame: () => 1,
+    requestAnimationFrame: (step: () => void) => frames.push(step),
     cancelAnimationFrame() {},
-    addEventListener() {},
+    addEventListener: (type: string, listener: () => void) => listeners.set(type, listener as (event: object) => void),
     MutationObserver: Observer,
     ResizeObserver: Observer,
     getComputedStyle: (el: El) => ({
@@ -101,14 +107,20 @@ function run(root: El, overlay: El) {
       getPropertyValue: (name: string) => (name === POPUP_MARK ? "1" : ""),
     }),
   });
-  return { change: () => wakes[0]!(), open: (popover: El) => toggled({ newState: "open", target: popover }) };
+  return {
+    change: () => wakes[0]!(),
+    open: (popover: El) => listeners.get("beforetoggle")!({ newState: "open", target: popover }),
+    appear: (popup: El, animationName = "paseo-popup-seen") => listeners.get("animationstart")!({ animationName, target: popup }),
+    fire: (type: string) => listeners.get(type)?.({}),
+    runPendingFrames: () => frames.splice(0).map((step) => step()).length,
+  };
 }
 
 const cut = (el: El) => el.getAttribute(CUT_ATTRIBUTE);
 
 /** Whether a window point of `el` is clipped away. Corners count as square. */
 function gone(el: El, x: number, y: number): boolean {
-  const pieces = el.style.clipPath.split("Z").slice(1, -1);
+  const pieces = el.clip.split("Z").slice(1, -1);
   const around = pieces.filter((piece) => {
     const [startX, top] = piece.slice(1).split("h")[0]!.split(" ").map(Number) as [number, number];
     const [, width, topRight, height, bottomRight] = piece.match(/h([-\d.]+)a([\d.]+) .*?v([-\d.]+)a([\d.]+) /)!.map(Number) as number[];
@@ -120,21 +132,22 @@ function gone(el: El, x: number, y: number): boolean {
   });
   return around.length % 2 === 1;
 }
-const whole = (el: El) => el.style.clipPath === "";
+const whole = (el: El) => el.clip === "";
 
 test("an open menu's shape is cut out of the page below it, and the page is whole again once it closes", () => {
   const root = new El("root", WINDOW);
   const overlay = new El("overlay", WINDOW);
   const { change } = run(root, overlay);
-  assert.equal(root.style.clipPath, "");
+  assert.equal(root.clip, "");
   const menu = new El("surface", MENU);
   overlay.append(menu);
   change();
   assert.equal(cut(menu), "popup");
-  assert.match(root.style.clipPath, /^path\(evenodd, ".*ZM108 50h184a8 8 0 0 1 8 8v104a.*Z"\)$/);
+  assert.match(root.clip, /^path\(evenodd, ".*ZM108 50h184a8 8 0 0 1 8 8v104a.*Z"\)$/);
+  assert.equal(cut(root), "page");
   menu.remove();
   change();
-  assert.equal(root.style.clipPath, "");
+  assert.equal(root.clip, "");
   assert.equal(cut(root), null);
   assert.equal(cut(menu), null);
 });
@@ -182,7 +195,7 @@ test("a surface as large as the window keeps its solid backing and leaves the pa
   const root = new El("root", WINDOW);
   run(root, new El("overlay", WINDOW, [palette])).change();
   assert.equal(cut(palette), null);
-  assert.equal(root.style.clipPath, "");
+  assert.equal(root.clip, "");
 });
 
 test("a popup the page holds is cut out of what it covers there, not out of its ancestors, its neighbours or the overlays", () => {
@@ -192,10 +205,10 @@ test("a popup the page holds is cut out of what it covers there, not out of its 
   const composer = new El("composer", WINDOW, [list]);
   const root = new El("root", WINDOW, [chat, aside, composer]);
   const overlay = new El("overlay", WINDOW);
-  run(root, overlay).change();
+  run(root, overlay).appear(list);
   assert.equal(cut(list), "popup");
   assert.ok(gone(chat, 150, 100));
-  assert.deepEqual([aside, composer, root, overlay].map((el) => el.style.clipPath), ["", "", "", ""]);
+  assert.deepEqual([aside, composer, root, overlay].map((el) => el.clip), ["", "", "", ""]);
 });
 
 test("a menu and its submenu in one top-layer popover both get a hole in the page that holds the popover", () => {
@@ -209,7 +222,7 @@ test("a menu and its submenu in one top-layer popover both get a hole in the pag
   for (const x of [150, 290, 400]) assert.ok(gone(root, x, 100), `the page at ${x}`);
   assert.ok(gone(menu, 290, 100));
   assert.ok(whole(submenu));
-  assert.equal(popover.style.clipPath, "");
+  assert.equal(popover.clip, "");
 });
 
 test("popovers stack in the order they opened, not their order in the page: the second is cut out of the first", () => {
@@ -231,16 +244,7 @@ test("a click-through popup keeps its solid backing, so what is under it still t
   const root = new El("root", WINDOW);
   run(root, new El("overlay", WINDOW, [tooltip])).change();
   assert.equal(cut(tooltip), null);
-  assert.equal(root.style.clipPath, "");
-});
-
-test("a hole the app clears is put back", () => {
-  const root = new El("root", WINDOW);
-  const { change } = run(root, new El("overlay", WINDOW, [new El("surface", MENU)]));
-  change();
-  root.style.clipPath = "";
-  change();
-  assert.ok(gone(root, 150, 100));
+  assert.equal(root.clip, "");
 });
 
 test("a tooltip over a dialog, each in its own portal, is not cut away by the dialog's hole", () => {
@@ -250,6 +254,56 @@ test("a tooltip over a dialog, each in its own portal, is not cut away by the di
   const root = new El("root", WINDOW);
   run(root, new El("overlay", WINDOW, [new El("portal", WINDOW, [new El("surface", MENU)]), portal])).change();
   assert.ok(gone(root, 120, 150));
-  assert.equal(portal.style.clipPath, "");
-  assert.equal(tooltip.style.clipPath, "");
+  assert.equal(portal.clip, "");
+  assert.equal(tooltip.clip, "");
+});
+
+test("a popup that moves takes its hole along", () => {
+  const menu = new El("surface", MENU);
+  const root = new El("root", WINDOW);
+  const page = run(root, new El("overlay", WINDOW, [menu]));
+  page.change();
+  menu.box = { ...MENU, left: 500 };
+  page.runPendingFrames();
+  assert.ok(gone(root, 600, 100));
+  assert.ok(!gone(root, 150, 100));
+});
+
+test("with no popup open, typing, clicking, scrolling and other animations start no work", () => {
+  const field = new El("field", MENU);
+  const root = new El("root", WINDOW, [field]);
+  const page = run(root, new El("overlay", WINDOW));
+  page.change();
+  page.runPendingFrames();
+  for (const type of ["keydown", "input", "click", "scroll", "resize"]) page.fire(type);
+  page.appear(field, "spin");
+  assert.equal(page.runPendingFrames(), 0);
+});
+
+test("a popup the page holds leaves the page whole once it is gone", () => {
+  const list = new El("in-page", MENU);
+  const chat = new El("chat", WINDOW);
+  const composer = new El("composer", WINDOW, [list]);
+  const page = run(new El("root", WINDOW, [chat, composer]), new El("overlay", WINDOW));
+  page.appear(list);
+  assert.ok(gone(chat, 150, 100));
+  list.remove();
+  list.isConnected = false;
+  page.change();
+  assert.ok(whole(chat));
+});
+
+test("a hole keeps its place when what it is in moves, or the page scrolls under an open popup", () => {
+  const list = new El("in-page", MENU);
+  const chat = new El("chat", WINDOW);
+  const composer = new El("composer", WINDOW, [list]);
+  const page = run(new El("root", WINDOW, [chat, composer]), new El("overlay", WINDOW));
+  page.appear(list);
+  chat.box = { ...WINDOW, left: 60 };
+  page.runPendingFrames();
+  assert.ok(gone(chat, 110, 100));
+  assert.ok(!gone(chat, 320, 100));
+  list.box = { ...MENU, left: 500 };
+  page.fire("scroll");
+  assert.ok(gone(chat, 600, 100));
 });

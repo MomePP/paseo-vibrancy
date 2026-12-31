@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { patchIndexHtml, patchRenderer, patchRendererChunks, rendererFiles } from "../server/patch-renderer.ts";
 import { PatchCountError } from "../server/patch-engine.ts";
 import { FLOATING_GROUPS } from "../server/plugin-looks-css.ts";
-import { BUILD_TABLES, PANE, SCRIM_COLOURS } from "../server/renderer-patches.ts";
+import { BUILD_TABLES, FLOATING_SURFACES_CSS, PANE, PLUGIN_LOOKS_CSS, POPUP_CUT_SCRIPT, SCRIM_COLOURS } from "../server/renderer-patches.ts";
 import type { TermMetrics } from "../server/ghostty.ts";
 import { resourcesDir } from "../server/layout.ts";
 
@@ -748,6 +748,16 @@ for (const [hook, part] of [
     assert.match(rule[1], /backdrop-filter:\s*var\(--paseo-floating-blur\)\s*!important/);
   });
 }
+
+test("the popups #root holds itself announce themselves by the animation the popup script listens for", () => {
+  const css = `${FLOATING_SURFACES_CSS}${PLUGIN_LOOKS_CSS}`;
+  const name = POPUP_CUT_SCRIPT.match(/animationName !== "([^"]+)"/)![1]!;
+  assert.match(css, new RegExp(`@keyframes ${name} \\{`));
+  const announced = Array.from(css.matchAll(new RegExp(`:is\\(([^{]*)\\)::after \\{[^}]*animation: ${name} 1ms`, "g")), (match) => match[1]).join(", ");
+  for (const popup of ['[data-testid="menu-panel"]', '[data-testid="menu-submenu-panel"]', '[data-testid="composer-autocomplete-popover"] > *']) {
+    assert.ok(announced.includes(popup), popup);
+  }
+});
 
 test("Paseo's own floating surfaces stay in the floating-surfaces stylesheet, and none of better-paseo's are left in it", () => {
   const selectors = floatingSurfaceRules().map(([selector]) => selector).join("\n");
