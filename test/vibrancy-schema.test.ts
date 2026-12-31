@@ -115,3 +115,9 @@ test("parseVibrancy reads webHidChooser, defaulting to true for missing or non-b
   assert.equal(parseVibrancy({ webHidChooser: false }).webHidChooser, false);
   assert.equal(parseVibrancy({ webHidChooser: "no" }).webHidChooser, true);
 });
+
+test("the blur inside the window is on unless the file says false", () => {
+  assert.equal(parseVibrancy({}).frostBlur, true);
+  assert.equal(parseVibrancy({ frostBlur: false }).frostBlur, false);
+  assert.equal(parseVibrancy({ frostBlur: "off" }).frostBlur, true);
+});

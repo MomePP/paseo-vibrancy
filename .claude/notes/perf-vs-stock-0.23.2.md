@@ -55,3 +55,17 @@ blur of parts inside the page, such as the composer.
 - The GPU process uses more CPU with menus than before (20% against 10%).
   Not explained; fewer frames were drawn before.
 - Total memory swings between about 800 and 1,000 MB from run to run.
+
+## The "Blur inside the window" setting (2027-01-01)
+
+A chat of 120 turns with code, tables and messages, 1200x800, fresh starts in
+mixed order. The setting also turns the table copy buttons solid. Two valid
+starts each way; a third pair failed to open the chat and was dropped.
+
+| | On | Off |
+| --- | --- | --- |
+| GPU process memory | 287, 287 MB | 220, 215 MB |
+| App CPU, chat scroll | 116, 110% | 91, 94% |
+
+- On an almost plain chat it saved less: about 284 MB down to 255.
+- Readings taken right after a live switch jump by 100 MB or more. Use fresh starts.

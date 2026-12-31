@@ -103,6 +103,9 @@ export type SidebarEdge = (typeof SIDEBAR_EDGES)[number];
 /** On `<html>`: the chosen sidebar edge, which the build's stylesheet reads. */
 export const SIDEBAR_EDGE_ATTRIBUTE = "data-pv-sidebar-edge";
 
+/** On `<html>`: "off" while the frosted parts of the page, such as the composer, have no blur. */
+export const FROST_BLUR_ATTRIBUTE = "data-pv-frost-blur";
+
 const CURSOR_STYLES = ["bar", "block", "underline"] as const;
 const ANSI_PALETTES = ["oxocarbon", "paseo"] as const;
 
@@ -129,6 +132,7 @@ export const VIBRANCY_DEFAULTS = {
   appearance: "system",
   topBar: "fade",
   sidebarEdge: "line",
+  frostBlur: true,
   terminal: TERMINAL_DEFAULTS,
   plugins: PLUGIN_LOOK_DEFAULTS,
 } as const;
@@ -203,6 +207,7 @@ function vibrancySettingsSchema(platform: HostPlatform) {
     appearance: z.enum(APP_APPEARANCES).catch(VIBRANCY_DEFAULTS.appearance),
     topBar: z.enum(TOP_BARS).catch(VIBRANCY_DEFAULTS.topBar),
     sidebarEdge: z.enum(SIDEBAR_EDGES).catch(VIBRANCY_DEFAULTS.sidebarEdge),
+    frostBlur: z.boolean().catch(VIBRANCY_DEFAULTS.frostBlur),
     // Missing or non-object `terminal` fails the object parse and lands on the
     // defaults; each field inside falls back on its own.
     terminal: TerminalSettingsSchema.catch({ ...TERMINAL_DEFAULTS }),

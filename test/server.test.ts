@@ -49,6 +49,7 @@ test("writeSettings then readSettings round-trips", () => {
       appearance: "dark" as const,
       topBar: "card" as const,
       sidebarEdge: "shade" as const,
+      frostBlur: false,
       terminal: { ...TERMINAL_DEFAULTS, cursorStyle: "block" as const, paddingLeft: 3 },
       plugins: {
         ...PLUGIN_LOOK_DEFAULTS,
@@ -457,6 +458,7 @@ test("getSettings/setSettings round-trip through the handlers", async () => {
       appearance: "light" as const,
       topBar: "none" as const,
       sidebarEdge: "ends" as const,
+      frostBlur: false,
       terminal: { ...TERMINAL_DEFAULTS, ansi: "paseo" as const, fontSize: null },
       plugins: {
         ...PLUGIN_LOOK_DEFAULTS,
