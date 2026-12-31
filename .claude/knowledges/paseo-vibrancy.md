@@ -898,7 +898,12 @@ modules under `client/`, `server/` and `shared/`, which the tests don't show.
   `data-pv-frost-blur` on `<html>`. With it off, chat text shows through
   whatever floats over it: the scroll-to-bottom button turns solid
   (`--paseo-frost-float-fill`), and the chat's own mask ends above the pills
-  (`--paseo-scroll-clear`), so they keep the message box's fill.
+  (`--paseo-scroll-clear`), so they keep the message box's fill. The chat
+  carries `data-pv-under-pills` when Paseo reserves room for the pills, which
+  an open chat does even with none showing. Any `:has()` on an element that
+  holds the chat costs about 100 ms of style work in eight long scrolls
+  (200 to 300), however it is written. Compare fresh page loads: deleting the
+  rule from a live page keeps the cost and hides it.
   In-pane frost and glass are unchanged. The diff's sticky file
   header canvas is in-pane too, so it keeps plain `GLASS_BLUR`
   (`blur(24px) saturate(1.4)`, no flood): the code scrolling under it stays

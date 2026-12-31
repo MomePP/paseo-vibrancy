@@ -193,6 +193,7 @@ const GLASS_BLUR = "blur(24px) saturate(1.4)";
 const FROST_FILL = "var(--paseo-frost-fill)";
 const FROST_BLUR = "var(--paseo-frost-blur)";
 const OVERLAY_FILL = "var(--paseo-overlay-fill)";
+const UNDER_PILLS_ATTRIBUTE = "data-pv-under-pills";
 
 // Chromium composites a backdrop filter's result over the unblurred backdrop,
 // and the wash under a floating surface is translucent, so crisp text shows
@@ -604,6 +605,16 @@ export const GLASS_SURFACES: ExpectedReTableEntry[] = [
     expect: 1,
   },
   {
+    // Marks a chat that keeps room free under its last line for the pills, so
+    // the mask can end above them without cutting that line. A :has() on the
+    // chat's parent instead made scrolling restyle half as much again.
+    label: "chat under the composer pills",
+    pattern:
+      /(bottomOverlayInset:([A-Za-z_$][\w$]*)=0,isMobileBreakpoint:(?:(?!__d\()[\s\S]){0,40000}?"data-testid":"agent-chat-scroll",)/g,
+    replacement: `$1"${UNDER_PILLS_ATTRIBUTE}":$2?"":void 0,`,
+    expect: 1,
+  },
+  {
     label: "glass scroll-to-bottom button",
     pattern: /(scrollToBottomButton:\{width:48,height:48,borderRadius:24,backgroundColor:)[A-Za-z_$][\w$]*\.colors\.surface2/g,
     replacement: `$1"var(--paseo-frost-float-fill, ${FROST_FILL})",backdropFilter:"${FROST_BLUR}"`,
@@ -783,7 +794,6 @@ const FADED_SCROLLERS = [
   .join(",\n      ");
 
 // The bar of pills lies over the chat's last 42px: 32 for the pills, 10 under them.
-const CHAT_UNDER_PILLS = '[data-testid^="agent-chat-"]:has(> * > * > * > [data-testid="composer-track-scroll"]) [data-testid="agent-chat-scroll"]';
 const PILL_BAR_HEIGHT = "42px";
 
 const MESSAGE_CUT = '[data-testid="user-message-preview-control"]';
@@ -1267,7 +1277,7 @@ export const FLOATING_SURFACES_CSS = `
         --paseo-frost-blur: none;
         --paseo-frost-float-fill: color-mix(in srgb, ${FROST_TONE}, var(--paseo-wash-base));
       }
-      :root[${FROST_BLUR_ATTRIBUTE}="off"] ${CHAT_UNDER_PILLS} {
+      :root[${FROST_BLUR_ATTRIBUTE}="off"] [${UNDER_PILLS_ATTRIBUTE}] {
         --paseo-scroll-clear: ${PILL_BAR_HEIGHT};
       }
       :root[${FROST_BLUR_ATTRIBUTE}="off"] [data-testid="agent-chat-scroll"] {
