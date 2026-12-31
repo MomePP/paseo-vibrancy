@@ -194,6 +194,7 @@ const FROST_FILL = "var(--paseo-frost-fill)";
 const FROST_BLUR = "var(--paseo-frost-blur)";
 // The frosted parts that float over chat text: the pills and the scroll-to-bottom button.
 const FROST_FLOAT_FILL = "var(--paseo-frost-float-fill, var(--paseo-frost-fill))";
+const FROST_FLOAT_ACTIVE_FILL = "var(--paseo-frost-float-active-fill, var(--paseo-glass-fill))";
 const OVERLAY_FILL = "var(--paseo-overlay-fill)";
 
 // Chromium composites a backdrop filter's result over the unblurred backdrop,
@@ -602,7 +603,7 @@ export const GLASS_SURFACES: ExpectedReTableEntry[] = [
     label: "glass composer pill",
     pattern:
       /(body:\{flexDirection:"row",alignItems:"center",gap:([A-Za-z_$][\w$]*)\.spacing\[2\],minHeight:[\w$]+,paddingHorizontal:\2\.spacing\[3\],paddingVertical:\2\.spacing\[1\],borderRadius:\2\.borderRadius\["2xl"\],borderWidth:\2\.borderWidth\[1\],borderColor:\2\.colors\.borderAccent,backgroundColor:)\2\.colors\.surface1(,uni__dependencies:\[0\]\},bodyActive:\{backgroundColor:)\2\.colors\.surface2/g,
-    replacement: `$1"${FROST_FLOAT_FILL}",backdropFilter:"${FROST_BLUR}"$3"${GLASS_FILL}"`,
+    replacement: `$1"${FROST_FLOAT_FILL}",backdropFilter:"${FROST_BLUR}"$3"${FROST_FLOAT_ACTIVE_FILL}"`,
     expect: 1,
   },
   {
@@ -1258,6 +1259,7 @@ export const FLOATING_SURFACES_CSS = `
       :root[${FROST_BLUR_ATTRIBUTE}="off"] body {
         --paseo-frost-blur: none;
         --paseo-frost-float-fill: color-mix(in srgb, ${FROST_TONE}, var(--paseo-wash-base));
+        --paseo-frost-float-active-fill: color-mix(in srgb, var(--colors-foreground, #fafafa) 8%, var(--paseo-wash-base));
       }
       :root[${FROST_BLUR_ATTRIBUTE}="off"] [data-testid="agent-chat-scroll"] {
         --paseo-floating-blur: none;
