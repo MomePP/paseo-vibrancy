@@ -75,6 +75,7 @@ export const FLOATING_GROUPS: Readonly<Record<string, FloatingGroup>> = {
       '[data-testid="detail-context-tip"]',
       '[data-testid="detail-tokens-tip"]',
       '[data-testid="phone-board-notice"]',
+      '[data-testid="board-release-notice"]',
       '[data-testid="sidebar-file-panel"]',
     ],
   },

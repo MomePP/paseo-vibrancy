@@ -569,7 +569,29 @@ modules under `client/`, `server/` and `shared/`, which the tests don't show.
   Add anything new on the top line to one of these. Do not select the sidebar's row
   by `sidebar-search`: the phone layout nests it the same way in its bottom bar.
   The setting is `topBar` in code and in the file, "Panel bars" on screen: its
-  card also covers `sidebar-footer` and the Commits section.
+  card also covers `sidebar-footer` and the Commits section. Those two and the
+  composer end on one line, `--paseo-bottom-card-gap` above the window's edge.
+  The composer's gap is a bundle patch (`COMPOSER_GAP`), as its dock has no
+  test id; outside card mode it keeps stock's 16px.
+  In card mode the Explorer's rows (`EXPLORER_ROWS`) are rounded and as wide as
+  its cards; stock fills them from edge to edge. The PR tab's comments are
+  Paseo's own cards and are left alone.
+  The diff's file headers are cards too, but Paseo draws them on a canvas. In
+  card mode `DIFF_HEADER_CARD` leaves only the text to the canvas and CSS draws
+  the card: the fill as a `::before` of the file's box, under the canvas, and
+  the border and hover on `[data-diff-header]`, over it. No code may pass
+  under the header stuck at the top: a blur let its text through, and a solid
+  backing made the header a slab. So `DIFF_CODE_BOX` puts the canvas in a box
+  that sticks below that header and clips, and a scroll timeline moves the code
+  inside it by a transform. A `clip-path` on a scroll timeline looked right in
+  every still, but trailed by a frame while scrolling: scrolling, sticky
+  positions and scroll-linked transforms run on the compositor, `clip-path` does
+  not. The opacity that switches the header canvases can still trail by a frame.
+  Check such rules with a screencast during wheel events. The canvas does not
+  repaint on a style switch by itself: the diff's inset changes its width,
+  which does it, so do not drop that inset.
+  `DIFF_LINE_BLOCKS` has the canvas round each run of added or removed lines
+  into one block, instead of stock's box per line.
 - **Paseo sizes tabs from the panel's width, not the row's**
   (`computeWorkspaceTabLayout`, fed `availableWidth` or `tabRailWidth`), so an
   inset added around a tab row pushes the end of its "+" under the scroller's

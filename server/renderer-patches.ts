@@ -498,6 +498,60 @@ export const DIFF_SCROLL_CLEAR: ExpectedReTableEntry = {
   expect: 1,
 };
 
+const CARD_STYLE = `document.documentElement.getAttribute("${TOP_BAR_ATTRIBUTE}")==="card"`;
+
+// Stock fills a box per line; card style rounds each run of added or removed
+// lines into one block. A review comment sits in the lower part of its line's
+// row, so it ends the run.
+const DIFF_LINE_FILL = `((p,cell,column,x,width)=>{
+const {context,row,y}=p;
+if(!(${CARD_STYLE})||cell?.type!=="add"&&cell?.type!=="remove")return context.fillRect(x,y,width,row.height);
+const joins=other=>other?.fileIndex===row.fileIndex&&other.cells?.[column]?.type===cell.type;
+const before=p.model.rows[row.index-1];
+const start=!joins(before)||before.reviewHeight>0,end=row.reviewHeight>0||!joins(p.model.rows[row.index+1]);
+const top=y+(start?1:0),bottom=y+row.height-row.reviewHeight-(end?1:0),head=start?6:0,foot=end?6:0;
+context.beginPath();
+context.roundRect(x,top,width,bottom-top,[head,head,foot,foot]);
+context.fill()})`;
+
+/** Two boxes around the diff's canvas, as tall as the whole diff inside: TOP_BAR_CSS clips the code with them. */
+export const DIFF_CODE_BOX: ExpectedReTableEntry = {
+  label: "diff code box",
+  pattern:
+    /(style:([\w$]+),onMouseDown:[\w$]+,children:\[)(\(0,([\w$]+)\.jsx\)\("canvas",\{ref:[\w$]+,"data-testid":"git-diff-canvas",style:[\w$]+\}\)),/g,
+  replacement: '$1(0,$4.jsx)("div",{"data-pv-diff-code":"",children:(0,$4.jsx)("div",{style:{height:$2.height},children:$3})}),',
+  expect: 1,
+};
+
+export const DIFF_LINE_BLOCKS: readonly ExpectedReTableEntry[] = [
+  {
+    label: "diff line blocks",
+    pattern:
+      /(\.row\.cells\.forEach\(\(([\w$]+),([\w$]+)\)=>\{const ([\w$]+)=\3\*([\w$]+);if\(([\w$]+)\.context\.fillStyle=[\w$]+\(\2,\6\.palette\),)\6\.context\.fillRect\(\4,\6\.y,\5,\6\.row\.height\)/g,
+    replacement: `$1${DIFF_LINE_FILL.replaceAll("$", "$$$$")}($6,$2,$3,$4,$5)`,
+    expect: 1,
+  },
+  {
+    // the next file's header card has a border of its own
+    label: "no line under a diff file",
+    pattern: /(\.expandedBodyBorderTop\)\([\w$]+\);)(null!==[\w$]+&&)/g,
+    replacement: `$1!(${CARD_STYLE})&&$2`,
+    expect: 1,
+  },
+];
+
+// The canvas also draws each file header's fill, hover and bottom line, all
+// square. In card style TOP_BAR_CSS draws them on the page's own header
+// elements instead, and the canvas is left with the text. That style also
+// changes the diff's width, so switching it repaints the canvas.
+export const DIFF_HEADER_CARD: ExpectedReTableEntry = {
+  label: "diff file header card",
+  pattern:
+    /([\w$]+\.fillStyle=[\w$]+\.activePath===[\w$]+\.path\?[\w$]+\.headerActiveSurface:[\w$]+\.headerSurface,[\w$]+\.fillRect\([^;]*?\.DIFF_FILE_HEADER_HEIGHT\),[\w$]+\.fillStyle=[\w$]+\.headerBorder,[\w$]+\.fillRect\([^;]*?\.DIFF_FILE_HEADER_HEIGHT-1,[\w$]+,1\));/g,
+  replacement: `${CARD_STYLE}||($1);`,
+  expect: 1,
+};
+
 // Surfaces with no ARIA role or test id, reachable only at the style object:
 // the browser pane's "Annotate element" card, the toast pill, the user's
 // message bubble (stock `surface3`, a solid slab), the composer box (stock
@@ -656,6 +710,14 @@ export const TOP_ROW_DROPS: readonly ExpectedReTableEntry[] = [
   },
 ];
 
+/** The composer's space below it, in line with the card look's other bottom cards. Its dock has no test id. */
+export const COMPOSER_GAP: ExpectedReTableEntry = {
+  label: "composer bottom gap",
+  pattern: /(composer:\{width:"100%",flexShrink:1,paddingBottom:)([A-Za-z_$][\w$]*\.spacing\[4\]),/g,
+  replacement: '$1"var(--paseo-bottom-card-gap, "+$2+"px)",',
+  expect: 1,
+};
+
 // --- terminal metrics --------------------------------------------------------
 
 // In the terminal chunk the font resolvers are reached through a module
@@ -743,6 +805,20 @@ const LAST_TOOLBAR_ROWS = ["changes-header", "files-pane-header", "pr-pane-toolb
   .join(", ");
 
 const COMMITS = 'div:has(> [data-testid="commits-section-header"])';
+/** Rows Paseo fills from edge to edge under the pointer or when open. The last is the row a file is named in. */
+const EXPLORER_ROWS = `:is(
+        [data-testid^="diff-folder-"][data-testid$="-toggle"],
+        [data-testid^="diff-tree-file-"][data-testid$="-toggle"],
+        [data-testid^="file-explorer-row-"]:not([data-testid$="-name"]),
+        [data-testid^="file-filter-row-"]:not([data-testid$="-name"]),
+        [data-testid^="commit-row-"],
+        [data-testid="pr-pane-check-row"],
+        :has(> [data-testid="file-explorer-draft-row"])
+      )`;
+const DIFF = '[data-testid="git-diff-canvas-root"]';
+/** Paseo's box for each file in view, laid over the canvas from the file's header to its last line. */
+const DIFF_FILE = `${DIFF} div:has(> [data-diff-header])`;
+const DIFF_HEADER = "30px";
 const CARD_SURFACE = `border: 1px solid var(--colors-border-accent);
         border-radius: 12px;
         background: var(--paseo-card-fill);
@@ -779,6 +855,8 @@ const TOP_BAR_CSS = `
          the window can still be dragged by its top edge. */
       ${topBar("card")} {
         --paseo-top-row-drop: ${CARD_GAP};
+        /* the sidebar's bottom, the composer and Commits all end on this line */
+        --paseo-bottom-card-gap: 8px;
       }
       ${topBar("card")} :is([data-testid="composer-dock-header"], [data-testid="new-workspace-header"]) > div > div:has(> [data-window-drag-region]) {
         padding-top: ${CARD_GAP};
@@ -858,12 +936,105 @@ const TOP_BAR_CSS = `
       }
       /* in line with the workspace rows and better-paseo's tasks card */
       ${topBar("card")} [data-testid="sidebar-footer"] {
-        margin: 0 8px 8px;
+        margin: 0 8px var(--paseo-bottom-card-gap);
       }
       /* in line with the Explorer's top card; its rows are clipped to the corners */
       ${topBar("card")} ${COMMITS} {
-        margin: 0 4px 4px;
+        margin: 0 4px var(--paseo-bottom-card-gap);
         overflow: hidden;
+      }
+      /* rounded like the workspace rows, and as wide as the Explorer's cards */
+      ${topBar("card")} ${EXPLORER} ${EXPLORER_ROWS} {
+        margin-inline: 4px;
+        border-radius: 8px;
+        /* a folder row's parent clips a ring drawn outside it */
+        --focus-outline-offset: -2px;
+      }
+      /* in line with the title's card */
+      ${topBar("card")} ${DIFF} {
+        margin-inline: 4px 5px;
+      }
+      /* The fill goes under the canvas, which draws the header's text. Only
+         without a z-index of its own can the file's box let it through. */
+      ${topBar("card")} ${DIFF_FILE} {
+        z-index: auto !important;
+      }
+      ${topBar("card")} ${DIFF_FILE}::before {
+        content: "";
+        display: block;
+        position: sticky;
+        z-index: 0;
+        top: 0;
+        height: ${DIFF_HEADER};
+        /* the last 2px keep it clear of the code */
+        clip-path: inset(0 0 2px round 8px);
+        background: var(--paseo-card-fill);
+      }
+      ${topBar("card")} ${DIFF} [data-diff-header] {
+        z-index: 3;
+        margin-top: -${DIFF_HEADER};
+      }
+      ${topBar("card")} ${DIFF} [data-diff-header]::after {
+        content: "";
+        position: absolute;
+        inset: 0 0 2px;
+        border: 1px solid var(--colors-border-accent);
+        border-radius: 8px;
+        pointer-events: none;
+      }
+      ${topBar("card")} ${DIFF} [data-diff-header]:hover::after {
+        background: var(--colors-surface-hover);
+      }
+      /* No code may pass under the header at the top, or the header could not
+         be glass. So the code is in a box that sticks below that header and
+         clips it, and moves inside the box as the diff scrolls. Only sticky
+         positions, transforms and opacity are safe here: the browser scrolls
+         ahead of the page, and anything else would trail by a frame. */
+      [data-pv-diff-code], [data-pv-diff-code] > div {
+        display: contents;
+      }
+      ${topBar("card")} ${DIFF} [data-testid="git-diff-scroll"] {
+        container-type: size;
+      }
+      ${topBar("card")} [data-pv-diff-code] {
+        display: block;
+        position: sticky;
+        z-index: 1;
+        top: ${DIFF_HEADER};
+        height: calc(100cqh - ${DIFF_HEADER});
+        overflow: clip;
+        pointer-events: none;
+      }
+      @keyframes paseo-diff-code-scroll {
+        to { transform: translateY(calc(100cqh - 100%)); }
+      }
+      ${topBar("card")} [data-pv-diff-code] > div {
+        display: block;
+        position: absolute;
+        inset: -${DIFF_HEADER} 0 auto;
+        animation: paseo-diff-code-scroll linear both;
+        animation-timeline: scroll();
+      }
+      /* Paseo has two more canvases, for the text of the header at the top and
+         of the next one. Each shows once the top of its header's text is
+         clipped with the code: sooner, the text would be drawn twice. Without anything to scroll there is no
+         timeline, and the first file's is the one to show. */
+      @keyframes paseo-diff-header-text {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+      ${topBar("card")} ${DIFF} [data-diff-sticky-header-path] {
+        view-timeline: --paseo-diff-file block;
+      }
+      ${topBar("card")} ${DIFF} [data-diff-sticky-header-path] canvas {
+        background: none;
+        backdrop-filter: none;
+        animation: paseo-diff-header-text linear both;
+        animation-timeline: --paseo-diff-file;
+        animation-range: exit-crossing -23px exit-crossing -22px;
+      }
+      ${topBar("card")} ${DIFF} [data-testid^="git-diff-sticky-header-"][data-testid$="1"] {
+        opacity: 0;
       }`;
 
 const sidebarEdge = (value: SidebarEdge) => `:root[${SIDEBAR_EDGE_ATTRIBUTE}="${value}"]`;
@@ -1125,6 +1296,7 @@ export const POPUP_CUT_SCRIPT = popupCutScript(
 // fingerprint the same way a Ghostty-derived term value does.
 export const BUILD_TABLES = {
   TOP_ROW_DROPS,
+  COMPOSER_GAP,
   CLEAR_LINES,
   RENDERER_PATCHES,
   NAVIGATOR_BACKDROP,
@@ -1156,6 +1328,9 @@ export const BUILD_TABLES = {
   OXOCARBON_ANSI,
   STOCK_ANSI,
   DIFF_SCROLL_CLEAR,
+  DIFF_HEADER_CARD,
+  DIFF_LINE_BLOCKS,
+  DIFF_CODE_BOX,
   GLASS_SURFACES,
   TERMINAL_METRICS,
   TERMINAL_METRICS_SYNC,
