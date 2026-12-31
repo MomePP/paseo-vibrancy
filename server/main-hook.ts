@@ -10,6 +10,7 @@ import {
   TOP_BARS,
   TOP_BAR_ATTRIBUTE,
   TOP_BAR_CARD_GAP,
+  WINDOW_BUTTONS_ATTRIBUTE,
   WINDOWS_MATERIALS,
 } from "../shared/vibrancy.ts";
 
@@ -268,6 +269,7 @@ try {
   var DEVICE_ATTRIBUTE = ${JSON.stringify(DEVICE_ATTRIBUTE)};
   var TOP_BAR_ATTRIBUTE = ${JSON.stringify(TOP_BAR_ATTRIBUTE)};
   var SIDEBAR_EDGE_ATTRIBUTE = ${JSON.stringify(SIDEBAR_EDGE_ATTRIBUTE)};
+  var WINDOW_BUTTONS_ATTRIBUTE = ${JSON.stringify(WINDOW_BUTTONS_ATTRIBUTE)};
 
   // One attribute per plugin ("on"/"off") and one per part (its mode) on <html>;
   // the stylesheet and the patched plugins' own code read them, so a change shows without a rebuild.
@@ -282,13 +284,14 @@ try {
     return attributes;
   }
 
-  function rendererScript(settings) {
+  function rendererScript(settings, pageDrawsButtons) {
     return (
       "(function () {" +
       "var style = document.documentElement.style;" +
       "document.documentElement.setAttribute(" + JSON.stringify(DEVICE_ATTRIBUTE) + ", " + JSON.stringify(deviceToken) + ");" +
       "document.documentElement.setAttribute(" + JSON.stringify(TOP_BAR_ATTRIBUTE) + ", " + JSON.stringify(settings.topBar) + ");" +
       "document.documentElement.setAttribute(" + JSON.stringify(SIDEBAR_EDGE_ATTRIBUTE) + ", " + JSON.stringify(settings.sidebarEdge) + ");" +
+      "document.documentElement.setAttribute(" + JSON.stringify(WINDOW_BUTTONS_ATTRIBUTE) + ", " + JSON.stringify(pageDrawsButtons ? "page" : "system") + ");" +
       pluginAttributes(settings.plugins)
         .map(function (attribute) {
           return "document.documentElement.setAttribute(" + JSON.stringify(attribute[0]) + ", " + JSON.stringify(attribute[1]) + ");";
@@ -309,7 +312,7 @@ try {
       return;
     }
     try {
-      contents.executeJavaScript(rendererScript(current)).catch(function () {});
+      contents.executeJavaScript(rendererScript(current, IS_WINDOWS && !win.isFullScreen())).catch(function () {});
     } catch (executeErr) {}
   }
 
@@ -323,6 +326,11 @@ try {
     if (win && typeof win.on === "function") {
       win.on("show", function () {
         apply(win);
+      });
+      ["enter-full-screen", "leave-full-screen"].forEach(function (change) {
+        win.on(change, function () {
+          applyRenderer(win);
+        });
       });
     }
     if (win && win.webContents && typeof win.webContents.on === "function") {

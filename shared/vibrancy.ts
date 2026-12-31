@@ -85,6 +85,9 @@ export type TopBar = (typeof TOP_BARS)[number];
 /** On `<html>`: the chosen top bar, which the build's stylesheet reads. */
 export const TOP_BAR_ATTRIBUTE = "data-pv-top-bar";
 
+/** On `<html>`: "page" while Paseo draws the window's buttons itself, which is on Windows outside full screen. */
+export const WINDOW_BUTTONS_ATTRIBUTE = "data-pv-window-buttons";
+
 /**
  * The space the "card" top bar keeps around its rows, in px. The top row, and
  * the window buttons level with it, drop by as much. It also nests the
