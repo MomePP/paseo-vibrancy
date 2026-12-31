@@ -569,7 +569,10 @@ modules under `client/`, `server/` and `shared/`, which the tests don't show.
   Add anything new on the top line to one of these. Do not select the sidebar's row
   by `sidebar-search`: the phone layout nests it the same way in its bottom bar.
   The setting is `topBar` in code and in the file, "Panel bars" on screen: its
-  card also covers `sidebar-footer` and the Commits section.
+  card also covers `sidebar-footer` and the Commits section. Those two and the
+  composer end on one line, `--paseo-bottom-card-gap` above the window's edge.
+  The composer's gap is a bundle patch (`COMPOSER_GAP`), as its dock has no
+  test id; outside card mode it keeps stock's 16px.
 - **Paseo sizes tabs from the panel's width, not the row's**
   (`computeWorkspaceTabLayout`, fed `availableWidth` or `tabRailWidth`), so an
   inset added around a tab row pushes the end of its "+" under the scroller's

@@ -19,6 +19,7 @@ import {
   ARCHIVE_HIDES_STAT,
   BACKDROP_MASKS,
   CLEAR_LINES,
+  COMPOSER_GAP,
   DIFF_SCROLL_CLEAR,
   FILE_TAB_REUSE,
   FLOATING_SURFACES_CSS,
@@ -183,7 +184,7 @@ export function patchRenderer(src: string, term: TermMetrics): { src: string; no
     DIFF_SCROLL_CLEAR.replacement,
     DIFF_SCROLL_CLEAR.expect,
   );
-  for (const { label, pattern, replacement, expect } of [...GLASS_SURFACES, ...CLEAR_LINES, ...TOP_ROW_DROPS]) {
+  for (const { label, pattern, replacement, expect } of [...GLASS_SURFACES, ...CLEAR_LINES, ...TOP_ROW_DROPS, COMPOSER_GAP]) {
     patcher.replaceRe(label, pattern, replacement, expect);
   }
   patcher.replaceRe(INK_SURFACE0.label, INK_SURFACE0.pattern, INK_SURFACE0.replacement, INK_SURFACE0.expect);

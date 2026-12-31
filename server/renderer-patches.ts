@@ -656,6 +656,14 @@ export const TOP_ROW_DROPS: readonly ExpectedReTableEntry[] = [
   },
 ];
 
+/** The composer's space below it, in line with the card look's other bottom cards. Its dock has no test id. */
+export const COMPOSER_GAP: ExpectedReTableEntry = {
+  label: "composer bottom gap",
+  pattern: /(composer:\{width:"100%",flexShrink:1,paddingBottom:)([A-Za-z_$][\w$]*\.spacing\[4\]),/g,
+  replacement: '$1"var(--paseo-bottom-card-gap, "+$2+"px)",',
+  expect: 1,
+};
+
 // --- terminal metrics --------------------------------------------------------
 
 // In the terminal chunk the font resolvers are reached through a module
@@ -779,6 +787,8 @@ const TOP_BAR_CSS = `
          the window can still be dragged by its top edge. */
       ${topBar("card")} {
         --paseo-top-row-drop: ${CARD_GAP};
+        /* the sidebar's bottom, the composer and Commits all end on this line */
+        --paseo-bottom-card-gap: 8px;
       }
       ${topBar("card")} :is([data-testid="composer-dock-header"], [data-testid="new-workspace-header"]) > div > div:has(> [data-window-drag-region]) {
         padding-top: ${CARD_GAP};
@@ -858,11 +868,11 @@ const TOP_BAR_CSS = `
       }
       /* in line with the workspace rows and better-paseo's tasks card */
       ${topBar("card")} [data-testid="sidebar-footer"] {
-        margin: 0 8px 8px;
+        margin: 0 8px var(--paseo-bottom-card-gap);
       }
       /* in line with the Explorer's top card; its rows are clipped to the corners */
       ${topBar("card")} ${COMMITS} {
-        margin: 0 4px 4px;
+        margin: 0 4px var(--paseo-bottom-card-gap);
         overflow: hidden;
       }`;
 
@@ -1125,6 +1135,7 @@ export const POPUP_CUT_SCRIPT = popupCutScript(
 // fingerprint the same way a Ghostty-derived term value does.
 export const BUILD_TABLES = {
   TOP_ROW_DROPS,
+  COMPOSER_GAP,
   CLEAR_LINES,
   RENDERER_PATCHES,
   NAVIGATOR_BACKDROP,
