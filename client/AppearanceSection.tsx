@@ -118,7 +118,7 @@ export default function AppearanceSection({ vibrancy, theme, isWeb }: { vibrancy
         />
         <SettingsSelect
           label="Panel bars"
-          hint="Behind the tabs and toolbars at the top of each panel. Glass card also covers the sidebar's bottom and Commits"
+          hint="Behind the tabs and toolbars at the top of each panel. Glass card also covers the sidebar's bottom, Commits and diffs"
           value={settings.topBar}
           options={TOP_BAR_OPTIONS}
           onValueChange={(topBar) => update({ topBar })}
