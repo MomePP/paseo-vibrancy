@@ -4,7 +4,7 @@
  * shape is cut out of everything it covers. A popup this script does not reach keeps its solid backing.
  */
 
-/** On a cut popup ("popup"), a glass surface inside one ("inner") and a frosted part of a page with a hole in it ("frosted"). */
+/** On a cut popup ("popup"), a glass surface inside one ("inner") and any other element with a hole in it ("page"). */
 export const CUT_ATTRIBUTE = "data-pv-cut";
 
 /** Registered as non-inheriting; the stylesheets set it to 1 on every floating surface that is glass. */
@@ -21,22 +21,20 @@ export function popupSeenRule(selectors: readonly string[]): string {
   return `:is(${selectors.join(", ")})::after {\n  content: "";\n  position: absolute;\n  width: 0;\n  height: 0;\n  animation: ${SEEN} 1ms;\n}`;
 }
 
-/** `surfaces`: what counts as a popup in a portal or a popover. `frosted`: the page's own parts with a blur, which a hole changes. */
-export function popupCutScript(surfaces: readonly string[], frosted: readonly string[]): string {
+/** `surfaces`: what counts as a popup in a portal or a popover. */
+export function popupCutScript(surfaces: readonly string[]): string {
   return `
     <script id="paseo-vibrancy-popup-cut">
       (() => {
         const SURFACES = ${JSON.stringify(surfaces.join(", "))};
-        const FROSTED = ${JSON.stringify(frosted.join(", "))};
         const root = document.getElementById("root");
         const popovers = new Set();
         const inPage = new Set();
         const known = new Set();
         let boxes = new Map();
-        // A hole is a paused animation, not an inline style: the page's own styles cannot reset it, and rules that match on
-        // [style] make the browser restyle all of an element whose style attribute changes.
+        // A hole is a paused animation, not an inline style: the page's style writes cannot reset it, and where rules match
+        // on [style], writing that attribute restyles the element's whole subtree.
         const holding = new Map();
-        let frosted = new Set();
         let cutting = false;
         let stale = false;
         let until = 0;
@@ -146,15 +144,17 @@ export function popupCutScript(surfaces: readonly string[], frosted: readonly st
           const next = new Map();
           for (const [el, cuts] of holes) {
             const from = el.getBoundingClientRect();
+            boxes.set(el, from);
             next.set(el, 'path(evenodd, "M-9999 -9999H99999V99999H-9999Z' + union(cuts.map((popup) => popup.shape)).map((piece) => draw(piece, from)).join("") + '")');
           }
           let changed = false;
-          let others = false;
           for (const [el, hole] of holding) {
             if (next.has(el)) continue;
             hole.animation.cancel();
             holding.delete(el);
-            changed = others = true;
+            if (!known.has(el)) sizes.unobserve(el);
+            if (el.getAttribute("${CUT_ATTRIBUTE}") === "page") mark(el, null);
+            changed = true;
           }
           for (const [el, path] of next) {
             const hole = holding.get(el);
@@ -167,21 +167,18 @@ export function popupCutScript(surfaces: readonly string[], frosted: readonly st
               const animation = el.animate({ clipPath }, { duration: 1, fill: "both" });
               animation.pause();
               holding.set(el, { path, animation });
-              others = true;
+              if (!known.has(el)) {
+                sizes.observe(el);
+                mark(el, "page");
+              }
             }
             changed = true;
-          }
-          if (others) {
-            const parts = new Set([...holding.keys()].filter((el) => !known.has(el)).flatMap((el) => [...el.querySelectorAll(FROSTED)]));
-            for (const el of frosted) if (!parts.has(el)) mark(el, null);
-            for (const el of parts) mark(el, "frosted");
-            frosted = parts;
           }
           return changed;
         };
 
-        const moved = () => [...known].some((el) => {
-          const box = el.getBoundingClientRect(), last = boxes.get(el);
+        const moved = () => [...boxes].some(([el, last]) => {
+          const box = el.getBoundingClientRect();
           return box.left !== last.left || box.top !== last.top || box.right !== last.right || box.bottom !== last.bottom;
         });
         // A popup slides and scales in, so follow it until it has been still for a while.

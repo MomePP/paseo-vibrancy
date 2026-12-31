@@ -27,7 +27,6 @@ interface FakeWindow {
   getNativeWindowHandle: () => Buffer;
   fullScreen: boolean;
   isFullScreen: () => boolean;
-  /** Also tells the listeners, as Electron does. */
   setFullScreen: (fullScreen: boolean) => void;
   vibrancyCalls: Array<string | null>;
   materialCalls: string[];

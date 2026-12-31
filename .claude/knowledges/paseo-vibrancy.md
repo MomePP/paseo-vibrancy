@@ -886,8 +886,9 @@ modules under `client/`, `server/` and `shared/`, which the tests don't show.
   its dialog), so each overlap is drawn as one more piece. A
   hole in an ancestor does not clip a top-layer popover inside it. `clip-path` makes an
   element a backdrop root, like a mask, so the frosted composer parts in a
-  cut element get the tint mixed in; the script marks only those parts, since
-  a variable or a mark on `#root` restyles the whole app. The hole is a paused
+  cut element get the tint mixed in; name those parts, since a variable set on
+  `#root` restyles the whole app. (Marking them from the script missed a
+  composer that mounted while a popup was open.) The hole is a paused
   animation (`el.animate`), not an inline style: a change to an element's
   `style` attribute restyles everything inside that a `[style*=…] …` rule could
   match, about 1,250 elements here. Popups inside `#root` announce themselves

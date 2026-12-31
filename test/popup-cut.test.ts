@@ -86,7 +86,7 @@ function run(root: El, overlay: El) {
     unobserve() {}
     disconnect() {}
   }
-  vm.runInNewContext(popupCutScript(["surface"], ["frosted"]).replace(/<\/?script[^>]*>/g, ""), {
+  vm.runInNewContext(popupCutScript(["surface"]).replace(/<\/?script[^>]*>/g, ""), {
     document: {
       body,
       getElementById: () => root,
@@ -112,8 +112,7 @@ function run(root: El, overlay: El) {
     open: (popover: El) => listeners.get("beforetoggle")!({ newState: "open", target: popover }),
     appear: (popup: El, animationName = "paseo-popup-seen") => listeners.get("animationstart")!({ animationName, target: popup }),
     fire: (type: string) => listeners.get(type)?.({}),
-    /** Runs what waits for the next frame, and says how much that was. */
-    frame: () => frames.splice(0).map((step) => step()).length,
+    runPendingFrames: () => frames.splice(0).map((step) => step()).length,
   };
 }
 
@@ -136,8 +135,7 @@ function gone(el: El, x: number, y: number): boolean {
 const whole = (el: El) => el.clip === "";
 
 test("an open menu's shape is cut out of the page below it, and the page is whole again once it closes", () => {
-  const composer = new El("frosted", { left: 0, top: 700, width: 600, height: 80 });
-  const root = new El("root", WINDOW, [composer]);
+  const root = new El("root", WINDOW);
   const overlay = new El("overlay", WINDOW);
   const { change } = run(root, overlay);
   assert.equal(root.clip, "");
@@ -146,11 +144,11 @@ test("an open menu's shape is cut out of the page below it, and the page is whol
   change();
   assert.equal(cut(menu), "popup");
   assert.match(root.clip, /^path\(evenodd, ".*ZM108 50h184a8 8 0 0 1 8 8v104a.*Z"\)$/);
-  assert.equal(cut(composer), "frosted");
+  assert.equal(cut(root), "page");
   menu.remove();
   change();
   assert.equal(root.clip, "");
-  assert.equal(cut(composer), null);
+  assert.equal(cut(root), null);
   assert.equal(cut(menu), null);
 });
 
@@ -266,7 +264,7 @@ test("a popup that moves takes its hole along", () => {
   const page = run(root, new El("overlay", WINDOW, [menu]));
   page.change();
   menu.box = { ...MENU, left: 500 };
-  page.frame();
+  page.runPendingFrames();
   assert.ok(gone(root, 600, 100));
   assert.ok(!gone(root, 150, 100));
 });
@@ -276,10 +274,10 @@ test("with no popup open, typing, clicking, scrolling and other animations start
   const root = new El("root", WINDOW, [field]);
   const page = run(root, new El("overlay", WINDOW));
   page.change();
-  page.frame();
+  page.runPendingFrames();
   for (const type of ["keydown", "input", "click", "scroll", "resize"]) page.fire(type);
   page.appear(field, "spin");
-  assert.equal(page.frame(), 0);
+  assert.equal(page.runPendingFrames(), 0);
 });
 
 test("a popup the page holds leaves the page whole once it is gone", () => {
@@ -293,4 +291,19 @@ test("a popup the page holds leaves the page whole once it is gone", () => {
   list.isConnected = false;
   page.change();
   assert.ok(whole(chat));
+});
+
+test("a hole keeps its place when what it is in moves, or the page scrolls under an open popup", () => {
+  const list = new El("in-page", MENU);
+  const chat = new El("chat", WINDOW);
+  const composer = new El("composer", WINDOW, [list]);
+  const page = run(new El("root", WINDOW, [chat, composer]), new El("overlay", WINDOW));
+  page.appear(list);
+  chat.box = { ...WINDOW, left: 60 };
+  page.runPendingFrames();
+  assert.ok(gone(chat, 110, 100));
+  assert.ok(!gone(chat, 320, 100));
+  list.box = { ...MENU, left: 500 };
+  page.fire("scroll");
+  assert.ok(gone(chat, 600, 100));
 });

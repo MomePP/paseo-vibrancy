@@ -1244,10 +1244,10 @@ export const FLOATING_SURFACES_CSS = `
       /* The chat's mask hides the window tint from the backdrop-filter of the
          message bubbles and expanded tool calls inside it, which left them
          clearer. So their frosted fill carries the tint itself. A hole cut
-         under a popup hides it in the same way; the script marks only the
-         frosted parts, as a mark on the page would restyle all of it. */
+         under a popup hides it in the same way; only the frosted parts are
+         named, as a variable on the page would restyle all of it. */
       [data-testid="agent-chat-scroll"],
-      [${CUT_ATTRIBUTE}="frosted"] {
+      [${CUT_ATTRIBUTE}="page"] :is([data-testid="message-input-root"], [data-testid="scroll-to-bottom-button"], [data-testid^="composer-"][data-testid$="-pill"]) {
         --paseo-frost-fill: color-mix(in srgb, ${FROST_TONE}, var(--paseo-wash-base) calc(var(--paseo-tint, 0.85) * 65%));
       }
       /* Paseo cuts a long message at 240px and covers what is under "Show more"
@@ -1286,13 +1286,10 @@ export const SOLID_BACKDROP_SVG = `
     </svg>
 `;
 
-export const POPUP_CUT_SCRIPT = popupCutScript(
-  [
-    ...FLOATING_SURFACES,
-    ...Object.values(FLOATING_GROUPS).flatMap(({ selectors, custom = [] }) => [...selectors, ...custom.map(({ selector }) => selector)]),
-  ],
-  ['[data-testid="message-input-root"]', '[data-testid="scroll-to-bottom-button"]', '[data-testid^="composer-"][data-testid$="-pill"]'],
-);
+export const POPUP_CUT_SCRIPT = popupCutScript([
+  ...FLOATING_SURFACES,
+  ...Object.values(FLOATING_GROUPS).flatMap(({ selectors, custom = [] }) => [...selectors, ...custom.map(({ selector }) => selector)]),
+]);
 
 // Every table/constant above, aggregated for the build fingerprint: a
 // patch rewrite (anchor, replacement, or constant) should change the
