@@ -498,6 +498,40 @@ export const DIFF_SCROLL_CLEAR: ExpectedReTableEntry = {
   expect: 1,
 };
 
+const CARD_STYLE = `document.documentElement.getAttribute("${TOP_BAR_ATTRIBUTE}")==="card"`;
+
+// `(paint, cell, column, x, width)` fills the background of one line. Stock
+// fills a box per line; in card style each run of added or of removed lines is
+// one rounded block, 1px clear of its neighbours. A review comment sits in the
+// lower part of its line's row, so it ends the run.
+const DIFF_LINE_FILL = `((p,cell,column,x,width)=>{
+const {context,row,y}=p;
+if(!(${CARD_STYLE})||cell?.type!=="add"&&cell?.type!=="remove")return context.fillRect(x,y,width,row.height);
+const joins=other=>other?.fileIndex===row.fileIndex&&other.cells?.[column]?.type===cell.type;
+const before=p.model.rows[row.index-1];
+const start=!joins(before)||before.reviewHeight>0,end=row.reviewHeight>0||!joins(p.model.rows[row.index+1]);
+const top=y+(start?1:0),bottom=y+row.height-row.reviewHeight-(end?1:0),head=start?6:0,foot=end?6:0;
+context.beginPath();
+context.roundRect(x,top,width,bottom-top,[head,head,foot,foot]);
+context.fill()})`;
+
+export const DIFF_LINE_BLOCKS: readonly ExpectedReTableEntry[] = [
+  {
+    label: "diff line blocks",
+    pattern:
+      /(\.row\.cells\.forEach\(\(([\w$]+),([\w$]+)\)=>\{const ([\w$]+)=\3\*([\w$]+);if\(([\w$]+)\.context\.fillStyle=[\w$]+\(\2,\6\.palette\),)\6\.context\.fillRect\(\4,\6\.y,\5,\6\.row\.height\)/g,
+    replacement: `$1${DIFF_LINE_FILL.replaceAll("$", "$$$$")}($6,$2,$3,$4,$5)`,
+    expect: 1,
+  },
+  {
+    // the next file's header card has a border of its own
+    label: "no line under a diff file",
+    pattern: /(\.expandedBodyBorderTop\)\([\w$]+\);)(null!==[\w$]+&&)/g,
+    replacement: `$1!(${CARD_STYLE})&&$2`,
+    expect: 1,
+  },
+];
+
 // The canvas also draws each file header's fill, hover and bottom line, all
 // square. In card style TOP_BAR_CSS draws them on the page's own header
 // elements instead, and the canvas is left with the text. That style also
@@ -506,7 +540,7 @@ export const DIFF_HEADER_CARD: ExpectedReTableEntry = {
   label: "diff file header card",
   pattern:
     /([\w$]+\.fillStyle=[\w$]+\.activePath===[\w$]+\.path\?[\w$]+\.headerActiveSurface:[\w$]+\.headerSurface,[\w$]+\.fillRect\([^;]*?\.DIFF_FILE_HEADER_HEIGHT\),[\w$]+\.fillStyle=[\w$]+\.headerBorder,[\w$]+\.fillRect\([^;]*?\.DIFF_FILE_HEADER_HEIGHT-1,[\w$]+,1\));/g,
-  replacement: `document.documentElement.getAttribute("${TOP_BAR_ATTRIBUTE}")==="card"||($1);`,
+  replacement: `${CARD_STYLE}||($1);`,
   expect: 1,
 };
 
@@ -776,13 +810,7 @@ const EXPLORER_ROWS = `:is(
 const DIFF = '[data-testid="git-diff-canvas-root"]';
 /** Paseo's box for each file in view, laid over the canvas from the file's header to its last line. */
 const DIFF_FILE = `${DIFF} div:has(> [data-diff-header])`;
-/** The 28px Paseo centres a file header's text in; 2px of its 30 stay free below. */
-const DIFF_HEADER_CARD_BOX = `position: absolute;
-        inset: 0 0 auto;
-        height: 28px;
-        box-sizing: border-box;
-        border-radius: 8px;
-        pointer-events: none;`;
+const DIFF_HEADER = "30px";
 const CARD_SURFACE = `border: 1px solid var(--colors-border-accent);
         border-radius: 12px;
         background: var(--paseo-card-fill);
@@ -923,38 +951,58 @@ const TOP_BAR_CSS = `
       }
       ${topBar("card")} ${DIFF_FILE}::before {
         content: "";
-        ${DIFF_HEADER_CARD_BOX}
+        display: block;
+        position: sticky;
         z-index: 0;
+        top: 0;
+        height: ${DIFF_HEADER};
+        /* the last 2px keep it clear of the code */
+        clip-path: inset(0 0 2px round 8px);
         background: var(--paseo-card-fill);
       }
       ${topBar("card")} ${DIFF} [data-diff-header] {
         z-index: 3;
+        margin-top: -${DIFF_HEADER};
       }
       ${topBar("card")} ${DIFF} [data-diff-header]::after {
         content: "";
-        ${DIFF_HEADER_CARD_BOX}
+        position: absolute;
+        inset: 0 0 2px;
         border: 1px solid var(--colors-border-accent);
+        border-radius: 8px;
+        pointer-events: none;
       }
       ${topBar("card")} ${DIFF} [data-diff-header]:hover::after {
         background: var(--colors-surface-hover);
       }
-      /* Paseo draws the header at the top, and the next one, on canvases of
-         their own. They would double the text and the fill, so each shows only
-         once its file has scrolled past the top. */
-      @keyframes paseo-diff-header-stuck {
-        from { opacity: 0; }
-        to { opacity: 1; }
+      /* Under a header stuck at the top the code is cut away, not blurred, so
+         the header stays glass. Paseo has two more canvases for the text of
+         that header and the next one. Each shows only in the strip that is cut
+         from the main canvas, so no text is drawn twice. With nothing to
+         scroll, nothing is cut and both stay hidden. */
+      @keyframes paseo-diff-code-cut {
+        from { clip-path: inset(${DIFF_HEADER} 0 0); }
+        to { clip-path: inset(calc(100% + ${DIFF_HEADER}) 0 0); }
+      }
+      @keyframes paseo-diff-header-text {
+        from { clip-path: inset(0 0 100%); }
+        to { clip-path: inset(0); }
+      }
+      ${topBar("card")} ${DIFF} [data-testid="git-diff-canvas"] {
+        animation: paseo-diff-code-cut linear both;
+        animation-timeline: view();
+        animation-range: exit-crossing 0% exit-crossing 100%;
       }
       ${topBar("card")} ${DIFF} [data-diff-sticky-header-path] {
         view-timeline: --paseo-diff-file block;
       }
       ${topBar("card")} ${DIFF} [data-diff-sticky-header-path] canvas {
-        clip-path: inset(0 0 2px round 8px);
-        /* no code may show through the file's name */
-        backdrop-filter: ${SOLID_BLUR};
-        animation: paseo-diff-header-stuck linear both;
+        clip-path: inset(0 0 100%);
+        background: none;
+        backdrop-filter: none;
+        animation: paseo-diff-header-text linear both;
         animation-timeline: --paseo-diff-file;
-        animation-range: exit-crossing 0px exit-crossing 1px;
+        animation-range: exit-crossing -${DIFF_HEADER} exit-crossing 0px;
       }`;
 
 const sidebarEdge = (value: SidebarEdge) => `:root[${SIDEBAR_EDGE_ATTRIBUTE}="${value}"]`;
@@ -1249,6 +1297,7 @@ export const BUILD_TABLES = {
   STOCK_ANSI,
   DIFF_SCROLL_CLEAR,
   DIFF_HEADER_CARD,
+  DIFF_LINE_BLOCKS,
   GLASS_SURFACES,
   TERMINAL_METRICS,
   TERMINAL_METRICS_SYNC,

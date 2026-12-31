@@ -312,6 +312,42 @@ test("patchRenderer leaves only the text of a diff's file header to the canvas i
   assert.deepEqual(paint("fade"), ["hover 0,40,200,30", "line 0,69,200,1", "a.ts"]);
 });
 
+const DIFF_ROW_PAINT =
+  'function x(t,o){return t?.type??"empty"}function f(o){const l=o.viewportWidth/o.row.cells.length;o.row.cells.forEach((c,s)=>{const f=s*l;if(o.context.fillStyle=x(c,o.palette),o.context.fillRect(f,o.y,l,o.row.height),o.row.reviewHeight>0)return})}';
+
+/** What the canvas fills for `types`, 20px rows of one or two columns: `[top, bottom, top corners, bottom corners]` per rounded box, "box" for a square one. */
+function paintDiffRows(style: string, types: readonly (readonly (string | null)[])[], change: (rows: Record<string, unknown>[]) => void = () => {}) {
+  const { src, notes } = patchRenderer(DIFF_ROW_PAINT, DEFAULT_TERM);
+  assert.ok(notes.includes("ok      diff line blocks (1x)"));
+  const rows = types.map((cells, index): Record<string, unknown> => ({ kind: "line", index, fileIndex: 0, height: 20, reviewHeight: 0, cells: cells.map((type) => type && { type }) }));
+  change(rows);
+  const fills: unknown[] = [];
+  const context = {
+    fillRect: () => fills.push("box"),
+    beginPath() {},
+    roundRect: (_x: number, y: number, _w: number, h: number, [top, , bottom]: number[]) => fills.push([y, y + h, top, bottom]),
+    fill() {},
+  };
+  const page = { documentElement: { getAttribute: () => style } };
+  const paint = new Function("document", `${src};return f`)(page) as (input: unknown) => void;
+  for (const row of rows) paint({ context, model: { rows }, row, y: (row.index as number) * 20, viewportWidth: 200, palette: {} });
+  return fills;
+}
+
+test("the diff draws each run of added or removed lines as one rounded block in card style", () => {
+  const types = [["context"], ["remove"], ["remove"], ["remove"], ["add"], ["context"]];
+  assert.deepEqual(paintDiffRows("card", types), ["box", [21, 40, 6, 0], [40, 60, 0, 0], [60, 79, 0, 6], [81, 99, 6, 6], "box"]);
+  assert.deepEqual(paintDiffRows("fade", types), Array(6).fill("box"));
+});
+
+test("a diff block ends at the edge of its file, at a review comment, and in each column on its own", () => {
+  const added = [["add"], ["add"]];
+  const apart = [[1, 19, 6, 6], [21, 39, 6, 6]];
+  assert.deepEqual(paintDiffRows("card", added, (rows) => void (rows[1]!.fileIndex = 1)), apart);
+  assert.deepEqual(paintDiffRows("card", added, (rows) => void Object.assign(rows[0]!, { height: 50, reviewHeight: 30 })), apart);
+  assert.deepEqual(paintDiffRows("card", [["remove", "add"], ["remove", null]]), [[1, 20, 6, 0], [1, 19, 6, 6], [20, 39, 0, 6], "box"]);
+});
+
 const FACTORIES =
   'function k(t){const p=(0,n.derivePageSurfaceStates)({surface:t.surface0,foreground:t.foreground,scheme:"light"}),c=(0,n.deriveSurfaceStates)(t.surfaceSidebar,t.foreground,"light"),o=(0,n.deriveBorderLadder)({surface0:t.surface0,surface1:t.surface1,foreground:t.foreground,scheme:"light"});return{surface0:t.surface0,surface1:t.surface1,border:o.border,surfaceHover:t.surfaceHover??p.hover,surfaceSelected:t.surfaceSelected??p.selected,surfaceSidebar:t.surfaceSidebar,surfaceSidebarHover:t.surfaceSidebarHover??c.hover,surfaceSidebarSelected:t.surfaceSidebarSelected??c.selected,surfaceWorkspace:t.surface0,surfaceSegmentThumb:t.surface0,interactionHighlight:"rgba(0, 0, 0, 0.06)"}}' +
   'function O(t){const c=t.foreground??"#fafafa",p=(0,n.derivePageSurfaceStates)({surface:t.surface0,foreground:c,scheme:"dark"}),f=(0,n.deriveSurfaceStates)(t.surfaceSidebar,c,"dark"),l=(0,n.deriveBorderLadder)({surface0:t.surface0,surface1:t.surface1,foreground:c,scheme:"dark"});return{surface0:t.surface0,surface1:t.surface1,border:l.border,surfaceHover:t.surfaceHover??p.hover,surfaceSelected:t.surfaceSelected??p.selected,surfaceSidebar:t.surfaceSidebar,surfaceSidebarHover:t.surfaceSidebarHover??f.hover,surfaceSidebarSelected:t.surfaceSidebarSelected??f.selected,surfaceWorkspace:t.surface1,surfaceSegmentThumb:t.surface3,interactionHighlight:"rgba(255, 255, 255, 0.08)"}}';

@@ -579,11 +579,14 @@ modules under `client/`, `server/` and `shared/`, which the tests don't show.
   The diff's file headers are cards too, but Paseo draws them on a canvas. In
   card mode `DIFF_HEADER_CARD` leaves only the text to the canvas and CSS draws
   the card: the fill as a `::before` of the file's box, under the canvas, and
-  the border and hover on `[data-diff-header]`, over it. Paseo keeps two more
-  canvases for the header at the top and the next one; a view timeline shows
-  each only once its file has scrolled past the top. The canvas does not
+  the border and hover on `[data-diff-header]`, over it. Under a header
+  stuck at the top, view timelines cut the code away and show Paseo's two
+  sticky-header canvases in that strip only: a blur let the code's text through,
+  and a solid backing made it a slab. The canvas does not
   repaint on a style switch by itself: the diff's inset changes its width,
   which does it, so do not drop that inset.
+  `DIFF_LINE_BLOCKS` has the canvas round each run of added or removed lines
+  into one block, instead of stock's box per line.
 - **Paseo sizes tabs from the panel's width, not the row's**
   (`computeWorkspaceTabLayout`, fed `availableWidth` or `tabRailWidth`), so an
   inset added around a tab row pushes the end of its "+" under the scroller's
