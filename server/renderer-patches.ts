@@ -78,11 +78,12 @@ export const INK_SURFACE0: ExpectedReTableEntry = {
 // instead of whichever opaque surface was nearest to hand — invisible
 // against a theme whose surfaces sit close together, glaring against one
 // whose don't. A sweep, not an anchor: inventory, only fails when the shape
-// disappears entirely.
+// disappears entirely. A plain `hovered` counts only in a sidebar: elsewhere
+// it is a control's own fill.
 export const HOVER_HIGHLIGHT: ReTableEntry = {
   label: "subtle hover fills",
   pattern:
-    /\b(?!backdrop)([a-zA-Z0-9]+Hover(?:ed)?):\{backgroundColor:([A-Za-z_$][\w$]*)\.colors\.(?:surface2|surfaceSidebarHover)\b/g,
+    /\b(?!backdrop)([a-zA-Z0-9]+Hover(?:ed)?|hovered(?=:\{backgroundColor:[\w$]+\.colors\.surfaceSidebarHover\b)):\{backgroundColor:([A-Za-z_$][\w$]*)\.colors\.(?:surface2|surfaceSidebarHover)\b/g,
   replacement: "$1:{backgroundColor:$2.colors.interactionHighlight",
 };
 
@@ -1051,7 +1052,7 @@ const TOP_BAR_CSS = `
         to { opacity: 1; }
       }
       ${topBar("card")} ${DIFF} [data-diff-sticky-header-path] {
-        /* with the header's fill, under review comments */
+        /* Paseo puts the text of the header at the top over review comments; the card itself is under them */
         z-index: 2 !important;
         view-timeline: --paseo-diff-file block;
       }
