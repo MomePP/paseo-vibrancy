@@ -50,3 +50,20 @@ Cursor setting holds after a terminal reattaches. Look again if the Electron app
   a cut message; the terminal's cursor, font, colours and clear background, before and after a reload,
   and its OSC 10 and 11 replies.
 - CDP screenshots leave out the native glass. Not run on Windows.
+
+# Paseo 0.23.3 port (2027-01-01)
+
+Every patch still hit and the build passed, but two looks broke. Look at the screen and at any count
+that drops, not only at misses.
+
+| What changed in 0.23.3 | Effect | Decision |
+| --- | --- | --- |
+| A diff's header stays at the top until the next one is all the way under it | Two names over each other in Glass card | `DIFF_HEADER_PUSH`: the next header pushes it out in card mode, as before |
+| The header at the top is lifted over review comments, its text too | Only the text would be over them, as our card's fill is under | The text stays at z-index 2 in card mode |
+| The Settings rows' hover style is now `hovered` | Solid hover; the sweep went from 33 to 31 places | Match it; the real-build test fails on any sidebar hover left solid |
+| The Settings host dropdown is gone | The other place the sweep lost | None needed |
+
+Two patterns took 25 of the 28 s of patching: they began with a bare `[\w$]+`, which rescans long
+encoded strings from every character. A lookbehind in front brings it to 4 s, with identical output.
+
+Turned down: the push in Fade and None too (their headers are close to solid, so Paseo's new way works).
