@@ -22,6 +22,7 @@ import { CUT_ATTRIBUTE, POPUP_MARK, POPUP_SEEN_KEYFRAMES, popupCutScript, popupS
 type TableReplacer = string | ((...match: string[]) => string);
 
 export type RendererPatch = { label: string; old: string; replacement: string; expect: number };
+/** A pattern that begins with a name begins with `(?<![\w$])`, or it takes seconds on the long encoded strings in the renderer. */
 export type ReTableEntry = { label: string; pattern: RegExp; replacement: TableReplacer };
 export type ExpectedReTableEntry = ReTableEntry & {
   expect: number;
@@ -239,7 +240,7 @@ export const TAB_GLASS: ExpectedReTableEntry[] = [
   },
   {
     label: "tab keeps room for its close button",
-    pattern: /(([\w$]+)=[\w$]+&&[\w$]+\.showCloseButton,[\w$]+=\2)&&[\w$]+(,[\w$]+=\2&&\()/g,
+    pattern: /(?<![\w$])(([\w$]+)=[\w$]+&&[\w$]+\.showCloseButton,[\w$]+=\2)&&[\w$]+(,[\w$]+=\2&&\()/g,
     replacement: "$1$3",
     expect: 1,
   },
@@ -549,7 +550,7 @@ export const DIFF_LINE_BLOCKS: readonly ExpectedReTableEntry[] = [
 export const DIFF_HEADER_CARD: ExpectedReTableEntry = {
   label: "diff file header card",
   pattern:
-    /([\w$]+\.fillStyle=[\w$]+\.activePath===[\w$]+\.path\?[\w$]+\.headerActiveSurface:[\w$]+\.headerSurface,[\w$]+\.fillRect\([^;]*?\.DIFF_FILE_HEADER_HEIGHT\),[\w$]+\.fillStyle=[\w$]+\.headerBorder,[\w$]+\.fillRect\([^;]*?\.DIFF_FILE_HEADER_HEIGHT-1,[\w$]+,1\));/g,
+    /(?<![\w$])([\w$]+\.fillStyle=[\w$]+\.activePath===[\w$]+\.path\?[\w$]+\.headerActiveSurface:[\w$]+\.headerSurface,[\w$]+\.fillRect\([^;]*?\.DIFF_FILE_HEADER_HEIGHT\),[\w$]+\.fillStyle=[\w$]+\.headerBorder,[\w$]+\.fillRect\([^;]*?\.DIFF_FILE_HEADER_HEIGHT-1,[\w$]+,1\));/g,
   replacement: `${CARD_STYLE}||($1);`,
   expect: 1,
 };
