@@ -890,8 +890,9 @@ modules under `client/`, `server/` and `shared/`, which the tests don't show.
   its dialog), so each overlap is drawn as one more piece. A
   hole in an ancestor does not clip a top-layer popover inside it, but one in
   the popover itself empties it. better-paseo puts its selection bar and link
-  card right under `<body>`, so the body's children count as covered only when
-  they are not open popovers. To bring the bar up in a test, drag over text
+  card right under `<body>`, so open popovers are left out of the body's
+  children and go by the order they opened: only those below the popup are
+  covered. To bring the bar up in a test, drag over text
   inside `[data-bcselection]`; a reply with a genui card has none.
   `clip-path` makes an
   element a backdrop root, like a mask, so the frosted composer parts in a

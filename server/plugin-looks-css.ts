@@ -12,7 +12,7 @@ const SOLID_FLOATING: Overlay = { fill: "var(--paseo-wash-base)", blur: "none" }
 
 type FloatingGroup = {
   readonly selectors: readonly string[];
-  readonly custom?: readonly { readonly selector: string; readonly declarations: (overlay: Overlay) => string }[];
+  readonly custom?: readonly { readonly selector: string; readonly declarations: (overlay: Overlay) => string; readonly glassOnly?: string }[];
 };
 
 export const FLOATING_GROUPS: Readonly<Record<string, FloatingGroup>> = {
@@ -43,6 +43,8 @@ export const FLOATING_GROUPS: Readonly<Record<string, FloatingGroup>> = {
         selector: "[data-bclinkcard]",
         declarations: ({ fill, blur }) =>
           `--bg: ${fill} !important; backdrop-filter: ${blur} !important; border-radius: ${BETTER_PASEO_FLOAT_RADIUS} !important;`,
+        // the header's own opaque colour; nothing scrolls under it, unlike the selection bar's translation panel
+        glassOnly: " --bc-preview-head-bg: transparent !important;",
       },
     ],
   },
@@ -201,8 +203,8 @@ export function pluginLooksCss(floating: Overlay): string {
           rules.push(
             `${gate} ${surfaces} {\n  background-color: ${overlay.fill} !important;\n  backdrop-filter: ${overlay.blur} !important;${extra}\n}`,
           );
-          for (const { selector, declarations } of group.custom ?? []) {
-            rules.push(`${gate} ${selector} {\n  ${declarations(overlay)}${overlay === floating ? ` ${POPUP_MARK}: 1;` : ""}\n}`);
+          for (const { selector, declarations, glassOnly = "" } of group.custom ?? []) {
+            rules.push(`${gate} ${selector} {\n  ${declarations(overlay)}${overlay === floating ? `${glassOnly} ${POPUP_MARK}: 1;` : ""}\n}`);
           }
         }
         continue;
