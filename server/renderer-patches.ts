@@ -22,6 +22,7 @@ import { CUT_ATTRIBUTE, POPUP_MARK, POPUP_SEEN_KEYFRAMES, popupCutScript, popupS
 type TableReplacer = string | ((...match: string[]) => string);
 
 export type RendererPatch = { label: string; old: string; replacement: string; expect: number };
+/** A pattern that begins with a name begins with `(?<![\w$])`, or it takes seconds on the long encoded strings in the renderer. */
 export type ReTableEntry = { label: string; pattern: RegExp; replacement: TableReplacer };
 export type ExpectedReTableEntry = ReTableEntry & {
   expect: number;
@@ -78,11 +79,12 @@ export const INK_SURFACE0: ExpectedReTableEntry = {
 // instead of whichever opaque surface was nearest to hand — invisible
 // against a theme whose surfaces sit close together, glaring against one
 // whose don't. A sweep, not an anchor: inventory, only fails when the shape
-// disappears entirely.
+// disappears entirely. A plain `hovered` counts only in a sidebar: elsewhere
+// it is a control's own fill.
 export const HOVER_HIGHLIGHT: ReTableEntry = {
   label: "subtle hover fills",
   pattern:
-    /\b(?!backdrop)([a-zA-Z0-9]+Hover(?:ed)?):\{backgroundColor:([A-Za-z_$][\w$]*)\.colors\.(?:surface2|surfaceSidebarHover)\b/g,
+    /\b(?!backdrop)([a-zA-Z0-9]+Hover(?:ed)?|hovered(?=:\{backgroundColor:[\w$]+\.colors\.surfaceSidebarHover\b)):\{backgroundColor:([A-Za-z_$][\w$]*)\.colors\.(?:surface2|surfaceSidebarHover)\b/g,
   replacement: "$1:{backgroundColor:$2.colors.interactionHighlight",
 };
 
@@ -238,7 +240,7 @@ export const TAB_GLASS: ExpectedReTableEntry[] = [
   },
   {
     label: "tab keeps room for its close button",
-    pattern: /(([\w$]+)=[\w$]+&&[\w$]+\.showCloseButton,[\w$]+=\2)&&[\w$]+(,[\w$]+=\2&&\()/g,
+    pattern: /(?<![\w$])(([\w$]+)=[\w$]+&&[\w$]+\.showCloseButton,[\w$]+=\2)&&[\w$]+(,[\w$]+=\2&&\()/g,
     replacement: "$1$3",
     expect: 1,
   },
@@ -548,8 +550,20 @@ export const DIFF_LINE_BLOCKS: readonly ExpectedReTableEntry[] = [
 export const DIFF_HEADER_CARD: ExpectedReTableEntry = {
   label: "diff file header card",
   pattern:
-    /([\w$]+\.fillStyle=[\w$]+\.activePath===[\w$]+\.path\?[\w$]+\.headerActiveSurface:[\w$]+\.headerSurface,[\w$]+\.fillRect\([^;]*?\.DIFF_FILE_HEADER_HEIGHT\),[\w$]+\.fillStyle=[\w$]+\.headerBorder,[\w$]+\.fillRect\([^;]*?\.DIFF_FILE_HEADER_HEIGHT-1,[\w$]+,1\));/g,
+    /(?<![\w$])([\w$]+\.fillStyle=[\w$]+\.activePath===[\w$]+\.path\?[\w$]+\.headerActiveSurface:[\w$]+\.headerSurface,[\w$]+\.fillRect\([^;]*?\.DIFF_FILE_HEADER_HEIGHT\),[\w$]+\.fillStyle=[\w$]+\.headerBorder,[\w$]+\.fillRect\([^;]*?\.DIFF_FILE_HEADER_HEIGHT-1,[\w$]+,1\));/g,
   replacement: `${CARD_STYLE}||($1);`,
+  expect: 1,
+};
+
+/**
+ * Paseo keeps a file's header at the top until the next file's is all the way
+ * under it. Card headers are glass, so both names would show: in that style the
+ * next header pushes the last one out instead.
+ */
+export const DIFF_HEADER_PUSH: ExpectedReTableEntry = {
+  label: "diff file header makes way",
+  pattern: /return (Math\.min\([\w$]+,(([\w$]+)\.bottom)\+\3\.headerHeight\))-(?=\3\.top\})/g,
+  replacement: `return(${CARD_STYLE}?$2:$1)-`,
   expect: 1,
 };
 
@@ -1039,6 +1053,8 @@ const TOP_BAR_CSS = `
         to { opacity: 1; }
       }
       ${topBar("card")} ${DIFF} [data-diff-sticky-header-path] {
+        /* Paseo puts the text of the header at the top over review comments; the card itself is under them */
+        z-index: 2 !important;
         view-timeline: --paseo-diff-file block;
       }
       ${topBar("card")} ${DIFF} [data-diff-sticky-header-path] canvas {
@@ -1364,6 +1380,7 @@ export const BUILD_TABLES = {
   STOCK_ANSI,
   DIFF_SCROLL_CLEAR,
   DIFF_HEADER_CARD,
+  DIFF_HEADER_PUSH,
   DIFF_LINE_BLOCKS,
   DIFF_CODE_BOX,
   GLASS_SURFACES,

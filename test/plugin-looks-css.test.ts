@@ -79,6 +79,9 @@ test("the shadow-root floating surfaces get the opaque base colour through their
   const css = pluginLooksCss({ fill: "FILL", blur: "BLUR" });
   assert.match(css, /\[data-bclinkcard\] \{\s*--bg: var\(--paseo-wash-base\) !important;\s*backdrop-filter: none !important;/);
   assert.match(css, /\[data-bcselectionbar\] \{\s*--bc-bar-bg: var\(--paseo-wash-base\) !important;\s*backdrop-filter: none !important;/);
+  // a clear header on a card that is not glass would lose the colour better-paseo gives it
+  const cards = css.split("}").filter((rule) => rule.includes("[data-bclinkcard] {"));
+  assert.deepEqual(cards.map((rule) => [rule.includes("--bg: FILL"), rule.includes("--bc-preview-head-bg: transparent")]), [[true, true], [false, false]]);
 });
 
 test("every panel part has a set of rules, and every set of rules belongs to a panel part", () => {

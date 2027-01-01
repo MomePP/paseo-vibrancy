@@ -200,6 +200,10 @@ async function realBuild(settings: { terminal: Partial<TerminalSettings> } | nul
     assert.deepEqual(missedNotes, []);
     assert.equal(missed, false);
 
+    // HOVER_HIGHLIGHT goes by style names, so a renamed one would only lower its count
+    const solidHovers = rendererFiles(staging).flatMap((file) => readFileSync(file, "utf8").match(/[\w$]+:\{backgroundColor:[\w$]+\.colors\.surfaceSidebarHover\b/g) ?? []);
+    assert.deepEqual(solidHovers, []);
+
     const resources = resourcesDir(staging);
     assert.equal(existsSync(join(resources, "pv.js")), true);
     if (process.platform === "darwin") {
