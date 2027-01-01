@@ -888,7 +888,12 @@ modules under `client/`, `server/` and `shared/`, which the tests don't show.
   a hole takes no clicks, so the button under a tooltip would lose them. Two
   holes in one even-odd path cancel out where they overlap (a picker over
   its dialog), so each overlap is drawn as one more piece. A
-  hole in an ancestor does not clip a top-layer popover inside it. `clip-path` makes an
+  hole in an ancestor does not clip a top-layer popover inside it, but one in
+  the popover itself empties it. better-paseo puts its selection bar and link
+  card right under `<body>`, so the body's children count as covered only when
+  they are not open popovers. To bring the bar up in a test, drag over text
+  inside `[data-bcselection]`; a reply with a genui card has none.
+  `clip-path` makes an
   element a backdrop root, like a mask, so the frosted composer parts in a
   cut element get the tint mixed in; name those parts, since a variable set on
   `#root` restyles the whole app. (Marking them from the script missed a

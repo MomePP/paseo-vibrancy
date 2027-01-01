@@ -119,7 +119,7 @@ export function popupCutScript(surfaces: readonly string[]): string {
 
         /** What a popup is drawn over: beside it and beside each of its ancestors, up to the layer it is in, and every layer below that. */
         const covered = ({ el, box, layer, level }, above) => {
-          const beside = layer ? [...document.body.children, ...[...popovers].slice(0, level - 2)] : [];
+          const beside = layer ? [...document.body.children].filter((el) => !popovers.has(el)).concat([...popovers].slice(0, level - 2)) : [];
           const end = layer ?? (level === 0 ? root : document.body);
           for (let node = el; node !== end; node = node.parentElement) {
             for (const other of node.parentElement.children) if (other !== node) beside.push(other);

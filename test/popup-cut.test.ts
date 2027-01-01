@@ -238,6 +238,28 @@ test("popovers stack in the order they opened, not their order in the page: the 
   assert.ok(whole(second));
 });
 
+test("a top-layer popup right under the body, such as better-paseo's selection bar, is not cut out of itself or of one opened later", () => {
+  class TopLayerPopup extends El {
+    matches(selector: string) {
+      return super.matches(selector) || ["[popover]", ":popover-open"].includes(selector);
+    }
+  }
+  const bar = new TopLayerPopup("surface", MENU);
+  const later = new El("popover", { ...MENU, left: 280 });
+  const root = new El("root", WINDOW);
+  const overlay = new El("overlay", WINDOW);
+  const page = run(root, overlay);
+  for (const popover of [bar, later]) root.parentElement!.append(popover);
+  page.open(bar);
+  page.change();
+  assert.equal(cut(bar), "popup");
+  assert.ok(whole(bar));
+  for (const el of [root, overlay]) assert.ok(gone(el, 150, 100), el.kind);
+  page.open(later);
+  page.change();
+  assert.ok(whole(later));
+});
+
 test("a click-through popup keeps its solid backing, so what is under it still takes the clicks", () => {
   const tooltip = new El("surface", MENU);
   tooltip.clickThrough = true;
