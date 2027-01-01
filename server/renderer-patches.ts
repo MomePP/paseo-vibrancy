@@ -553,6 +553,18 @@ export const DIFF_HEADER_CARD: ExpectedReTableEntry = {
   expect: 1,
 };
 
+/**
+ * Paseo keeps a file's header at the top until the next file's is all the way
+ * under it. Card headers are glass, so both names would show: in that style the
+ * next header pushes the last one out instead.
+ */
+export const DIFF_HEADER_PUSH: ExpectedReTableEntry = {
+  label: "diff file header makes way",
+  pattern: /return (Math\.min\([\w$]+,(([\w$]+)\.bottom)\+\3\.headerHeight\))-(?=\3\.top\})/g,
+  replacement: `return(${CARD_STYLE}?$2:$1)-`,
+  expect: 1,
+};
+
 // Surfaces with no ARIA role or test id, reachable only at the style object:
 // the browser pane's "Annotate element" card, the toast pill, the user's
 // message bubble (stock `surface3`, a solid slab), the composer box (stock
@@ -1039,6 +1051,8 @@ const TOP_BAR_CSS = `
         to { opacity: 1; }
       }
       ${topBar("card")} ${DIFF} [data-diff-sticky-header-path] {
+        /* with the header's fill, under review comments */
+        z-index: 2 !important;
         view-timeline: --paseo-diff-file block;
       }
       ${topBar("card")} ${DIFF} [data-diff-sticky-header-path] canvas {
@@ -1364,6 +1378,7 @@ export const BUILD_TABLES = {
   STOCK_ANSI,
   DIFF_SCROLL_CLEAR,
   DIFF_HEADER_CARD,
+  DIFF_HEADER_PUSH,
   DIFF_LINE_BLOCKS,
   DIFF_CODE_BOX,
   GLASS_SURFACES,

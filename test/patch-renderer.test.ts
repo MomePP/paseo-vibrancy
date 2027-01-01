@@ -312,6 +312,23 @@ test("patchRenderer leaves only the text of a diff's file header to the canvas i
   assert.deepEqual(paint("fade"), ["hover 0,40,200,30", "line 0,69,200,1", "a.ts"]);
 });
 
+// headerSectionHeight in Paseo 0.23.3: how far a file's header stays at the top
+const DIFF_HEADER_BOX = "function s(t,n){return Math.min(n,t.bottom+t.headerHeight)-t.top}";
+
+test("patchRenderer has a diff's next file header push the last one out in card style, so glass headers never overlap", () => {
+  const { src, notes } = patchRenderer(DIFF_HEADER_BOX, DEFAULT_TERM);
+  assert.ok(notes.includes("ok      diff file header makes way (1x)"));
+  const height = (style: string, bottom: number) => {
+    const page = { documentElement: { getAttribute: (name: string) => (name === "data-pv-top-bar" ? style : null) } };
+    return new Function("document", "file", "documentHeight", `${src};return s(file,documentHeight)`)(page, { top: 100, bottom, headerHeight: 30 }, 500);
+  };
+  assert.equal(height("card", 300), 200);
+  assert.equal(height("fade", 300), 230);
+  // the last file ends with the diff in both
+  assert.equal(height("card", 500), 400);
+  assert.equal(height("fade", 500), 400);
+});
+
 const DIFF_ROW_PAINT =
   'function x(t,o){return t?.type??"empty"}function f(o){const l=o.viewportWidth/o.row.cells.length;o.row.cells.forEach((c,s)=>{const f=s*l;if(o.context.fillStyle=x(c,o.palette),o.context.fillRect(f,o.y,l,o.row.height),o.row.reviewHeight>0)return})}';
 

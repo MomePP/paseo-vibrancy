@@ -588,7 +588,10 @@ modules under `client/`, `server/` and `shared/`, which the tests don't show.
   every still, but trailed by a frame while scrolling: scrolling, sticky
   positions and scroll-linked transforms run on the compositor, `clip-path` does
   not. The opacity that switches the header canvases can still trail by a frame.
-  Check such rules with a screencast during wheel events. The canvas does not
+  Check such rules with a screencast during wheel events. Since 0.23.3 Paseo
+  keeps a header at the top until the next one is all the way under it, which
+  glass would show as two names; `DIFF_HEADER_PUSH` has the next header push it
+  out in card mode, as before. The canvas does not
   repaint on a style switch by itself: the diff's inset changes its width,
   which does it, so do not drop that inset.
   `DIFF_LINE_BLOCKS` has the canvas round each run of added or removed lines
