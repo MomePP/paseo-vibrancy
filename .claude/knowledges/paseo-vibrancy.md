@@ -540,7 +540,8 @@ modules under `client/`, `server/` and `shared/`, which the tests don't show.
   (`FADED_SCROLLERS`) use `mask-image`, which makes the element a backdrop
   root: a `backdrop-filter` inside no longer sees the window tint, and message
   bubbles went from alpha 214 to 172 (of 255, tint 0.5). The chat scroller
-  redefines `--paseo-frost-fill` with the tint mixed in, which brings back 214.
+  redefines `--paseo-frost-fill` with the tint mixed in, which brings back 214
+  (only while `frostBlur` is on: with no blur it just darkens them).
   Plugin parts are unaffected: a card's fill has no `backdrop-filter`, a
   floating part blurs over an opaque fill, and both take their colour from
   `:root`. Measure it with a transparent capture
@@ -895,9 +896,15 @@ modules under `client/`, `server/` and `shared/`, which the tests don't show.
   with an empty animation (`popupSeenRule`), as polling for them after every
   key cost as much as all of stock's typing.
   The `frostBlur` setting turns the in-pane blur off live, through
-  `data-pv-frost-blur` on `<html>`. Anything new that floats over chat text
-  needs `FROST_FLOAT_FILL`, and its hover and open states
-  `FROST_FLOAT_ACTIVE_FILL`: both are solid with the blur off.
+  `data-pv-frost-blur` on `<html>`. With it off, chat text shows through
+  whatever floats over it: the scroll-to-bottom button turns solid
+  (`--paseo-frost-float-fill`), and the chat's own mask ends above the pills
+  (`--paseo-scroll-clear`), so they keep the message box's fill. The chat
+  carries `data-pv-under-pills` when Paseo reserves room for the pills, which
+  an open chat does even with none showing. Any `:has()` on an element that
+  holds the chat costs about 100 ms of style work in eight long scrolls
+  (200 to 300), however it is written. Compare fresh page loads: deleting the
+  rule from a live page keeps the cost and hides it.
   In-pane frost and glass are unchanged. The diff's sticky file
   header canvas is in-pane too, so it keeps plain `GLASS_BLUR`
   (`blur(24px) saturate(1.4)`, no flood): the code scrolling under it stays
